@@ -84,7 +84,8 @@ Deno.test("a new family: $149 + $29, email locked, billing address required, app
   assertEquals(p.billing_address_collection, "required");
   assertEquals(p.automatic_tax, { enabled: true });
   assertEquals(p.custom_text.submit.message, "All sales final on digital products. No automatic renewal: we'll email you before your year ends.");
-  assertEquals(p.allow_promotion_codes, undefined);
+  // Stripe's promotion-code box shows when no credit came from the link (2026-11-28, the print-shop rule).
+  assertEquals(p.allow_promotion_codes, true);
   assertEquals(p.metadata.lookup_key, "online_year_cart");
   assertEquals(p.metadata.oy_band, "sprouts");
   assertEquals(p.metadata.oy_country, "US");
@@ -161,19 +162,23 @@ Deno.test("a read error fails closed (no session)", async () => {
   assertEquals(s.created.length, 0);
 });
 
-Deno.test("a promo code that is not a Starter credit is not applied (no promo field on this checkout)", async () => {
+Deno.test("a promo code from the link that is not a Starter credit is not applied; Stripe's code box is offered instead", async () => {
   const r = await run({ promo_code: "EDENGIFT10" }, { starter_credits: [] });
   const p = r.created[0] as Record<string, any>;
   assertEquals(p.discounts, undefined);
+  assertEquals(p.allow_promotion_codes, true);
 });
 
-Deno.test("a Starter credit on today's print-only coupon is refused with the existing printed-set sentence", async () => {
+Deno.test("a Starter credit comes off the first child's Online Year (2026-11-28: the band's coupon covers it), with no code box beside it", async () => {
   Deno.env.set("STRIPE_STARTER_PRINT_CREDIT_COUPON_SPROUTS", "coupon_print_only");
   try {
     const rows: Rows = { starter_credits: [{ id: "c1", code: "EDEN-S-ABC123", email: "mom@example.com", stripe_customer_id: null, stripe_promotion_code_id: "promo_1", amount_cents: 3900, issued_at: "2026-11-01", redeemed_at: null, deactivated_at: null, deactivated_reason: null }] };
     const r = await run({ promo_code: "EDEN-S-ABC123" }, rows);
-    assertEquals([r.status, r.json.code], [400, "CREDIT_SET_REQUIRED"]);
-    assertEquals(r.created.length, 0);
+    assertEquals(r.status, 200);
+    const p = r.created[0] as Record<string, any>;
+    assertEquals(p.discounts, [{ promotion_code: "promo_1" }]);
+    assertEquals(p.allow_promotion_codes, undefined);
+    assertEquals(p.metadata.starter_credit_code, "EDEN-S-ABC123");
   } finally {
     Deno.env.delete("STRIPE_STARTER_PRINT_CREDIT_COUPON_SPROUTS");
   }
