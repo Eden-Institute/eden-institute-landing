@@ -22,7 +22,6 @@ import { cn } from "@/lib/utils";
 import { ONLINE_YEAR_ON_SALE } from "../lib/onlineYearLaunch";
 import { OY_APPROVED_CARD, OY_HUNDRED_LESS } from "../lib/onlineYearCopy";
 import DealBanner from "../components/DealBanner.astro";
-import CompareOptions from "../components/CompareOptions.astro";
 // CTA links carry buttonVariants classes rather than wrapping a <Button>: a
 // <button> inside an <a> is invalid HTML and a second tab stop. text-center
 // stands in for a <button>'s own centring; max-md:w-full max-md:max-w-full keep
@@ -383,7 +382,7 @@ const PRINT_SET = {
 
   {/* CRO 2026-09-24: both elementary bands and the "where do we start" answer,
       directly under the hero, where the grade question forms. */}
-  <BandChooser ctaPrefix="homeschool" />
+  <BandChooser ctaPrefix="homeschool" freeWeekPopup={true} bandAnchors={true} />
 
   {/* §1.5 Why buy an herbalism curriculum (copy doc Section 1) */}
   <section class="py-16 md:py-20 px-6 bg-background">
@@ -451,7 +450,7 @@ const PRINT_SET = {
       {/* Band strip. Plain anchor links, so it works with no JS and on any phone. */}
       <nav aria-label="Grade bands" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-12">
         {BANDS.map((b) => (
-          <a href={`#${b.id}`} class="rounded-lg p-4 border-2 text-left transition-colors hover:bg-white" style={`border-color:${b.live ? "hsl(var(--eden-gold))" : "hsl(var(--border))"};background-color:${b.live ? "hsl(var(--eden-cream))" : "transparent"}`}>
+          <a href={b.live ? "#choose-band" : `#${b.id}`} data-pick-band={b.live ? b.id : undefined} class="rounded-lg p-4 border-2 text-left transition-colors hover:bg-white" style={`border-color:${b.live ? "hsl(var(--eden-gold))" : "hsl(var(--border))"};background-color:${b.live ? "hsl(var(--eden-cream))" : "transparent"}`}>
             <p class="font-serif text-lg font-bold" style="color:hsl(var(--eden-bark))">{b.name}</p>
             <p class="font-accent text-xs tracking-widest uppercase mb-2" style={`color:${b.live ? "hsl(var(--eden-gold-ink))" : "hsl(var(--muted-foreground))"}`}>{b.grades}</p>
             <span class="text-xs font-body px-2 py-1 rounded inline-block" style={b.live ? "background-color:hsl(var(--eden-gold) / 0.15);color:hsl(var(--eden-gold-ink))" : "background-color:hsl(var(--muted));color:hsl(var(--muted-foreground))"}>{b.status}</span>
@@ -459,9 +458,10 @@ const PRINT_SET = {
         ))}
       </nav>
 
-      {/* One ladder per band. */}
+      {/* One ladder per band. Since 2026-11-28 Sprouts and Seedlings are in the shop chart above
+          (BandChooser, #choose-band), so only the planned bands render here. */}
       <div class="space-y-14">
-        {BANDS.map((b) => (
+        {BANDS.filter((b) => !b.live).map((b) => (
           <div id={b.id} class="scroll-mt-24 min-[1024px]:scroll-mt-36">
             <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3 mb-6">
               <div>
@@ -535,9 +535,6 @@ const PRINT_SET = {
                 </div>
               </div>
             )}
-
-            {/* "Compare all four" sits right under the last band you can buy today (Camila 2026-11-28). */}
-            {b.id === "seedlings" && <CompareOptions />}
 
             {b.id === "sprouts" && (
               <p class="font-body text-sm text-muted-foreground mt-4 max-w-3xl leading-relaxed">

@@ -1,19 +1,29 @@
 ---
-// BandChooser: both elementary bands side by side, plus the "where do we start?"
-// answer, for the homepage, /homeschool and /books (CRO pass 2026-09-24).
+// BandChooser: every way to get Eden's Table, side by side, for /homeschool, /books and the grade pages.
 //
-// FOUNDER DECISION 2026-09-24 on where a family starts:
-//   K-2 -> Sprouts. Grades 3-5 and NEW to herbs -> Sprouts first. Grades 3-5 who
-//   already know the basics -> straight to Seedlings. Children in both bands ->
-//   Sprouts together (one year taught once, the /starter#older-kids reason 4).
-// The full case for Sprouts lives on /starter#older-kids; this links to it.
+// REBUILT 2026-11-28 (Camila: "the online needs to be everywhere ... it's a license for $100 less than the
+// printed unit"; "marry the sprouts and the seedlings and just show it all on a chart"; taps "Yes, build this"
+// and badge "Best value"). One chart with a Sprouts | Seedlings switch, the way pricing pages put a
+// monthly/annual switch over one table: both bands cost the same, so the switch only changes the band line and
+// where each button goes. Four options in price order (her call): Week 1 free, $39 Starter, $149 Online Year
+// (highlighted, "Best value", the one-card saving), $249 printed set. Then "Compare all four" and the
+// "Not sure which one?" guide.
 //
-// Prices are display copy: $249 set (products table), $39 Starter
-// (starter-config.ts), shipping from $12 (print-pricing.ts). Change those first, then here.
+// FOUNDER DECISION 2026-09-24 on where a family starts (kept):
+//   K-2 -> Sprouts. Grades 3-5 and NEW to herbs -> Sprouts first. Grades 3-5 who already know the basics ->
+//   straight to Seedlings. Children in both bands -> Sprouts together. Full case: /starter#older-kids.
+//
+// Prices are display copy: $249 set (products table), shipping from $12 (print-pricing.ts), $39 Starter
+// (starter-config.ts), Online Year words from web/lib/onlineYearCopy.ts. Change those first, then here.
+// The switch is plain JS: without it the Sprouts buttons show and the Seedlings ones stay hidden.
 // Copy rule: no em dashes.
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GRADE_PAGES, gradePath } from "../lib/gradePages";
+import { FREE_WEEK_MODAL } from "../lib/freeWeekModal";
+import { ONLINE_YEAR_ON_SALE } from "../lib/onlineYearLaunch";
+import { OY_APPROVED_CARD, OY_LICENSE_LINE } from "../lib/onlineYearCopy";
+import CompareOptions from "./CompareOptions.astro";
 
 interface Props {
   /** Prefix for data-cta beacons, e.g. "home", "homeschool", "books". */
@@ -23,77 +33,198 @@ interface Props {
   /** On /books the buy boxes are on the same page, so link to them in place. */
   onBooksPage?: boolean;
   heading?: string;
+  /** The page mounts WaitlistController (only /homeschool): "Week 1 free" opens the pop-up instead of /freebies. */
+  freeWeekPopup?: boolean;
+  /** Also answer the old /homeschool#sprouts and #seedlings anchors (the band rows used to live there). */
+  bandAnchors?: boolean;
 }
-const { ctaPrefix, id = "choose-band", onBooksPage = false, heading = "Two years are ready. Here is where to start." } = Astro.props;
+const { ctaPrefix, id = "choose-band", onBooksPage = false, heading = "Two years are ready. Here is where to start.", freeWeekPopup = false, bandAnchors = false } = Astro.props;
 
-const bands = [
+type BandKey = "sprouts" | "seedlings";
+interface BandInfo { key: BandKey; name: string; short: string; line: string; tag: string; setHref: string; starterHref: string }
+const BANDS: BandInfo[] = [
   {
     key: "sprouts",
     name: "Sprouts",
-    grades: "Grades K-2",
+    short: "K-2",
     line: "36 plants learned by sight, smell and touch. Kitchen labs, memory songs and seven read-aloud stories across the year.",
+    tag: "Where most families start",
     setHref: onBooksPage ? "#buy" : "/books#buy",
     starterHref: "/starter",
-    freeHref: "/freebies",
-    tag: "Where most families start",
   },
   {
     key: "seedlings",
     name: "Seedlings",
-    grades: "Grades 3-5",
+    short: "3-5",
     line: "A different 36 plants. Body systems, herb profiles, and a hypothesis your child writes and then tests.",
+    tag: "The next 36 plants",
     setHref: onBooksPage ? "#seedlings" : "/books#seedlings",
     starterHref: "/starter/seedlings",
-    freeHref: "/freebies",
-    tag: "The next 36 plants",
   },
 ];
 
-const paths = [
-  { who: "Children in K-2", go: "Start with Sprouts.", href: "#sprouts-card" },
-  { who: "Children in grades 3-5, new to herbs", go: "Start with Sprouts too. It is the plants they will build on.", href: "#sprouts-card" },
-  { who: "Children in grades 3-5 who already know the basics", go: "Go straight to Seedlings.", href: "#seedlings-card" },
-  { who: "Children in both", go: "Teach Sprouts to everyone together, then Seedlings the next year.", href: "#sprouts-card" },
+interface Option {
+  key: "free" | "starter" | "online" | "printed";
+  label: string;
+  title: string;
+  price: string;
+  priceSub?: string;
+  highlight?: string;
+  points: string[];
+  when: string;
+  button: string;
+  href: (b: BandInfo) => string;
+}
+const OPTIONS: Option[] = [
+  {
+    key: "free",
+    label: "Try it",
+    title: "Week 1, free",
+    price: "$0",
+    points: ["Five full lessons", "Teacher's Guide, Notebook and story, as PDFs", "In your inbox in a minute"],
+    when: "Print it and teach it today.",
+    button: "Get Week 1 free",
+    href: () => "/freebies",
+  },
+  {
+    key: "starter",
+    label: "Start now",
+    title: "Starter Unit, weeks 1 to 9",
+    price: "$39",
+    points: ["Weeks 1 to 9 of 36", "Teacher's Guide, Notebook and storybook", "Instant download", "Your $39 comes off the year later, printed or online"],
+    when: "Tonight. It downloads to your inbox in about a minute.",
+    button: "Get the Starter Unit",
+    href: (b) => b.starterHref,
+  },
+  ...(ONLINE_YEAR_ON_SALE
+    ? [{
+        key: "online" as const,
+        label: "The whole year, online",
+        title: OY_APPROVED_CARD.title,
+        price: OY_APPROVED_CARD.price,
+        priceSub: OY_LICENSE_LINE,
+        highlight: "Best value",
+        points: [...OY_APPROVED_CARD.points],
+        when: OY_APPROVED_CARD.when,
+        button: OY_APPROVED_CARD.button,
+        href: (b: BandInfo) => `/online-year/checkout?band=${b.key}`,
+      }]
+    : []),
+  {
+    key: "printed",
+    label: "The whole year, in print",
+    title: "Printed Curriculum Set",
+    price: "$249",
+    priceSub: "Plus shipping from $12, calculated in your cart.",
+    points: ["All 36 weeks, three printed books", "About $7 a week across the year", "Teacher's Guide, Notebook, storybook", "Extra Notebooks for siblings, $39.99 each", "Printed to order, mailed to you"],
+    when: "At your door in about 2 to 3 weeks.",
+    button: "Order the printed set",
+    href: (b) => b.setHref,
+  },
 ];
+
+const paths: Array<{ who: string; go: string; band: BandKey }> = [
+  { who: "Children in K-2", go: "Start with Sprouts.", band: "sprouts" },
+  { who: "Children in grades 3-5, new to herbs", go: "Start with Sprouts too. It is the plants they will build on.", band: "sprouts" },
+  { who: "Children in grades 3-5 who already know the basics", go: "Go straight to Seedlings.", band: "seedlings" },
+  { who: "Children in both", go: "Teach Sprouts to everyone together, then Seedlings the next year.", band: "sprouts" },
+];
+
+const btn = (primary: boolean) =>
+  cn(buttonVariants({ variant: primary ? "eden" : "eden-outline", size: "lg" }), "text-center w-full whitespace-normal h-auto min-h-[48px] py-3 px-4 leading-snug");
+const hide = (b: BandKey) => (b === "sprouts" ? "" : " hidden");
 ---
 
-<section id={id} class="py-16 md:py-20 px-6 scroll-mt-24 min-[1024px]:scroll-mt-36" style="background-color:hsl(var(--eden-cream))">
-  <div class="max-w-5xl mx-auto">
-    <div class="text-center mb-10">
+<section id={id} data-band-chooser class="py-16 md:py-20 px-6 scroll-mt-24 min-[1024px]:scroll-mt-36" style="background-color:hsl(var(--eden-cream))">
+  {bandAnchors && <span id="sprouts" class="block scroll-mt-24 min-[1024px]:scroll-mt-36" aria-hidden="true"></span>}
+  {bandAnchors && <span id="seedlings" class="block scroll-mt-24 min-[1024px]:scroll-mt-36" aria-hidden="true"></span>}
+  <div class="max-w-6xl mx-auto">
+    <div class="text-center mb-8">
       <p class="font-accent text-xs tracking-[0.25em] uppercase mb-3" style="color:hsl(var(--eden-gold-ink))">Eden's Table · Grades K-5 · Both years on sale now</p>
       <h2 class="font-serif text-3xl md:text-4xl font-bold leading-tight" style="color:hsl(var(--eden-bark))">{heading}</h2>
     </div>
 
-    <div class="grid md:grid-cols-2 gap-5 mb-10">
-      {bands.map((b) => (
-        <div id={`${b.key}-card`} class="rounded-lg p-6 md:p-7 bg-white border-2 flex flex-col scroll-mt-24 min-[1024px]:scroll-mt-36" style={`border-color:hsl(var(--eden-gold) / ${b.key === "sprouts" ? "0.9" : "0.5"})`}>
-          <div class="flex items-center justify-between gap-3 mb-1">
-            <p class="font-accent text-xs tracking-[0.2em] uppercase" style="color:hsl(var(--eden-gold-ink))">{b.grades}</p>
-            <span class="text-[11px] font-body px-2 py-1 rounded" style="background-color:hsl(var(--eden-gold) / 0.15);color:hsl(var(--eden-gold-ink))">{b.tag}</span>
-          </div>
-          <h3 class="font-serif text-2xl font-bold mb-2" style="color:hsl(var(--eden-bark))">{b.name}</h3>
-          <p class="font-body text-sm md:text-base text-muted-foreground leading-relaxed mb-5">{b.line}</p>
-          <a href={b.setHref} data-cta={`${ctaPrefix}-chooser-${b.key}-set`} class={cn(buttonVariants({ variant: "eden", size: "lg" }), "text-center w-full h-auto whitespace-normal min-h-[48px] py-3 px-4 leading-snug")}>
-            The whole year, printed · $249
-          </a>
-          <p class="font-body text-xs text-muted-foreground text-center mt-2 mb-4">All 36 weeks in three books. Shipping from $12, calculated in your cart. At your door in about 2 to 3 weeks.</p>
-          <div class="grid grid-cols-2 gap-3 mt-auto">
-            <a href={b.starterHref} data-cta={`${ctaPrefix}-chooser-${b.key}-starter`} class={cn(buttonVariants({ variant: "eden-outline", size: "default" }), "text-center w-full h-auto whitespace-normal min-h-[44px] py-2 px-3 leading-snug text-xs sm:text-sm")}>
-              9 weeks, digital · $39
-            </a>
-            <a href={b.freeHref} data-cta={`${ctaPrefix}-chooser-${b.key}-free`} class={cn(buttonVariants({ variant: "eden-outline", size: "default" }), "text-center w-full h-auto whitespace-normal min-h-[44px] py-2 px-3 leading-snug text-xs sm:text-sm")}>
-              Week 1 · Free
-            </a>
-          </div>
+    {/* The Sprouts | Seedlings switch. */}
+    <div class="flex justify-center mb-4">
+      <div role="group" aria-label="Choose a grade band" class="inline-flex rounded-full border-2 p-1 bg-white" style="border-color:hsl(var(--eden-forest))">
+        {BANDS.map((b) => (
+          <button
+            type="button"
+            data-pick-band={b.key}
+            aria-pressed={b.key === "sprouts" ? "true" : "false"}
+            data-cta={`${ctaPrefix}-chooser-switch-${b.key}`}
+            class="font-body text-sm md:text-base font-bold rounded-full px-5 md:px-7 py-2.5 min-h-[44px] transition-colors text-[hsl(var(--eden-forest))] aria-pressed:bg-[hsl(var(--eden-forest))] aria-pressed:text-[hsl(var(--eden-gold))]"
+          >{b.name} · {b.short}</button>
+        ))}
+      </div>
+    </div>
+    {BANDS.map((b) => (
+      <div data-band={b.key} class={`text-center mb-8 max-w-2xl mx-auto${hide(b.key)}`}>
+        <span class="text-[11px] font-body px-2 py-1 rounded inline-block mb-2" style="background-color:hsl(var(--eden-gold) / 0.15);color:hsl(var(--eden-gold-ink))">{b.tag}</span>
+        <p class="font-body text-sm md:text-base text-muted-foreground leading-relaxed">{b.line}</p>
+      </div>
+    ))}
+
+    {/* Four options, price order. The Online Year is the highlighted one. */}
+    <div class={`grid sm:grid-cols-2 ${OPTIONS.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"} gap-4 items-stretch mb-12`}>
+      {OPTIONS.map((o) => (
+        <div
+          class="relative rounded-lg p-5 flex flex-col"
+          style={o.highlight
+            ? "background-color:#fff;border:3px solid hsl(var(--eden-forest));box-shadow:0 10px 30px -12px hsl(var(--eden-forest) / 0.45)"
+            : "background-color:#fff;border:2px solid hsl(var(--eden-gold) / 0.6)"}
+        >
+          {o.highlight && (
+            <span class="absolute -top-3 left-1/2 -translate-x-1/2 font-accent text-[11px] tracking-[0.2em] uppercase font-bold px-3 py-1 rounded-full whitespace-nowrap" style="background-color:hsl(var(--eden-forest));color:hsl(var(--eden-gold))">{o.highlight}</span>
+          )}
+          <p class="font-accent text-[10px] tracking-[0.25em] uppercase mb-2" style="color:hsl(var(--eden-gold-ink))">{o.label}</p>
+          <h3 class="font-serif text-lg font-bold leading-snug" style="color:hsl(var(--eden-bark))">{o.title}</h3>
+          <p class="font-serif text-3xl font-bold mt-2" style="color:hsl(var(--eden-forest))">{o.price}</p>
+          {o.priceSub && (
+            <p class={o.highlight ? "font-body text-sm font-bold mt-1" : "font-body text-xs text-muted-foreground mt-1"} style={o.highlight ? "color:hsl(var(--eden-gold-ink))" : ""}>{o.priceSub}</p>
+          )}
+          <ul class="font-body text-sm text-muted-foreground space-y-1 mt-3 mb-3">
+            {o.points.map((pt) => <li>· {pt}</li>)}
+          </ul>
+          <p class="font-body text-xs font-bold mb-4 mt-auto" style="color:hsl(var(--eden-bark))">{o.when}</p>
+          {BANDS.map((b) =>
+            o.key === "free" && freeWeekPopup ? (
+              <button
+                type="button"
+                data-band={b.key}
+                class={`${btn(false)}${hide(b.key)}`}
+                data-cta={`${ctaPrefix}-chooser-${b.key}-free`}
+                data-waitlist-source={FREE_WEEK_MODAL[b.key].source}
+                data-waitlist-form-name={`homeschool_${FREE_WEEK_MODAL[b.key].source.replace(/_magnet$/, "")}_week1`}
+                data-waitlist-title={FREE_WEEK_MODAL[b.key].title}
+                data-waitlist-subtitle={FREE_WEEK_MODAL[b.key].subtitle}
+                data-waitlist-submit-label={FREE_WEEK_MODAL[b.key].submitLabel}
+                data-waitlist-success-message={FREE_WEEK_MODAL[b.key].successMessage}
+                data-waitlist-success-subtitle={FREE_WEEK_MODAL[b.key].successSubtitle}
+                data-waitlist-cta-href={FREE_WEEK_MODAL[b.key].successCtaHref}
+                data-waitlist-cta-label={FREE_WEEK_MODAL[b.key].successCtaLabel}
+                data-waitlist-cta-blurb={FREE_WEEK_MODAL[b.key].successCtaBlurb}
+              >{o.button}</button>
+            ) : (
+              <a
+                href={o.href(b)}
+                data-band={b.key}
+                data-cta={`${ctaPrefix}-chooser-${b.key}-${o.key === "printed" ? "set" : o.key}`}
+                class={`${btn(Boolean(o.highlight))}${hide(b.key)}`}
+              >{o.button}</a>
+            ),
+          )}
         </div>
       ))}
     </div>
 
-    <div class="rounded-lg p-6 md:p-8 bg-white border" style="border-color:hsl(var(--eden-gold) / 0.35)">
+    <CompareOptions />
+
+    <div class="mt-12 rounded-lg p-6 md:p-8 bg-white border" style="border-color:hsl(var(--eden-gold) / 0.35)">
       <h3 class="font-serif text-xl md:text-2xl font-bold mb-5 text-center" style="color:hsl(var(--eden-bark))">Not sure which one? Find your family here.</h3>
       <div class="grid gap-3">
         {paths.map((p) => (
-          <a href={p.href} class="grid sm:grid-cols-[1fr_1.4fr] gap-1 sm:gap-6 rounded-md px-4 py-3 transition-colors hover:bg-[hsl(var(--eden-cream))]" style="border:1px solid hsl(var(--border))">
+          <a href={`#${id}`} data-pick-band={p.band} class="grid sm:grid-cols-[1fr_1.4fr] gap-1 sm:gap-6 rounded-md px-4 py-3 transition-colors hover:bg-[hsl(var(--eden-cream))]" style="border:1px solid hsl(var(--border))">
             <span class="font-body text-sm md:text-base font-bold" style="color:hsl(var(--eden-bark))">{p.who}</span>
             <span class="font-body text-sm md:text-base" style="color:hsl(var(--eden-forest))">{p.go}</span>
           </a>
@@ -120,3 +251,29 @@ const paths = [
     </div>
   </div>
 </section>
+
+<script is:inline>
+  (function () {
+    function pick(root, band) {
+      root.querySelectorAll("[data-band]").forEach(function (el) {
+        el.classList.toggle("hidden", el.getAttribute("data-band") !== band);
+      });
+      root.querySelectorAll("button[data-pick-band]").forEach(function (b) {
+        b.setAttribute("aria-pressed", b.getAttribute("data-pick-band") === band ? "true" : "false");
+      });
+    }
+    document.querySelectorAll("[data-band-chooser]").forEach(function (root) {
+      root.querySelectorAll("[data-pick-band]").forEach(function (el) {
+        el.addEventListener("click", function () { pick(root, el.getAttribute("data-pick-band")); });
+      });
+      if (/^#seedlings(-card)?$/.test(location.hash)) pick(root, "seedlings");
+    });
+    // Band links elsewhere on the page (the /homeschool band strip) jump here and pick that band.
+    document.querySelectorAll("[data-pick-band]").forEach(function (el) {
+      if (el.closest("[data-band-chooser]")) return;
+      el.addEventListener("click", function () {
+        document.querySelectorAll("[data-band-chooser]").forEach(function (root) { pick(root, el.getAttribute("data-pick-band")); });
+      });
+    });
+  })();
+</script>

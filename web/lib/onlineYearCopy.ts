@@ -140,6 +140,8 @@ export const OY_READER_DRAFT = {
 /** Under the $149 price on the /homeschool Online Year cards and both sales pages. Camila 2026-11-28 (tap "Yes, add it"),
  * the same comparison she approved in the Cyber Monday email: $249 printed set vs $149 Online Year, list to list. */
 export const OY_HUNDRED_LESS = "That's $100 less than the printed year.";
+/** The Online Year card in the shop chart (BandChooser), Camila 2026-11-28: "it's a license for $100 less than the printed unit". */
+export const OY_LICENSE_LINE = "A 12-month license, $100 less than the printed year.";
 
 export const OY_APPROVED_CARD = {
   step: "Step 3 · The whole year, online",

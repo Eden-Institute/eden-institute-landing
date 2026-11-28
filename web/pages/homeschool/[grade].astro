@@ -155,36 +155,12 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.35)";
     </div>
   </section>
 
-  {isSprouts ? (
-    <section class="py-14 px-6" style="background-color:hsl(var(--eden-cream))">
-      <div class="max-w-5xl mx-auto">
-        <div class="text-center mb-10">
-          <p class="font-accent text-xs tracking-[0.25em] uppercase mb-3" style="color:hsl(var(--eden-gold-ink))">Sprouts · {bandGrades}</p>
-          <h2 class="font-serif text-2xl md:text-3xl font-bold" style="color:hsl(var(--eden-bark))">
-            Three ways to start {g.inSentence}
-          </h2>
-        </div>
-        <div class="grid gap-5 md:grid-cols-3">
-          {steps.map((s) => (
-            <div class={card} style={cardStyle}>
-              <p class="font-accent text-xs tracking-[0.2em] uppercase mb-2" style="color:hsl(var(--eden-gold-ink))">{s.label}</p>
-              <h3 class="font-serif text-xl font-bold mb-1" style="color:hsl(var(--eden-bark))">{s.name}</h3>
-              <p class="font-serif text-3xl font-bold mb-3" style="color:hsl(var(--eden-forest))">{s.price}</p>
-              <p class="font-body text-sm text-muted-foreground leading-relaxed mb-5">{s.note}</p>
-              <a href={s.href} data-cta={cta(`step-${s.key}`)} class={cn(buttonVariants({ variant: s.key === "set" ? "eden" : "eden-outline", size: "default" }), "mt-auto w-full h-auto min-h-[44px] py-2")}>
-                {s.button}
-              </a>
-            </div>
-          ))}
-        </div>
-        <p class="font-body text-sm text-muted-foreground text-center mt-6">
-          Teaching more than one child? Add extra Student Notebooks at checkout, $39.99 each.
-        </p>
-      </div>
-    </section>
-  ) : (
-    <BandChooser ctaPrefix={`grade-${g.slug}`} heading={`Sprouts or Seedlings for ${g.inSentence}? Here is where to start.`} />
-  )}
+  {/* 2026-11-28: every grade page shows the shop chart (BandChooser) with all four options, the Online Year
+      included; the K-2 pages used to list three. Camila: "the online needs to be everywhere". */}
+  <BandChooser
+    ctaPrefix={`grade-${g.slug}`}
+    heading={isSprouts ? `Every way to start Sprouts for ${g.inSentence}` : `Sprouts or Seedlings for ${g.inSentence}? Here is where to start.`}
+  />
 
   <section class="py-14 px-6 bg-background">
     <div class="max-w-3xl mx-auto">
