@@ -18,19 +18,23 @@ describe("Cyber Monday deal banner (EDEN15, Camila 2026-11-28)", () => {
 });
 
 describe("Compare all four (/homeschool)", () => {
-  it("has the four options in order and seven rows of four cells", () => {
+  it("has the four options in order and eight rows of four cells", () => {
     expect([...COMPARE_COLUMNS]).toEqual(["Free Week", "Starter Unit", "Online Year", "Printed Curriculum"]);
-    expect(COMPARE_ROWS).toHaveLength(7);
+    expect(COMPARE_ROWS).toHaveLength(8);
     for (const r of COMPARE_ROWS) expect(r.cells).toHaveLength(4);
   });
 
   it("matches the live prices and the $100 line", () => {
     const price = COMPARE_ROWS.find((r) => r.label === "Price")!.cells;
-    expect(price).toEqual(["$0", "$39", "$149 a year, $29 per sibling", "$249 + $12 shipping"]);
+    expect(price).toEqual(["$0", "$39", "$149 a year", "$249 + $12 shipping"]);
     expect(OY_HUNDRED_LESS).toBe("That's $100 less than the printed year.");
     expect(249 - 149).toBe(100);
-    const perWeek = COMPARE_ROWS.find((r) => r.label === "Per week")!.cells;
-    expect(perWeek).toEqual(["Free", "About $4.33 (9 weeks)", "About $4.14", "About $6.92 + shipping"]);
+    const perWeek = COMPARE_ROWS.find((r) => r.label === "Cost per week")!.cells;
+    expect(perWeek).toEqual(["$0", "About $4.33", "About $4.14", "About $6.92 + shipping"]);
+    // Consistency: every option answers every row, and the digital ones all start "Today".
+    for (const r of COMPARE_ROWS) for (const c of r.cells) expect(c.trim().length).toBeGreaterThan(0);
+    expect(COMPARE_ROWS.find((r) => r.label === "When you can start")!.cells.slice(0, 3)).toEqual(["Today", "Today", "Today"]);
+    expect(COMPARE_ROWS.find((r) => r.label === "Length")!.cells).toEqual(["1 week, 5 lessons", "9 weeks, 45 lessons", "36 weeks, 180 lessons", "36 weeks, 180 lessons"]);
     expect([39 / 9, 149 / 36, 249 / 36].map((n) => n.toFixed(2))).toEqual(["4.33", "4.14", "6.92"]);
   });
 
