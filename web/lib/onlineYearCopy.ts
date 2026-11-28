@@ -137,6 +137,10 @@ export const OY_READER_DRAFT = {
 // ── On the website (OY9): word for word from the plan's "Approved copy > On the website" (Nov 23). Sprouts is
 // written; Seedlings uses the same words with its band name and grades (the plan's own rule). ─────────────────
 
+/** Under the $149 price on the /homeschool Online Year cards and both sales pages. Camila 2026-11-28 (tap "Yes, add it"),
+ * the same comparison she approved in the Cyber Monday email: $249 printed set vs $149 Online Year, list to list. */
+export const OY_HUNDRED_LESS = "That's $100 less than the printed year.";
+
 export const OY_APPROVED_CARD = {
   step: "Step 3 · The whole year, online",
   title: "Online Year, all 36 weeks",

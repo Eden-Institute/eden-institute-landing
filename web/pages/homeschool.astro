@@ -20,7 +20,9 @@ import HeroBackdrop from "../components/HeroBackdrop.astro";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ONLINE_YEAR_ON_SALE } from "../lib/onlineYearLaunch";
-import { OY_APPROVED_CARD } from "../lib/onlineYearCopy";
+import { OY_APPROVED_CARD, OY_HUNDRED_LESS } from "../lib/onlineYearCopy";
+import DealBanner from "../components/DealBanner.astro";
+import CompareOptions from "../components/CompareOptions.astro";
 // CTA links carry buttonVariants classes rather than wrapping a <Button>: a
 // <button> inside an <a> is invalid HTML and a second tab stop. text-center
 // stands in for a <button>'s own centring; max-md:w-full max-md:max-w-full keep
@@ -106,6 +108,8 @@ interface Rung {
   price: string;
   /** Retail price shown crossed out beside the founding price. */
   was?: string;
+  /** A short line under the price (the Online Year's "$100 less"). */
+  priceNote?: string;
   points: string[];
   when: string;
   button?: string;
@@ -133,6 +137,7 @@ const onlineYearRung = (band: "sprouts" | "seedlings"): Rung => ({
   step: OY_APPROVED_CARD.step,
   title: OY_APPROVED_CARD.title,
   price: OY_APPROVED_CARD.price,
+  priceNote: OY_HUNDRED_LESS,
   points: [...OY_APPROVED_CARD.points],
   when: OY_APPROVED_CARD.when,
   button: OY_APPROVED_CARD.button,
@@ -275,6 +280,7 @@ const PRINT_SET = {
 ---
 
 <MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} jsonLd={courseJsonLd}>
+  <DealBanner />
   {/* §1 Hero */}
   {/* Mobile spacing here is MEASURED, not eyeballed. On a 375x812 phone the
       original hero pushed the credit line to y=816, i.e. the one sentence that
@@ -475,6 +481,7 @@ const PRINT_SET = {
                     <p class="font-accent text-[10px] tracking-[0.25em] uppercase mb-2" style="color:hsl(var(--eden-gold-ink))">{r.step}</p>
                     <h4 class="font-serif text-lg font-bold leading-snug" style="color:hsl(var(--eden-bark))">{r.title}</h4>
                     {r.price && <p class="font-serif text-2xl font-bold my-2" style="color:hsl(var(--eden-forest))">{r.price}</p>}
+                    {r.priceNote && <p class="font-body text-sm font-bold -mt-1 mb-2" style="color:hsl(var(--eden-gold-ink))">{r.priceNote}</p>}
                     <ul class="font-body text-sm text-muted-foreground space-y-1 mb-3">
                       {r.points.map((pt) => <li>{pt}</li>)}
                     </ul>
@@ -528,6 +535,9 @@ const PRINT_SET = {
                 </div>
               </div>
             )}
+
+            {/* "Compare all four" sits right under the last band you can buy today (Camila 2026-11-28). */}
+            {b.id === "seedlings" && <CompareOptions />}
 
             {b.id === "sprouts" && (
               <p class="font-body text-sm text-muted-foreground mt-4 max-w-3xl leading-relaxed">

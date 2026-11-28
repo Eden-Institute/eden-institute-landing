@@ -1,0 +1,30 @@
+---
+// "Compare all four" (web/lib/compareOptions.ts): the free week, Starter, Online Year and printed set side by side.
+// On phones the table scrolls sideways inside its box; the first column stays put.
+import { COMPARE_COLUMNS, COMPARE_HEADING, COMPARE_ROWS } from "../lib/compareOptions";
+---
+<div id="compare" class="mt-12 scroll-mt-24 min-[1024px]:scroll-mt-36">
+  <h3 class="font-serif text-2xl md:text-3xl font-bold mb-4 text-center" style="color:hsl(var(--eden-bark))">{COMPARE_HEADING}</h3>
+  <div class="overflow-x-auto rounded-lg border-2" style="border-color:hsl(var(--eden-gold) / 0.6)">
+    <table class="w-full min-w-[640px] font-body text-sm text-left" style="background-color:hsl(var(--eden-cream))">
+      <thead>
+        <tr style="background-color:hsl(var(--eden-forest))">
+          <th scope="col" class="sticky left-0 p-3" style="background-color:hsl(var(--eden-forest))"><span class="sr-only">Option</span></th>
+          {COMPARE_COLUMNS.map((c) => (
+            <th scope="col" class="p-3 font-serif text-base font-bold" style="color:hsl(var(--eden-gold))">{c}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {COMPARE_ROWS.map((r, i) => (
+          <tr style={i % 2 ? "background-color:hsl(var(--background))" : ""}>
+            <th scope="row" class="sticky left-0 p-3 font-bold" style={`color:hsl(var(--eden-bark));background-color:${i % 2 ? "hsl(var(--background))" : "hsl(var(--eden-cream))"}`}>{r.label}</th>
+            {r.cells.map((cell) => (
+              <td class="p-3 text-muted-foreground">{cell}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</div>
