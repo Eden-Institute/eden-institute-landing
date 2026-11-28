@@ -3,8 +3,8 @@ import { ONLINE_YEAR_ON_SALE } from "../../web/lib/onlineYearLaunch";
 import { OY_APPROVED_CARD, OY_APPROVED_FAQ, OY_SALES_LINES, onlineYearDetails, starterCreditLineOnSale } from "../../web/lib/onlineYearCopy";
 
 describe("Online Year on the website (OY9)", () => {
-  it("stays off the public site until launch day flips the switch", () => {
-    expect(ONLINE_YEAR_ON_SALE).toBe(false);
+  it("is on sale (launched 2026-11-28)", () => {
+    expect(ONLINE_YEAR_ON_SALE).toBe(true);
   });
 
   it("uses the approved card, word for word", () => {
