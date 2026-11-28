@@ -209,8 +209,12 @@ export async function handleOnlineYearCheckout(
     } else if (decision.kind === "lookup_failed") {
       console.error(`online year checkout: starter credit lookup failed, not applied: ${decision.detail}`)
     }
-    // not_a_credit / skip: nothing is applied; this checkout has no promo field.
+    // not_a_credit / skip: nothing is applied from the link.
   }
+  // Stripe's own promotion-code box (2026-11-28, Camila: "a real coupon that applies to everything"), the same
+  // rule as the print shop: shown whenever no credit was applied from the link, because Stripe refuses
+  // `discounts` and `allow_promotion_codes` together. A typed code still only discounts what its coupon covers.
+  if (!params.discounts) params.allow_promotion_codes = true
 
   const session = await deps.createSession(params)
   console.log(`online year checkout: band=${band} children=${plan.children.length} first=${hasFirst} session=${session.id}`)
