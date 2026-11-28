@@ -10,6 +10,7 @@
 // bad name, a repeated name, the email, too many children and checkout not set up, else the generic
 // "Something went wrong..." line (src/test/onlineYearCheckoutErrors.test.tsx).
 import { useState } from "react";
+import { onlineYearTestHeaders } from "../../lib/onlineYearTesting";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyEfError } from "@/components/apothecary/friendlyEfError";
 import { getFbAttribution } from "@/lib/fbAttribution";
@@ -39,6 +40,9 @@ export default function OnlineYearCheckout() {
   const [agree, setAgree] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Sandbox (2026-11-28, Camila's "Free sandbox" tap): with the E2E test switch on, checkout goes to
+  // create-checkout-e2e (Stripe TEST mode, fake cards), like the printed-set buy box.
+  const [test] = useState(() => onlineYearTestHeaders());
 
   const elsewhere = country === "other";
   const namesOk = children.every((c) => c.trim().length > 0);
@@ -53,7 +57,8 @@ export default function OnlineYearCheckout() {
     setError(null);
     try {
       const promo = partnerPromoCode();
-      const { data, error: fnError } = await supabase.functions.invoke("create-checkout", {
+      const { data, error: fnError } = await supabase.functions.invoke(test.e2e ? "create-checkout-e2e" : "create-checkout", {
+        ...(Object.keys(test.headers).length ? { headers: test.headers } : {}),
         body: {
           ...getFbAttribution(),
           attribution: getCheckoutAttribution(),
@@ -94,6 +99,11 @@ export default function OnlineYearCheckout() {
 
   return (
     <section className="max-w-xl mx-auto px-5 py-10" data-online-year-checkout={band}>
+      {test.e2e && (
+        <p className="font-body text-sm font-bold rounded-md px-3 py-2 mb-4" style={{ backgroundColor: "#FFF3B0", color: "#5A4600" }} role="status">
+          E2E TEST MODE: Stripe test checkout, fake cards only.
+        </p>
+      )}
       <h1 className="font-display text-3xl" style={{ color: "hsl(var(--eden-bark))" }}>{OY_APPROVED.title}</h1>
       <p className="font-body text-lg mt-1">{OY_APPROVED.bandLabel[band]}</p>
       <p className="font-body mt-3"><strong>{OY_APPROVED.price}</strong> · {OY_APPROVED.siblingPrice}</p>
