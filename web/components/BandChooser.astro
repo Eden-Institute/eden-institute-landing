@@ -68,6 +68,8 @@ interface Option {
   label: string;
   title: string;
   price: string;
+  /** Cost per week (Camila 2026-11-28: "the breakdown ... in terms of cost per week"). */
+  perWeek?: string;
   priceSub?: string;
   highlight?: string;
   points: string[];
@@ -91,6 +93,7 @@ const OPTIONS: Option[] = [
     label: "Start now",
     title: "Starter Unit, weeks 1 to 9",
     price: "$39",
+    perWeek: "About $4.33 a week for 9 weeks",
     points: ["Weeks 1 to 9 of 36", "Teacher's Guide, Notebook and storybook", "Instant download", "Your $39 comes off the year later, printed or online"],
     when: "Tonight. It downloads to your inbox in about a minute.",
     button: "Get the Starter Unit",
@@ -102,6 +105,7 @@ const OPTIONS: Option[] = [
         label: "The whole year, online",
         title: OY_APPROVED_CARD.title,
         price: OY_APPROVED_CARD.price,
+        perWeek: "About $4.14 a week for all 36 weeks",
         priceSub: OY_LICENSE_LINE,
         highlight: "Best value",
         points: [...OY_APPROVED_CARD.points],
@@ -115,8 +119,9 @@ const OPTIONS: Option[] = [
     label: "The whole year, in print",
     title: "Printed Curriculum Set",
     price: "$249",
+    perWeek: "About $6.92 a week for all 36 weeks",
     priceSub: "Plus shipping from $12, calculated in your cart.",
-    points: ["All 36 weeks, three printed books", "About $7 a week across the year", "Teacher's Guide, Notebook, storybook", "Extra Notebooks for siblings, $39.99 each", "Printed to order, mailed to you"],
+    points: ["All 36 weeks, three printed books", "Teacher's Guide, Notebook, storybook", "Extra Notebooks for siblings, $39.99 each", "Printed to order, mailed to you"],
     when: "At your door in about 2 to 3 weeks.",
     button: "Order the printed set",
     href: (b) => b.setHref,
@@ -180,6 +185,7 @@ const hide = (b: BandKey) => (b === "sprouts" ? "" : " hidden");
           <p class="font-accent text-[10px] tracking-[0.25em] uppercase mb-2" style="color:hsl(var(--eden-gold-ink))">{o.label}</p>
           <h3 class="font-serif text-lg font-bold leading-snug" style="color:hsl(var(--eden-bark))">{o.title}</h3>
           <p class="font-serif text-3xl font-bold mt-2" style="color:hsl(var(--eden-forest))">{o.price}</p>
+          {o.perWeek && <p class="font-body text-sm font-semibold mt-1" style="color:hsl(var(--eden-bark))">{o.perWeek}</p>}
           {o.priceSub && (
             <p class={o.highlight ? "font-body text-sm font-bold mt-1" : "font-body text-xs text-muted-foreground mt-1"} style={o.highlight ? "color:hsl(var(--eden-gold-ink))" : ""}>{o.priceSub}</p>
           )}
