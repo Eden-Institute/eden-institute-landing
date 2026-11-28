@@ -23,6 +23,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { readCheckoutSessionId } from "@/lib/checkoutSession";
 import { ONLINE_YEAR_SIGNIN_PATH, OY_APPROVED_THANK_YOU, OY_HELP_EMAIL } from "../../lib/onlineYearCopy";
+import { onlineYearPreviewHeader } from "../../lib/onlineYearTesting";
 import {
   onlineYearOpenButton,
   onlineYearReadyHeading,
@@ -43,7 +44,8 @@ type Answer = { kind: "ready"; status: OnlineYearReadyStatus } | { kind: "pendin
 
 async function askStatus(sessionId: string): Promise<Answer> {
   try {
-    const { data, error } = await supabase.functions.invoke("online-year-order-status", { body: { session_id: sessionId } });
+    const preview = onlineYearPreviewHeader();
+    const { data, error } = await supabase.functions.invoke("online-year-order-status", { ...(preview ? { headers: preview } : {}), body: { session_id: sessionId } });
     if (error) {
       // 404 = dark (or no such function), 400 = not a session id: asking again will not change it.
       const status = error instanceof FunctionsHttpError ? (error.context as Response | undefined)?.status : undefined;
