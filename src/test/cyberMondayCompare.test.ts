@@ -18,19 +18,22 @@ describe("Cyber Monday deal banner (EDEN15, Camila 2026-11-28)", () => {
 });
 
 describe("Compare all four (/homeschool)", () => {
-  it("has the four options in order and eight rows of four cells", () => {
+  it("has the four options in order and nine rows of four cells", () => {
     expect([...COMPARE_COLUMNS]).toEqual(["Free Week", "Starter Unit", "Online Year", "Printed Curriculum"]);
-    expect(COMPARE_ROWS).toHaveLength(8);
+    expect(COMPARE_ROWS).toHaveLength(9);
     for (const r of COMPARE_ROWS) expect(r.cells).toHaveLength(4);
   });
 
   it("matches the live prices and the $100 line", () => {
     const price = COMPARE_ROWS.find((r) => r.label === "Price")!.cells;
-    expect(price).toEqual(["$0", "$39", "$149 a year", "$249 + $12 shipping"]);
+    expect(price).toEqual(["$0", "$39", "$149", "$249"]);
+    expect(COMPARE_ROWS.find((r) => r.label === "Shipping")!.cells).toEqual(["None", "None", "None", "$12"]);
+    expect(COMPARE_ROWS.find((r) => r.label === "Available in")!.cells).toEqual(["Worldwide", "Worldwide", "US, Canada and Australia only", "US only"]);
     expect(OY_HUNDRED_LESS).toBe("That's $100 less than the printed year.");
     expect(249 - 149).toBe(100);
     const perWeek = COMPARE_ROWS.find((r) => r.label === "Cost per week")!.cells;
-    expect(perWeek).toEqual(["$0", "About $4.33", "About $4.14", "About $6.92 + shipping"]);
+    expect(perWeek).toEqual(["$0", "$4.33", "$4.14", "$6.92"]);
+    for (const c of COMPARE_ROWS.find((r) => r.label === "Each extra child")!.cells) expect(c).toMatch(/^\$\d+(\.\d\d)?: /);
     // Consistency: every option answers every row, and the digital ones all start "Today".
     for (const r of COMPARE_ROWS) for (const c of r.cells) expect(c.trim().length).toBeGreaterThan(0);
     expect(COMPARE_ROWS.find((r) => r.label === "When you can start")!.cells.slice(0, 3)).toEqual(["Today", "Today", "Today"]);

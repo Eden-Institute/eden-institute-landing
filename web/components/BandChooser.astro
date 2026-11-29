@@ -94,11 +94,8 @@ const OPTIONS: Option[] = [
     : []),
   { key: "printed", label: "Whole year, in print", title: "Printed Curriculum Set", price: "$249", priceSub: "Plus $12 shipping.", button: "Order the printed set", href: (b) => b.setHref },
 ];
-/** "About $4.14 a week"; the printed set's says "plus shipping" after it. */
-const perWeekLine = (k: OptionKey) => {
-  const v = FACTS[k].perWeek;
-  return `${v.replace(" + shipping", "")} a week`; // the printed card's shipping is on its own line below
-};
+/** "$4.14 a week": price / weeks, shipping not included (the printed card shows its shipping below). */
+const perWeekLine = (k: OptionKey) => `${FACTS[k].perWeek} a week`;
 const CARD_FACTS: Array<{ label: string; field: "length" | "extraChild" | "how" | "start" }> = [
   { label: "Length", field: "length" },
   { label: "Each extra child", field: "extraChild" },

@@ -15,6 +15,8 @@
 // - Starter: "Print as much of it as you like for your own household" (starter.astro FAQ), so a sibling costs
 //   nothing extra. The free week is the same kind of PDF (assumed the same; not stated on /freebies).
 // - Per week: $39/9, $149/36 (= the approved OY_SALES_LINES.perWeek $4.14), $249/36, shipping not included.
+// - Available in: only the printed checkout restricts countries (shipping_address_collection US, create-checkout);
+//   the Starter sells abroad (ET-1020, Canada); the Online Year order page offers US, Canada, Australia.
 // - "Today" for all three digital options (each is in hand within minutes of ordering).
 
 export type OptionKey = "free" | "starter" | "online" | "printed";
@@ -23,63 +25,71 @@ export interface OptionFacts {
   key: OptionKey;
   column: string;
   price: string;
-  extraChild: string;
+  shipping: string;
   perWeek: string;
+  extraChild: string;
   length: string;
   how: string;
   start: string;
-  outsideUs: string;
+  available: string;
   keep: string;
 }
 
+// Same format in every cell of a row (Camila 2026-11-28: "scan for consistency across information in all cells"):
+// money rows lead with the dollar amount; "How you get it" is method (detail); "Available in" names the places,
+// "only" where it is limited; per week = price / weeks, shipping not included (it has its own row).
 export const OPTION_FACTS: readonly OptionFacts[] = [
   {
     key: "free",
     column: "Free Week",
     price: "$0",
-    extraChild: "Free: print another Notebook",
+    shipping: "None",
     perWeek: "$0",
+    extraChild: "$0: print another Notebook",
     length: "1 week, 5 lessons",
-    how: "PDF download",
+    how: "Download (PDFs)",
     start: "Today",
-    outsideUs: "Yes",
-    keep: "Yours to keep",
+    available: "Worldwide",
+    keep: "Forever",
   },
   {
     key: "starter",
     column: "Starter Unit",
     price: "$39",
-    extraChild: "Free: print another Notebook",
-    perWeek: "About $4.33",
+    shipping: "None",
+    perWeek: "$4.33",
+    extraChild: "$0: print another Notebook",
     length: "9 weeks, 45 lessons",
-    how: "PDF download",
+    how: "Download (PDFs)",
     start: "Today",
-    outsideUs: "Yes",
-    keep: "Yours to keep",
+    available: "Worldwide",
+    keep: "Forever",
   },
   {
     key: "online",
     column: "Online Year",
-    price: "$149 a year",
-    extraChild: "$29 a year",
-    perWeek: "About $4.14",
+    price: "$149",
+    shipping: "None",
+    perWeek: "$4.14",
+    extraChild: "$29: another child's year",
     length: "36 weeks, 180 lessons",
-    how: "Read online, print Notebook pages",
+    how: "Online (Notebook pages print at home)",
     start: "Today",
-    outsideUs: "Yes, Canada and Australia",
-    keep: "12 months; printed pages are yours",
+    available: "US, Canada and Australia only",
+    keep: "12 months",
   },
   {
     key: "printed",
     column: "Printed Curriculum",
-    price: "$249 + $12 shipping",
-    extraChild: "$39.99 per Notebook",
-    perWeek: "About $6.92 + shipping",
+    price: "$249",
+    shipping: "$12",
+    perWeek: "$6.92",
+    extraChild: "$39.99: an extra Notebook",
     length: "36 weeks, 180 lessons",
-    how: "Three printed books, mailed",
+    how: "Mailed (three printed books)",
     start: "In about 2 to 3 weeks",
-    outsideUs: "No, US only",
-    keep: "Yours to keep",
+    available: "US only",
+    keep: "Forever",
   },
 ];
 
@@ -89,12 +99,13 @@ export const COMPARE_COLUMNS = OPTION_FACTS.map((o) => o.column) as readonly str
 /** Table rows, in the same order the cards list them. */
 export const COMPARE_ROW_FIELDS: ReadonlyArray<{ label: string; field: keyof Omit<OptionFacts, "key" | "column"> }> = [
   { label: "Price", field: "price" },
-  { label: "Each extra child", field: "extraChild" },
+  { label: "Shipping", field: "shipping" },
   { label: "Cost per week", field: "perWeek" },
+  { label: "Each extra child", field: "extraChild" },
   { label: "Length", field: "length" },
   { label: "How you get it", field: "how" },
   { label: "When you can start", field: "start" },
-  { label: "Outside the US", field: "outsideUs" },
+  { label: "Available in", field: "available" },
   { label: "How long it's yours", field: "keep" },
 ];
 
