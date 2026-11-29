@@ -1,0 +1,181 @@
+---
+// /unschooled-by-design: the coming-soon page for Camila's second book (2026-11-28, founder: "book previews and
+// coming soon page", taps "Free Introduction" + "Yes, show the cover").
+//
+// The book is not on sale yet, so the only call to action is the free Introduction, which also puts the reader on
+// the launch-day list (source unschooled_intro, see web/lib/unschooledBook.ts for every word's source). No price,
+// no buy button, no reviews (endorsements are due 2027-01-15; add them when they arrive), and no quiz link while
+// the quiz is dark.
+import MarketingLayout from "../layouts/MarketingLayout.astro";
+import WaitlistController from "../components/islands/WaitlistController.tsx";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  UBD, UBD_AUTHOR, UBD_BACK_COVER, UBD_CLOSER, UBD_FAQ, UBD_HEADLINE, UBD_INTRO_ATTRS, UBD_PARTS, UBD_STEPS,
+  UBD_TEASER, UBD_WIRINGS, UBD_YOULL,
+} from "../lib/unschooledBook";
+
+const btn = (variant: "eden" | "eden-outline", extra = "") =>
+  cn(buttonVariants({ variant, size: "xl" }),
+     "text-center w-full sm:w-auto h-auto whitespace-normal text-sm sm:text-base leading-snug min-h-[48px] py-3 px-6", extra);
+const gold = "bg-[hsl(var(--eden-gold))] text-[hsl(var(--eden-bark))] border-[hsl(var(--eden-gold))] hover:bg-[hsl(var(--eden-gold)/0.9)]";
+const intro = UBD_INTRO_ATTRS;
+
+const meta = {
+  title: `${UBD.title}: ${UBD.subtitle} | Camila Johnson`,
+  description:
+    "Your child was not made to fit a curriculum. The new book from Camila Johnson, M.Ed.: the nine ways God wires a child and four steps to plan your homeschool from your child, not from a test. Coming in 2027. Read the Introduction free.",
+  canonical: `https://edeninstitute.health${UBD.path}`,
+};
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Book",
+  name: `${UBD.title}: ${UBD.subtitle}`,
+  author: { "@type": "Person", name: "Camila Johnson" },
+  publisher: { "@type": "Organization", name: "The Eden Institute", url: "https://edeninstitute.health" },
+  inLanguage: "en",
+  url: meta.canonical,
+  image: `https://edeninstitute.health${UBD.cover}`,
+};
+
+let n = 0;
+---
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}
+  ogImage={`https://edeninstitute.health${UBD.cover}`} ogImageSize={{ width: 800, height: 1200 }} jsonLd={[jsonLd]}>
+
+  {/* HERO */}
+  <section class="px-6 pt-14 pb-16" style="background-color:#2C391F">
+    <div class="mx-auto grid max-w-5xl items-center gap-10 md:grid-cols-[1.25fr_1fr]">
+      <div class="text-center md:text-left">
+        <p class="font-accent mb-3 text-xs uppercase tracking-[0.2em]" style="color:#C8963E">{UBD.coming} · A new book by {UBD.author}</p>
+        <h1 class="font-serif text-4xl font-bold leading-tight text-white md:text-5xl">{UBD.title}</h1>
+        <p class="mt-2 font-serif text-xl italic text-white/85 md:text-2xl">{UBD.subtitle}</p>
+        <p class="mt-6 font-serif text-2xl font-semibold leading-snug text-white">{UBD_HEADLINE}</p>
+        <div class="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center md:justify-start">
+          <button type="button" data-cta="ubd-hero-intro" {...intro} class={btn("eden", gold)}>Read the Introduction free</button>
+        </div>
+        <p class="mt-4 font-body text-xs text-white/70">{UBD.editions} · You'll be the first to know when it's ready</p>
+      </div>
+      <div class="mx-auto w-56 md:w-72">
+        <img src={UBD.cover} width="800" height="1200" alt="Unschooled by Design by Camila Johnson, M.Ed., book cover"
+          class="w-full rounded-sm shadow-2xl ring-1 ring-black/20" fetchpriority="high" />
+      </div>
+    </div>
+  </section>
+
+  {/* THE BOOK, in her back-cover words */}
+  <section class="bg-background px-6 py-16">
+    <div class="mx-auto max-w-2xl font-body text-lg leading-relaxed" style="color:hsl(var(--eden-bark))">
+      {UBD_BACK_COVER.map((para, i) => (
+        <p class={i ? "mt-5" : ""}>{i === 1 ? <><em>Unschooled by Design</em>{para.slice("Unschooled by Design".length)}</> : para}</p>
+      ))}
+      <h2 class="mt-10 font-serif text-2xl font-bold" style="color:hsl(var(--eden-forest))">In this book you'll</h2>
+      <ul class="mt-4 space-y-3">
+        {UBD_YOULL.map((line) => (
+          <li class="flex gap-3"><span aria-hidden="true" style="color:#C8963E">&#10003;</span><span>{line}</span></li>
+        ))}
+      </ul>
+      <p class="mt-8">{UBD_CLOSER}</p>
+    </div>
+  </section>
+
+  {/* THE NINE WIRINGS */}
+  <section class="px-6 py-16" style="background-color:hsl(var(--eden-cream, 40 33% 96%))">
+    <div class="mx-auto max-w-5xl">
+      <h2 class="text-center font-serif text-3xl font-bold" style="color:hsl(var(--eden-forest))">The nine ways God wires a child</h2>
+      <p class="mx-auto mt-3 max-w-2xl text-center font-body text-base" style="color:hsl(var(--eden-bark))">Each one gets its own chapter, with a person from the Bible who was wired that way and a household name whose gift was nurtured at home.</p>
+      <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {UBD_WIRINGS.map(([wiring, bible, known]) => (
+          <li class="rounded-lg border bg-white p-5 shadow-sm">
+            <p class="font-serif text-xl font-bold" style="color:hsl(var(--eden-forest))">{wiring}</p>
+            <p class="mt-2 font-body text-sm" style="color:hsl(var(--eden-bark))">From the Bible: <strong>{bible}</strong></p>
+            <p class="font-body text-sm" style="color:hsl(var(--eden-bark))">A household name: <strong>{known}</strong></p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  {/* THE FOUR STEPS */}
+  <section class="bg-background px-6 py-16">
+    <div class="mx-auto max-w-3xl">
+      <h2 class="text-center font-serif text-3xl font-bold" style="color:hsl(var(--eden-forest))">Plan from your child, in four steps</h2>
+      <ol class="mt-10 space-y-6">
+        {UBD_STEPS.map(([lead, rest], i) => (
+          <li class="flex gap-4">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full font-serif text-lg font-bold text-white" style="background-color:#2C391F">{i + 1}</span>
+            <p class="font-body text-lg leading-relaxed" style="color:hsl(var(--eden-bark))"><strong>{lead}</strong> {rest}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  {/* A TASTE OF THE INTRODUCTION */}
+  <section class="px-6 py-16" style="background-color:hsl(var(--eden-cream, 40 33% 96%))">
+    <div class="mx-auto max-w-2xl">
+      <p class="font-accent text-center text-xs uppercase tracking-[0.2em]" style="color:#C8963E">From the Introduction</p>
+      <div class="mt-6 border-l-4 pl-6 font-serif text-lg leading-relaxed" style="border-color:#C8963E; color:hsl(var(--eden-bark))">
+        {UBD_TEASER.map((para, i) => (
+          <p class={i ? "mt-4" : ""}>{para.endsWith("What is wrong with him?") ? <>{para.replace("What is wrong with him?", "")}<em>What is wrong with him?</em></> : para}</p>
+        ))}
+      </div>
+      <div class="mt-8 text-center">
+        <button type="button" data-cta="ubd-teaser-intro" {...intro} class={btn("eden")}>Send me the whole Introduction</button>
+      </div>
+    </div>
+  </section>
+
+  {/* WHAT'S INSIDE */}
+  <section class="bg-background px-6 py-16">
+    <div class="mx-auto max-w-5xl">
+      <h2 class="text-center font-serif text-3xl font-bold" style="color:hsl(var(--eden-forest))">What's inside</h2>
+      <div class="mt-10 grid gap-8 md:grid-cols-3">
+        {UBD_PARTS.map((part) => (
+          <div>
+            <h3 class="font-serif text-lg font-bold" style="color:hsl(var(--eden-forest))">{part.name}</h3>
+            <ol class="mt-3 space-y-1 font-body text-base" style="color:hsl(var(--eden-bark))">
+              {part.chapters.map((c) => { n += 1; return <li><span class="font-semibold">{n}.</span> {c}</li>; })}
+            </ol>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {/* AUTHOR */}
+  <section class="px-6 py-16" style="background-color:hsl(var(--eden-cream, 40 33% 96%))">
+    <div class="mx-auto max-w-2xl text-center">
+      <h2 class="font-serif text-2xl font-bold" style="color:hsl(var(--eden-forest))">About the author</h2>
+      <p class="mt-4 font-body text-lg leading-relaxed" style="color:hsl(var(--eden-bark))">{UBD_AUTHOR}</p>
+    </div>
+  </section>
+
+  {/* FAQ */}
+  <section class="bg-background px-6 py-16">
+    <div class="mx-auto max-w-2xl">
+      <h2 class="text-center font-serif text-3xl font-bold" style="color:hsl(var(--eden-forest))">Questions</h2>
+      <div class="mt-8 divide-y rounded-lg border">
+        {UBD_FAQ.map(([q, a]) => (
+          <details class="group p-5">
+            <summary class="cursor-pointer font-serif text-lg font-semibold" style="color:hsl(var(--eden-forest))">{q}</summary>
+            <p class="mt-3 font-body text-base leading-relaxed" style="color:hsl(var(--eden-bark))">{a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {/* FINAL CTA */}
+  <section class="px-6 py-16 text-center" style="background-color:#2C391F">
+    <p class="mx-auto max-w-2xl font-serif text-2xl font-semibold text-white md:text-3xl">{UBD_HEADLINE}</p>
+    <p class="mx-auto mt-3 max-w-xl font-body text-base text-white/85">The curriculum should be made to fit your child. Start with the Introduction, free.</p>
+    <div class="mt-8">
+      <button type="button" data-cta="ubd-final-intro" {...intro} class={btn("eden", gold)}>Read the Introduction free</button>
+    </div>
+  </section>
+
+  <WaitlistController client:only="react" />
+
+</MarketingLayout>

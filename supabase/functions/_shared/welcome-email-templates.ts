@@ -146,6 +146,24 @@ ${closingBlock()}`;
   return { subject: 'Your free chapter of Back to Eden is here', html: magnetWrapper(body) };
 }
 
+// 2026-11-28: the free Introduction of Unschooled by Design, from /unschooled-by-design (source
+// 'unschooled_intro', founder tap "Free Introduction"). The button opens a PAGE, not a PDF (a raw PDF
+// shows a blank screen in mail-app browsers). The same sign-up is the book's launch-day list, so the
+// email promises only that: one email the day the book is ready. Not on sale yet: no price, no date
+// beyond 2027. The notebook lines are the approved Introduction's own.
+export function buildUnschooledIntroEmail(firstName: string): { subject: string; html: string } {
+  const body = `
+${preheader('Your child was not made to fit a curriculum. Here is where the book begins.')}
+${p(`Hi ${firstName},`)}
+${p('Thank you for asking for this. The Introduction to <em>Unschooled by Design</em> is ready for you: Starting With the Child. It walks through the four steps the whole book is built on, so grab a notebook. You are going to want to write some things down about your kids.')}
+${brandButton('READ THE INTRODUCTION', 'https://edeninstitute.health/unschooled-by-design/introduction')}
+${goldDivider()}
+${heading('WHEN THE BOOK IS READY')}
+${p(`The whole book comes out in 2027, as a paperback and as a PDF, sold only on our site. You are on the list now, so I will email you the day it is ready. Until then, ${link('here is what is inside', 'https://edeninstitute.health/unschooled-by-design')}.`)}
+${closingBlock()}`;
+  return { subject: 'Your free Introduction to Unschooled by Design', html: magnetWrapper(body) };
+}
+
 // Cultivators (6-8) and Practitioners (9-12) waitlist welcome, 2026-09-24. Until
 // then a band-waitlist signup got buildHomeschoolEmail, which calls the whole
 // curriculum unbuilt and points at the adult course. The band descriptions are the

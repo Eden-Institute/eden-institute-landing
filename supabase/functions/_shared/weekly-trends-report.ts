@@ -44,6 +44,7 @@ export function friendly(funnel: string, source: string): string {
     if (source === 'reserve') return "Eden's Table · Founders Club (Reserve)";
     if (source === 'constitution_assessment') return 'Constitution Quiz';
     if (source === 'back_to_eden_ch1') return 'Back to Eden · free Chapter 1';
+    if (source === 'unschooled_intro') return 'Unschooled by Design · free Introduction';
     if (source === 'cultivators_waitlist') return 'Cultivators (6-8) · waitlist';
     if (source === 'practitioners_waitlist') return 'Practitioners (9-12) · waitlist';
     if (source === '(unattributed)' || source === 'waitlist') return "Eden's Table · waitlist";

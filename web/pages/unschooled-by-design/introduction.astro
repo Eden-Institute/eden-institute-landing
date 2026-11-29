@@ -1,0 +1,50 @@
+---
+// /unschooled-by-design/introduction: the free Introduction, opened from the sign-up email's button (2026-11-28).
+// A page, not a PDF link: a raw PDF shows a blank screen in mail-app browsers (memory r_email_pdf_links_blank_screen).
+// noindex: it is the sign-up's gift, so search should send readers to the book page, not here.
+// The text (web/lib/books/unschooled-introduction.md) is the Introduction Camila approved 2026-11-21 (v30/v31),
+// copied unchanged from Books/Unschooled by Design/Unschooled_by_Design_Ch00_Introduction.md minus its approval
+// note, its Sources table and the print-only link/QR placeholder (no quiz link while the quiz is dark). Its
+// frontmatter turns off the site-wide free-week insert (remarkFreeWeekOffer), which would otherwise drop an
+// Eden's Table box into the middle of the chapter. Re-copy if the chapter changes.
+import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import { Content } from "../../lib/books/unschooled-introduction.md";
+import { UBD } from "../../lib/unschooledBook";
+
+const meta = {
+  title: `Introduction · ${UBD.title} | Camila Johnson`,
+  description: "The Introduction to Unschooled by Design: Starting With the Child.",
+  canonical: `https://edeninstitute.health${UBD.introPath}`,
+};
+---
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={true}
+  ogImage={`https://edeninstitute.health${UBD.cover}`} ogImageSize={{ width: 800, height: 1200 }}>
+
+  <section class="px-6 pt-12 pb-10 text-center" style="background-color:#2C391F">
+    <p class="font-accent text-xs uppercase tracking-[0.2em]" style="color:#C8963E">{UBD.title} · {UBD.coming}</p>
+    <h1 class="mt-3 font-serif text-3xl font-bold text-white md:text-4xl">Introduction</h1>
+    <p class="mt-2 font-serif text-xl italic text-white/85">Starting With the Child</p>
+    <p class="mt-3 font-body text-sm text-white/70">by {UBD.author}</p>
+  </section>
+
+  <article class="ubd-intro mx-auto max-w-2xl px-6 py-12 font-body text-lg leading-relaxed" style="color:hsl(var(--eden-bark))">
+    <Content />
+  </article>
+
+  <section class="px-6 pb-16 text-center">
+    <div class="mx-auto max-w-xl rounded-lg border p-8" style="background-color:hsl(var(--eden-cream, 40 33% 96%))">
+      <p class="font-serif text-xl font-bold" style="color:hsl(var(--eden-forest))">The whole book is coming in 2027</p>
+      <p class="mt-2 font-body text-base" style="color:hsl(var(--eden-bark))">If you asked for this Introduction, you're on the list. I'll email you the day it's ready.</p>
+      <a href={UBD.path} data-cta="ubd-intro-book" class="mt-5 inline-block font-semibold underline" style="color:hsl(var(--eden-forest))">See what's in the book</a>
+    </div>
+  </section>
+
+</MarketingLayout>
+
+<style is:global>
+  .ubd-intro p { margin-top: 1.1rem; }
+  .ubd-intro h2 { margin-top: 2.5rem; font-family: var(--font-serif, Georgia, serif); font-size: 1.6rem; font-weight: 700; color: hsl(var(--eden-forest)); }
+  .ubd-intro ol { list-style: decimal; padding-left: 1.5rem; margin-top: 1rem; }
+  .ubd-intro ul { list-style: disc; padding-left: 1.5rem; margin-top: 1rem; }
+  .ubd-intro li { margin-top: 0.5rem; }
+</style>

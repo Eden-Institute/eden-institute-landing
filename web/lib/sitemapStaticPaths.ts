@@ -19,6 +19,7 @@
  *   /starter/seedlings/thank-you - post-purchase confirmation (Seedlings)
  *   /back-to-eden/thank-you - post-purchase confirmation (Back to Eden)
  *   /back-to-eden/download  - post-purchase delivery surface (Back to Eden PDFs)
+ *   /unschooled-by-design/introduction - the free Introduction, opened from the sign-up email
  *   /freebies/sprouts-week-1, /freebies/seedlings-week-1 - free-week delivery
  *                           surfaces linked from the welcome email; the free week
  *                           is reached by signing up on /freebies, not by search
@@ -45,6 +46,7 @@ export const STATIC_PATHS: readonly string[] = [
   "/freebies",
   "/books",
   "/back-to-eden",
+  "/unschooled-by-design",
   "/groups",
   "/starter",
   "/starter/seedlings",
