@@ -5,7 +5,8 @@
 //   "Add Eden Guide" opens the browser's own install dialog, "No thanks" hides it.
 // - iPhone/iPad Safari (no install button exists): the iPhone words and "No thanks".
 // - Shown once, after she has looked around a bit (25 seconds on a guide page, or her second guide page this
-//   visit); never again on that device once shown; never inside the installed app.
+//   visit) and only once the cookie banner is answered (both sit on the bottom edge); never again on that
+//   device once shown; never inside the installed app.
 // - Clicks counted by the site's [data-cta] beacon (record_cta_click, cta guide_app); no UTM.
 import { GUIDE_INVITE } from "../lib/guideInstallInvite";
 ---
@@ -41,10 +42,20 @@ import { GUIDE_INVITE } from "../lib/guideInstallInvite";
     box.classList.remove("hidden");
     mark("shown");
   }
+  // The cookie banner sits on the same bottom edge (z-60): wait until it is answered and gone.
+  function cookieBannerUp() {
+    var el = document.querySelector('[role="region"][aria-label="Cookie consent"]');
+    return !!el && el.getBoundingClientRect().height > 0;
+  }
+  var waiting = null;
   function maybeShow() {
-    if (!ready) return;
+    if (!ready || shown || (!deferred && !ios)) return;
+    if (cookieBannerUp()) {
+      if (!waiting) waiting = setInterval(function () { if (!cookieBannerUp()) { clearInterval(waiting); waiting = null; maybeShow(); } }, 2000);
+      return;
+    }
     if (deferred) show("android");
-    else if (ios) show("ios");
+    else show("ios");
   }
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; maybeShow(); });
   window.addEventListener("appinstalled", function () { mark("installed"); box.classList.add("hidden"); });
