@@ -208,7 +208,10 @@ const wiredPage = isWiredPath(Astro.url.pathname);
         t.src='https://www.googletagmanager.com/gtag/js?id=G-5DVHEZPKL0';
         var f=document.getElementsByTagName('script')[0];f.parentNode.insertBefore(t,f);})();
         gtag('js', new Date());
-        gtag('config', 'G-5DVHEZPKL0');
+        // display_mode (punch #470): 'standalone' when opened from the installed Eden Guide, else 'browser'.
+        var edenDisplayMode = 'browser';
+        try { if ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true) edenDisplayMode = 'standalone'; } catch (e) {}
+        gtag('config', 'G-5DVHEZPKL0', { display_mode: edenDisplayMode });
         var edenAdsOn = true;
         try { edenAdsOn = localStorage.getItem('eden-marketing-consent') !== 'denied'; } catch (e) {}
         if (edenAdsOn) gtag('config', 'AW-18494002476');
@@ -238,6 +241,8 @@ const wiredPage = isWiredPath(Astro.url.pathname);
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Eden Guide web app (punch #470): installable from the guide; start_url /curriculum-finder, scope / -->
+    <link rel="manifest" href="/manifest.webmanifest" />
 
     <!-- Domain verification (Pinterest + Meta) -->
     <meta name="p:domain_verify" content="590bb4ccc9cb42cfe49a5d33b3e7c57a" />

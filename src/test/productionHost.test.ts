@@ -86,6 +86,8 @@ describe("test sessions (2026-10-28)", () => {
 describe("GA page_view on the app (2026-10-28)", () => {
   it("index.html turns GA's own page_view off; the Astro layout keeps it", () => {
     expect(indexHtml).toContain("gtag('config', 'G-5DVHEZPKL0', { send_page_view: false });");
-    expect(layout).toContain("gtag('config', 'G-5DVHEZPKL0');");
+    // 2026-11-28 (#470): the layout's config carries display_mode and still sends GA's own page_view.
+    expect(layout).toContain("gtag('config', 'G-5DVHEZPKL0', { display_mode: edenDisplayMode });");
+    expect(layout).not.toContain("'G-5DVHEZPKL0', { send_page_view: false }");
   });
 });

@@ -1,0 +1,65 @@
+---
+// The Eden Guide install invitation (punch #470 v1 step 3, wording APPROVED by Camila 2026-11-22 "Use as written").
+// Guide pages only (/curriculum-finder/<slug>). Rules from the plan's decision 5:
+// - Android and computers, only when the browser offers an install (beforeinstallprompt): the Android words,
+//   "Add Eden Guide" opens the browser's own install dialog, "No thanks" hides it.
+// - iPhone/iPad Safari (no install button exists): the iPhone words and "No thanks".
+// - Shown once, after she has looked around a bit (25 seconds on a guide page, or her second guide page this
+//   visit); never again on that device once shown; never inside the installed app.
+// - Clicks counted by the site's [data-cta] beacon (record_cta_click, cta guide_app); no UTM.
+import { GUIDE_INVITE } from "../lib/guideInstallInvite";
+---
+<div id="guide-invite" class="fixed inset-x-3 bottom-3 z-40 mx-auto hidden max-w-md rounded-lg border bg-white p-4 shadow-lg sm:inset-x-auto sm:right-4" role="dialog" aria-live="polite" aria-label="Add Eden Guide to your home screen">
+  <p data-invite-text="android" class="hidden font-body text-base" style="color:hsl(var(--eden-bark))">{GUIDE_INVITE.android}</p>
+  <p data-invite-text="ios" class="hidden font-body text-base" style="color:hsl(var(--eden-bark))">{GUIDE_INVITE.ios}</p>
+  <div class="mt-3 flex flex-wrap gap-2">
+    <button type="button" data-invite-add data-cta="guide_app" data-cta-placement="add" class="hidden rounded-md px-4 py-2 font-body text-sm font-semibold text-white" style="background-color:#1C3A2E">{GUIDE_INVITE.add}</button>
+    <button type="button" data-invite-no data-cta="guide_app" data-cta-placement="no_thanks" class="rounded-md border px-4 py-2 font-body text-sm" style="color:hsl(var(--eden-bark))">{GUIDE_INVITE.no}</button>
+  </div>
+</div>
+<script is:inline>
+(function () {
+  var KEY = "eden-guide-invite"; // "shown" | "dismissed" | "installed"
+  var box = document.getElementById("guide-invite");
+  if (!box) return;
+  var standalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  var state = null;
+  try { state = localStorage.getItem(KEY); } catch (e) { return; }
+  if (standalone || state) return;
+  var ua = navigator.userAgent || "";
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var deferred = null;
+  var ready = false;
+  var shown = false;
+  function mark(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  function show(kind) {
+    if (shown) return;
+    shown = true;
+    box.querySelector('[data-invite-text="' + kind + '"]').classList.remove("hidden");
+    if (kind === "android") box.querySelector("[data-invite-add]").classList.remove("hidden");
+    else box.querySelector("[data-invite-no]").setAttribute("data-cta-placement", "no_thanks_ios");
+    box.classList.remove("hidden");
+    mark("shown");
+  }
+  function maybeShow() {
+    if (!ready) return;
+    if (deferred) show("android");
+    else if (ios) show("ios");
+  }
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; maybeShow(); });
+  window.addEventListener("appinstalled", function () { mark("installed"); box.classList.add("hidden"); });
+  box.querySelector("[data-invite-no]").addEventListener("click", function () { mark("dismissed"); box.classList.add("hidden"); });
+  box.querySelector("[data-invite-add]").addEventListener("click", function () {
+    box.classList.add("hidden");
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function (c) { mark(c && c.outcome === "accepted" ? "installed" : "dismissed"); }).catch(function () {});
+    deferred = null;
+  });
+  // "After she has looked around for a bit": her second guide page this visit, or 25 seconds on this one.
+  var seen = 0;
+  try { seen = Number(sessionStorage.getItem("eden-guide-pages") || "0") + 1; sessionStorage.setItem("eden-guide-pages", String(seen)); } catch (e) {}
+  if (seen >= 2) { ready = true; maybeShow(); }
+  else setTimeout(function () { ready = true; maybeShow(); }, 25000);
+})();
+</script>

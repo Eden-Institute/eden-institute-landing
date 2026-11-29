@@ -80,7 +80,7 @@ const REQUIRED_ON_NORMAL_PAGES = [
   "https://www.googletagmanager.com/gtm.js?id=",
   "GTM-PVRHXN8N",
   "https://www.googletagmanager.com/gtag/js?id=G-5DVHEZPKL0",
-  "gtag('config', 'G-5DVHEZPKL0')",
+  "gtag('config', 'G-5DVHEZPKL0', { display_mode: edenDisplayMode })",
   "window['ga-disable-G-5DVHEZPKL0'] = true",
   "https://s.pinimg.com/ct/core.js",
   "pintrk('load', '2613485320295')",
