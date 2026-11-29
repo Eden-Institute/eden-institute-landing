@@ -33,10 +33,10 @@ function rowsFromMd(): FinderCurriculum[] {
 const dashes = /[—–]/;
 
 describe("guide md parse (web/lib/guide/guide-pages.md, a copy of Wired_Quiz_Guide_Pages.md)", () => {
-  it("reads every entry: 146 in batches 1-8 (3 cut), 25 batch 9 family notes mapped to their sheet ids", () => {
+  it("reads every entry: 147 in batches 1-8 + 10 (3 cut; batch 10 = C038 Horizons, founder tap 2026-11-28), 25 batch 9 family notes mapped to their sheet ids", () => {
     const b18 = GUIDE_ENTRIES.filter((e) => /^C/.test(e.mdId));
     const b9 = GUIDE_ENTRIES.filter((e) => /^c/.test(e.mdId));
-    expect(b18).toHaveLength(146);
+    expect(b18).toHaveLength(147);
     expect(b18.filter((e) => e.cut).map((e) => e.mdId).sort()).toEqual(["C071", "C072", "C077"]);
     expect(b18.filter((e) => !e.cut).every((e) => e.why && e.kids && e.whoElse.length >= 2 && e.similar.length >= 1)).toBe(true);
     expect(b9).toHaveLength(25);
@@ -156,7 +156,7 @@ describe("indexing guardrail (copy section 1, approved)", () => {
     expect(noindexReasons(row({ mom_pros: [] }), entry)).toEqual(["no pros"]);
     expect(noindexReasons(row({ mom_cons: [] }), entry)).toEqual(["no cons"]);
     expect(noindexReasons(row(), null)).toEqual(["no approved written sections"]);
-    expect(noindexReasons(row({ sheet_id: "C038" }), guideEntryFor("C038"))).toEqual(["no approved written sections"]);
+    expect(noindexReasons(row({ sheet_id: "C038" }), guideEntryFor("C038"))).toEqual([]); // batch 10, approved 2026-11-28
   });
 
   it("two sources means two different sites, and never the publisher's own", () => {

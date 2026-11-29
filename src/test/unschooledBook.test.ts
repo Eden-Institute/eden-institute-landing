@@ -12,7 +12,7 @@ const allCopy = JSON.stringify([
 ]);
 const page = readFileSync("web/pages/unschooled-by-design.astro", "utf8");
 const introPage = readFileSync("web/pages/unschooled-by-design/introduction.astro", "utf8");
-const introMd = readFileSync("web/lib/books/unschooled-introduction.md", "utf8");
+const introMd = readFileSync("web/lib/books/unschooled-introduction.md", "utf8").replace(/\r\n/g, "\n");
 
 describe("Unschooled by Design coming-soon page", () => {
   it("has 17 chapters in three parts and nine wirings", () => {

@@ -505,7 +505,7 @@ export function buildGuidePage(r: FinderCurriculum, rows: FinderCurriculum[], op
     kidsQuiz: hadQuiz && opts.wiredPublic,
     whoElse: written?.whoElse ?? [],
     familyNote: written?.familyNote ?? null,
-    moms: r.mom_pros?.length || r.mom_cons?.length ? { pros: r.mom_pros ?? [], cons: r.mom_cons ?? [], sources: momSources, note: r.mom_note } : null,
+    moms: r.mom_pros?.length || r.mom_cons?.length ? { pros: r.mom_pros ?? [], cons: r.mom_cons ?? [], sources: momSources, note: null /* 2026-11-28 founder tap "Hide them": mom_note reads like an internal research note; guide pages show pros, cons and linked sources only (the finder is unchanged) */ } : null,
     cost: { price, covers: price && !r.completely_free ? r.price_covers : null, checked },
     freeToTry: freeLabel ? { label: freeLabel, note: r.free_trial_note, url: r.free_trial_url } : null,
     esaYes: esaYesList(r.esa_yes_states ?? []),

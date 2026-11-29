@@ -2,7 +2,7 @@
 COPY, NOT THE SOURCE. Do not edit by hand.
 Source of truth: Eden's Table (Homeschool Curriculum)/Projects/New Projects Lane/Wired_Quiz_Guide_Pages.md
 (Lane NP, OneDrive). Copied unchanged below this comment on 2026-11-28; source sha256 at copy time:
-260e1956f51d6439cabdf58ff008f28d264f116346e7085c920e7e7e0e8e7d0a
+4a84fa6969287ce6e3e8f64247bbb9bd2de3df6af3af3486cacf70603912c6b4
 Batches 1-9 all APPROVED by Camila (see each batch's Status line). The guide pages at
 /curriculum-finder/<slug> parse this file at build time (web/lib/guide/guidePages.ts); the words are
 never retyped. To update: re-copy the whole source file below this comment and update the sha256.
@@ -2868,3 +2868,26 @@ Deep review page https://claude.ai/artifact/LbnxAguzehL6zRHFGXQ2ps (her Send 1:0
 **Family note:** Mark Kistler's playful video lessons teach kids to draw in 3D with just pencil and paper. The program has no faith content and includes a few cartoon monster and alien lesson sets. Read the plan details at checkout, since one plan's length is labeled two different ways.
 
 **Cut (6):** c05 Junior Great Books / Great Books High School (Great Books Foundation); c06 Drama Notebook; c11 No Sweat Nature Study (Our Journey Westward, Cindy West); c14 KidsGardening (KidsGardening.org); c17 In the Garden (Dirt Academy Kids); c32 The Sparklers' Club (Deep Space Sparkle, Patty Palmer).
+
+## Batch 10: C038 Horizons Math (APPROVED by Camila 2026-11-28, her tap "Use the approved example")
+
+Status: **APPROVED by Camila 2026-11-28 ~9 PM CT** in chat (tap "Use the approved example"): Horizons Math had no section block; these are the worked-example words from the page template she approved 2026-11-19 10:50 PM (`Wired_Quiz_Resource_Guide_Copy.md` section 3), copied unchanged.
+
+### C038 Horizons Math (Alpha Omega Publications)
+
+**Why it's in our guide:** It's openly Christian (AOP's own line: 'Curriculum that develops knowledge, character, and faith'), the workbooks are bright and colorful, and old skills keep coming back in review so they stay fresh.
+
+**Kids it tends to suit:** Kids who like order, steady practice and knowing what comes next (our Organizers), and kids who enjoy colorful workbooks. Not sure how your child is wired? Take the free 8-minute quiz.
+
+**Who may want something else:**
+
+- A child who needs new ideas explained slowly. Moms say new concepts get thin explanation, especially in the upper levels.
+- A child who gets frustrated when topics change quickly. It moves fast and jumps between topics.
+- A family that wants independent work from day one. AOP says it requires active parental involvement.
+- A tip if you choose it: it runs ahead of grade level, so many families start a level below. The free placement test helps.
+
+**Similar picks:**
+
+- If you want a Christian option that costs less: Christian Light Education math ($55.50 for grade 3 math, plus a $24.95 teacher's guide).
+- If you'd like a screen to teach and grade each lesson: Teaching Textbooks (Math 3 is $48.95 for 12 months).
+- If you want gentler, game-filled lessons in the early grades: Math with Confidence (K to 6).
