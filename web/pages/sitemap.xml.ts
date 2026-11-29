@@ -45,6 +45,8 @@ import { getPublicHerbs } from "../lib/herbsPublic";
 import { ESA_STATES, ESA_UPDATED_ISO } from "../lib/esaStates";
 import { STATIC_PATHS } from "../lib/sitemapStaticPaths";
 import { GRADE_PAGES, gradePath } from "../lib/gradePages";
+import { fetchFinderRows } from "../lib/curriculumFinder";
+import { indexableGuidePaths } from "../lib/guide/guidePages";
 
 const ORIGIN = "https://edeninstitute.health";
 
@@ -67,7 +69,11 @@ export const GET: APIRoute = async () => {
   // Published /learn articles only; drafts build no page and must not be listed.
   const learnPaths = (await getCollection("learn", ({ data }) => !data.draft)).map((a) => `/learn/${a.slug}`);
 
-  const urls = [...STATIC_PATHS, ...gradePaths, ...learnPaths, ...esaPaths, ...patternPaths, ...herbPaths];
+  // Guide pages (/curriculum-finder/<slug>, punch #470): only the ones that pass the approved indexing
+  // guardrail (web/lib/guide/guidePages.ts isIndexable). The rest render noindex and stay out of here.
+  const guidePaths = indexableGuidePaths(await fetchFinderRows());
+
+  const urls = [...STATIC_PATHS, ...gradePaths, ...learnPaths, ...guidePaths, ...esaPaths, ...patternPaths, ...herbPaths];
 
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',

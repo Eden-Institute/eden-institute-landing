@@ -1,0 +1,211 @@
+---
+// /curriculum-finder/<slug>: one guide page per curriculum the finder shows (punch #470, version 1 step 1;
+// Camila's decision 1 "Under the finder"). Built from curriculum_finder_list() at build time, like the hub.
+// Every word is the approved template (Wired_Quiz_Resource_Guide_Copy.md section 3) or the approved written
+// sections (Wired_Quiz_Guide_Pages.md), or a database fact. All decisions live in web/lib/guide/guidePages.ts.
+// Indexed only when the approved guardrail passes (checked price, grades, pros and cons from 2+ independent
+// sources, approved written sections); every other page renders noindex and stays out of the sitemap.
+// The Wired quiz is dark: no quiz line and no /wired link unless WIRED_IS_PUBLIC.
+import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import { EDEN_TESTIMONIALS, FINDER_COPY, FINDER_TRUST, WIRED_IS_PUBLIC, fetchFinderRows, type FinderCurriculum } from "../../lib/curriculumFinder";
+import { GUIDE_COPY as G, GUIDE_NEW_WORDS as N, buildGuidePage, guideEntryFor, guideRows, GUIDE_ENTRIES, noindexReasons } from "../../lib/guide/guidePages";
+import { finderSlug } from "../../components/islands/CurriculumFinder";
+
+export async function getStaticPaths() {
+  const rows = await fetchFinderRows();
+  const pages = guideRows(rows);
+  // Build report: every approved md entry should map to a finder row; say so loudly when one does not.
+  const shown = new Set(pages.map((r) => r.sheet_id));
+  const unmapped = GUIDE_ENTRIES.filter((e) => !e.cut && !shown.has(e.sheetId));
+  if (rows.length && unmapped.length) {
+    console.warn(`[guide pages] ${unmapped.length} approved guide entries have no finder row: ${unmapped.map((e) => `${e.mdId} ${e.mdName}`).join("; ")}`);
+  }
+  // Build report: how many pages, how many indexable, and why the rest are noindex.
+  if (rows.length) {
+    const why: Record<string, number> = {};
+    let indexable = 0;
+    for (const r of pages) {
+      const reasons = noindexReasons(r, guideEntryFor(r.sheet_id));
+      if (!reasons.length) indexable++;
+      for (const x of reasons) why[x] = (why[x] ?? 0) + 1;
+    }
+    console.info(`[guide pages] ${pages.length} pages, ${indexable} indexable, ${pages.length - indexable} noindex. Reasons (a page can have several): ${JSON.stringify(why)}`);
+  }
+  const slugs = new Set<string>();
+  for (const r of pages) {
+    const s = finderSlug(r.name);
+    if (slugs.has(s)) throw new Error(`[guide pages] two finder rows share the slug "${s}"`);
+    slugs.add(s);
+  }
+  return pages.map((row) => ({ params: { slug: finderSlug(row.name) }, props: { row, rows } }));
+}
+
+const { row, rows } = Astro.props as { row: FinderCurriculum; rows: FinderCurriculum[] };
+const m = buildGuidePage(row, rows, { wiredPublic: WIRED_IS_PUBLIC, entry: guideEntryFor(row.sheet_id) });
+if (!m.path.endsWith(Astro.params.slug as string)) throw new Error(`[guide pages] slug mismatch for ${row.name}`);
+
+const btn = "inline-flex items-center justify-center font-accent text-xs tracking-[0.15em] uppercase font-bold px-4 py-2 rounded-md";
+const forest = "background-color: hsl(var(--eden-forest)); color: hsl(var(--eden-cream));";
+const outlineTag = "inline-block text-xs font-bold uppercase tracking-wide px-2 py-1 rounded border";
+const outline = "border-color: hsl(var(--eden-forest)); color: hsl(var(--eden-forest));";
+const h2 = "font-display text-2xl mt-10";
+const box = "rounded-lg border p-5 bg-white/70";
+const boxStyle = "border-color: hsl(var(--eden-gold) / 0.35);";
+---
+
+<MarketingLayout title={m.title} description={m.description} canonical={m.canonical} noindex={!m.indexable}>
+  <main>
+    <div class="max-w-3xl mx-auto px-4 py-8 font-body" style="color: hsl(var(--eden-bark));">
+      <p class="text-sm"><a href="/curriculum-finder" class="font-semibold underline underline-offset-4" data-cta="guide-back-to-finder">&larr; {N.backToFinder}</a></p>
+
+      <h1 class="font-display text-3xl sm:text-4xl mt-4">{m.name}</h1>
+      <p class="mt-2">{m.subheading}</p>
+      {m.ours && (
+        <p class="mt-2 text-sm"><span class={outlineTag} style={outline}>{FINDER_TRUST.oursLabel}</span> <span class="opacity-80">{FINDER_TRUST.oursLine}</span></p>
+      )}
+
+      <section class={`${box} mt-6`} style={boxStyle} aria-labelledby="glance-h">
+        <h2 id="glance-h" class="font-display text-xl">{G.atAGlance}</h2>
+        <dl class="mt-3 grid gap-x-4 gap-y-2 text-sm" style="grid-template-columns: max-content 1fr;">
+          {m.glance.map((g) => (
+            <>
+              <dt class="font-semibold">{g.label}</dt>
+              <dd>{g.label === G.glance.esa ? <a href="#using-esa-funds" class="underline underline-offset-4">{g.value}</a> : g.value}</dd>
+            </>
+          ))}
+        </dl>
+      </section>
+
+      {m.why && (
+        <section class="px-0" aria-labelledby="why-h">
+          <h2 id="why-h" class={h2}>{G.why}</h2>
+          <p class="mt-3">{m.why}</p>
+        </section>
+      )}
+
+      {m.kids && (
+        <section class="px-0" aria-labelledby="kids-h">
+          <h2 id="kids-h" class={h2}>{G.kids}</h2>
+          <p class="mt-3">{m.kids}{m.kidsQuiz && <>{` ${G.quizLead} `}<a href="/wired" class="underline underline-offset-4">{G.quizLinkText}</a></>}</p>
+        </section>
+      )}
+
+      {m.whoElse.length > 0 && (
+        <section class="px-0" aria-labelledby="who-h">
+          <h2 id="who-h" class={h2}>{G.whoElse}</h2>
+          <ul class="mt-3 list-disc pl-5 grid gap-2">{m.whoElse.map((w) => <li>{w}</li>)}</ul>
+        </section>
+      )}
+
+      {m.familyNote && (
+        <section class="px-0" aria-labelledby="note-h">
+          <h2 id="note-h" class={h2}>{G.familyNote}</h2>
+          <p class="mt-3">{m.familyNote}</p>
+        </section>
+      )}
+
+      {m.moms && (
+        <section class="px-0" aria-labelledby="moms-h">
+          <h2 id="moms-h" class={h2}>{G.moms}</h2>
+          <div class="mt-3 grid gap-4 sm:grid-cols-2">
+            {m.moms.pros.length > 0 && <div><p class="font-semibold">{G.momsLike}</p><ul class="mt-1 list-disc pl-5 grid gap-1">{m.moms.pros.map((p) => <li>{p}</li>)}</ul></div>}
+            {m.moms.cons.length > 0 && <div><p class="font-semibold">{G.momsHard}</p><ul class="mt-1 list-disc pl-5 grid gap-1">{m.moms.cons.map((p) => <li>{p}</li>)}</ul></div>}
+          </div>
+          <p class="mt-3 text-sm opacity-80">
+            {m.moms.sources.length > 0 && <>{`${G.pulledFrom} `}{m.moms.sources.map((s, i) => <>{i > 0 ? (i === m.moms!.sources.length - 1 ? " and " : ", ") : ""}<a href={s.url} target="_blank" rel="noopener nofollow" class="underline">{s.title}</a></>)}{". "}</>}{G.neverTestimonials}
+          </p>
+          {m.moms.note && <p class="mt-1 text-sm opacity-80">{m.moms.note}</p>}
+        </section>
+      )}
+
+      {m.ours && (
+        <section class="px-0" aria-labelledby="families-h">
+          <h2 id="families-h" class={h2}>{FINDER_COPY.familiesSay}</h2>
+          <p class="mt-2 text-sm opacity-80">{FINDER_COPY.familiesNote}</p>
+          <div class="mt-3 grid gap-3 text-sm">
+            {EDEN_TESTIMONIALS.map((t) => (
+              <blockquote class="border-l-2 pl-3" style="border-color: hsl(var(--eden-gold));">
+                <p class="italic">&ldquo;{t.quote}&rdquo;</p>
+                <footer class="mt-1 text-xs opacity-80">{t.by}</footer>
+              </blockquote>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="px-0" aria-labelledby="cost-h">
+        <h2 id="cost-h" class={h2}>{G.costs}</h2>
+        {m.cost.price ? (
+          <p class="mt-3"><strong>{m.cost.price}.</strong>{m.cost.covers && ` ${FINDER_COPY.priceCovers}: ${m.cost.covers}`}</p>
+        ) : (
+          <p class="mt-3">{G.priceSeePublisher}</p>
+        )}
+        {m.cost.checked && <p class="mt-1 text-sm opacity-80">{G.checkedOn(m.cost.checked)}</p>}
+      </section>
+
+      <section class="px-0" aria-labelledby="free-h">
+        <h2 id="free-h" class={h2}>{G.freeToTry}</h2>
+        {m.freeToTry ? (
+          <>
+            <p class="mt-3"><strong>{m.freeToTry.label}</strong>{m.freeToTry.note && <>: {m.freeToTry.note}</>}</p>
+            {m.freeToTry.url && <a href={m.freeToTry.url} target="_blank" rel="noopener" class={`${btn} mt-3`} style={forest} data-cta="guide-try-free">{G.tryFree}</a>}
+          </>
+        ) : (
+          <p class="mt-3">{G.notConfirmed}</p>
+        )}
+      </section>
+
+      <section id="using-esa-funds" class="px-0 scroll-mt-24" aria-labelledby="esa-h">
+        <h2 id="esa-h" class={h2}>{G.esa}</h2>
+        {m.esaYes.length > 0 ? (
+          <p class="mt-3">{`${G.esaYes} `}{m.esaYes.map((s, i) => <>{i > 0 ? ", " : ""}{s.href ? <a href={s.href} class="underline underline-offset-4">{s.name}</a> : s.name}</>)}</p>
+        ) : (
+          <p class="mt-3">{G.notConfirmed}</p>
+        )}
+        <p class="mt-2"><a href="/esa" class="underline underline-offset-4">{G.esaSeeGuide}</a></p>
+      </section>
+
+      <section class="px-0" aria-labelledby="buy-h">
+        <h2 id="buy-h" class={h2}>{G.whereToBuy}</h2>
+        {m.buy.publisher && <p class="mt-3">{`${G.fromPublisher} `}<a href={m.buy.publisher.href} target={m.buy.publisher.href.startsWith("/") ? undefined : "_blank"} rel="noopener" class="underline underline-offset-4">{m.buy.publisher.label}</a></p>}
+        {m.buy.others.length > 0 && (
+          <p class="mt-3">{`${G.otherSellers} `}{m.buy.others.map((o, i) => <>{i > 0 ? ", " : ""}<a href={o.href} target="_blank" rel={o.affiliate ? "sponsored noopener" : "noopener"} class="underline underline-offset-4">{o.label}</a>{o.affiliate && <span class="text-sm opacity-80"> ({FINDER_COPY.affiliateLabel})</span>}</>)}</p>
+        )}
+        {!m.buy.publisher && m.buy.others.length === 0 && <p class="mt-3">{G.notConfirmed}</p>}
+      </section>
+
+      {m.similar.length > 0 && (
+        <section class="px-0" aria-labelledby="similar-h">
+          <h2 id="similar-h" class={h2}>{G.similar}</h2>
+          <ul class="mt-3 list-disc pl-5 grid gap-2">
+            {m.similar.map((s) => (
+              <li>{s.parts.map((p) => (p.href ? <a href={p.href} class="underline underline-offset-4">{p.text}</a> : p.text))}{s.addOurs && <> <span class={outlineTag} style={outline}>{FINDER_TRUST.oursLabel}</span></>}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {m.howItFits && (
+        <section class="mt-10 rounded-lg p-6" style="background-color: hsl(var(--eden-cream));" aria-labelledby="fits-h">
+          <h2 id="fits-h" class="font-display text-2xl">{G.howItFits}</h2>
+          <p class="mt-2">{m.howItFits}</p>
+          <a href="/wired" class={`${btn} mt-4`} style={forest}>{FINDER_COPY.quizButton}</a>
+        </section>
+      )}
+
+      <section class="px-0" aria-labelledby="sources-h">
+        <h2 id="sources-h" class={h2}>{G.sources}</h2>
+        <p class="mt-3 text-sm">
+          {[m.sources.factsLine, m.sources.prosConsLine].filter(Boolean).map((x) => `${x} `).join("")}{`${FINDER_TRUST.outOfDate} `}<a href={FINDER_TRUST.tellUsHref} class="underline underline-offset-4">{FINDER_TRUST.tellUs}</a>.
+        </p>
+        {m.sources.links.length > 0 && (
+          <ul class="mt-2 list-disc pl-5 text-sm grid gap-1">
+            {m.sources.links.map((l) => <li><a href={l.href} target={l.href.startsWith("/") ? undefined : "_blank"} rel="noopener nofollow" class="underline break-words">{l.text}</a></li>)}
+          </ul>
+        )}
+      </section>
+
+      <p class="mt-10 text-sm"><a href="/curriculum-finder" class="font-semibold underline underline-offset-4" data-cta="guide-back-to-finder">&larr; {N.backToFinder}</a></p>
+    </div>
+  </main>
+</MarketingLayout>

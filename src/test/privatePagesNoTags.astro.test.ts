@@ -58,6 +58,7 @@ const NEEDS_BUILD_DATA = [
   "esa/[state].astro",
   "homeschool/[grade].astro",
   "learn/[slug].astro",
+  "curriculum-finder/[slug].astro",
 ];
 
 /** Anything that would load or configure a third-party tag. */
