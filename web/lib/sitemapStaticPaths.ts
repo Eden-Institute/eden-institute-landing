@@ -4,8 +4,9 @@
  * (npm test) fails when an indexable page is missing from this list or a listed
  * page no longer exists or has gone noindex.
  *
- * Dynamic routes (/esa/[state], /results/[slug], /herbs/[slug]) are not listed
- * here; the sitemap endpoint generates those from data.
+ * Dynamic routes (/esa/[state], /results/[slug], /herbs/[slug], /curriculum-finder/[slug])
+ * are not listed here; the sitemap endpoint generates those from data (guide pages: only
+ * the indexable ones, web/lib/guide/guidePages.ts).
  *
  * Excluded on purpose (all noindex):
  *   /partner-sample       - link-only, noindex (on purpose NOT Disallow-ed in

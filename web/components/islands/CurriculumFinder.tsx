@@ -50,6 +50,11 @@ export function finderSlug(name: string): string {
   return name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 }
 
+/** Each curriculum's guide page (punch #470, decision 1 "Under the finder"): /curriculum-finder/<finderSlug>. */
+export function guidePath(name: string): string {
+  return `/curriculum-finder/${finderSlug(name)}`;
+}
+
 export function priceText(c: FinderCurriculum): string | null {
   if (c.completely_free) return T.free;
   if (c.price_cents === null) return null;
@@ -122,6 +127,9 @@ function Card({ c, starred, onStar }: { c: FinderCurriculum; starred: boolean; o
       {c.completely_free && <p className="mt-2 inline-block text-xs font-bold uppercase tracking-wide px-2 py-1 rounded" style={forest}>{T.free}</p>}
       {c.screen_based === true && <p className={`mt-2 ml-1 ${outlineTag}`} style={outline}>{T.screenBased}</p>}
       {EDEN_TABLE_SHEET_IDS.includes(c.sheet_id) && <Ours />}
+      <p className="mt-3 text-sm">
+        <a href={guidePath(c.name)} className="font-semibold underline underline-offset-4" data-cta="finder-see-guide">{T.seeGuide}</a>
+      </p>
       {c.free_trial_url && (
         <p className="mt-3 text-sm">
           <a href={c.free_trial_url} target="_blank" rel="noopener" className="font-semibold underline underline-offset-4">{T.tryFree}</a>

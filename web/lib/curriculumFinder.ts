@@ -109,6 +109,8 @@ export const FINDER_COPY = {
   esaYes: "ESA-eligible in your state",
   count: (n: number) => `${n} ${n === 1 ? "curriculum" : "curricula"}`,
   tryFree: "Try it free",
+  /** Approved hub copy section 2 ("Each curriculum in the list", Buttons): opens the curriculum's guide page. */
+  seeGuide: "See the guide",
   free: "Completely free",
   moms: "What moms say",
   pros: "Pros",
