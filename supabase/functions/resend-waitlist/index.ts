@@ -3,7 +3,7 @@
 // _shared/nurture-email-templates.ts; that duplicate has been removed so
 // _shared is the single source of truth for these templates.
 import { buildQuizEmail1 } from '../_shared/lead-track-templates.ts';
-import { buildBackToEdenChapter1Email, buildBandWaitlistEmail, buildHomeschoolEmail, buildSeedlingsMagnetEmail, buildSproutsMagnetEmail } from '../_shared/welcome-email-templates.ts';
+import { buildBackToEdenChapter1Email, buildBandWaitlistEmail, buildUnschooledIntroEmail, buildHomeschoolEmail, buildSeedlingsMagnetEmail, buildSproutsMagnetEmail } from '../_shared/welcome-email-templates.ts';
 import { ADVENT_SOURCE, buildAdventConfirmEmail } from '../_shared/advent-email.ts';
 import { bandFromSource, buildBandWaitlistRow } from '../_shared/band-waitlist.ts';
 import { buildPodcastWelcomeEmail } from '../_shared/podcast-email-templates.ts';
@@ -836,6 +836,11 @@ Deno.serve(async (req) => {
         // excluded from the Eden's Table launch sequence (migration 20260925100000).
         emailContent = buildBackToEdenChapter1Email(firstNameHtml);
         welcomeKey = 'back_to_eden_ch1';
+      } else if (source === 'unschooled_intro') {
+        // 2026-11-28: free Introduction of Unschooled by Design from /unschooled-by-design. The source
+        // is also the book's launch-day list. No follow-up track (fewer, better email).
+        emailContent = buildUnschooledIntroEmail(firstNameHtml);
+        welcomeKey = 'unschooled_intro';
       } else if (waitlistBand) {
         // 'cultivators_waitlist' / 'practitioners_waitlist' (2026-09-24). These used
         // to fall through to the generic homeschool welcome below.
