@@ -10,6 +10,7 @@ import MarketingLayout from "../../layouts/MarketingLayout.astro";
 import { EDEN_TESTIMONIALS, FINDER_COPY, FINDER_TRUST, WIRED_IS_PUBLIC, fetchFinderRows, type FinderCurriculum } from "../../lib/curriculumFinder";
 import { GUIDE_COPY as G, GUIDE_NEW_WORDS as N, buildGuidePage, guideEntryFor, guideRows, GUIDE_ENTRIES, noindexReasons } from "../../lib/guide/guidePages";
 import { finderSlug } from "../../components/islands/CurriculumFinder";
+import GuideInstallInvite from "../../components/GuideInstallInvite.astro";
 
 export async function getStaticPaths() {
   const rows = await fetchFinderRows();
@@ -208,4 +209,5 @@ const boxStyle = "border-color: hsl(var(--eden-gold) / 0.35);";
       <p class="mt-10 text-sm"><a href="/curriculum-finder" class="font-semibold underline underline-offset-4" data-cta="guide-back-to-finder">&larr; {N.backToFinder}</a></p>
     </div>
   </main>
+  <GuideInstallInvite />
 </MarketingLayout>
