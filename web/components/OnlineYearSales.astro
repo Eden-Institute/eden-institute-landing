@@ -4,7 +4,9 @@
 // the per-week line from her 2026-11-27 landing-page taps). Behind the site switch (web/lib/onlineYearLaunch.ts):
 // while ONLINE_YEAR_ON_SALE is false the page is noindex and linked from nowhere.
 import MarketingLayout from "../layouts/MarketingLayout.astro";
-import { OY_APPROVED, OY_APPROVED_CARD, OY_APPROVED_DETAILS_HEADING, OY_APPROVED_FAQ, OY_SALES_LINES, onlineYearDetails, type OnlineYearBandKey } from "../lib/onlineYearCopy";
+import DealBanner from "./DealBanner.astro";
+import CompareLink from "./CompareLink.astro";
+import { OY_APPROVED, OY_APPROVED_CARD, OY_HUNDRED_LESS, OY_APPROVED_DETAILS_HEADING, OY_APPROVED_FAQ, OY_SALES_LINES, onlineYearDetails, type OnlineYearBandKey } from "../lib/onlineYearCopy";
 import { freeWeekButtonHtml } from "../lib/freeWeekOffer";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,11 +26,14 @@ const meta = {
 ---
 
 <MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={noindex}>
+  <DealBanner />
+  <CompareLink />
   <section class="pt-12 md:pt-20 pb-10 px-6" style="background-color:hsl(var(--eden-cream))">
     <div class="max-w-3xl mx-auto text-center rounded-lg" style="background-color:hsl(0 0% 100% / 0.92);border:1px solid hsl(var(--eden-gold) / 0.35);padding:clamp(26px, 3.5vw, 52px)">
       <p class="font-accent text-sm tracking-[0.3em] uppercase mb-3" style="color:hsl(var(--eden-gold-ink))">Eden's Table · {label}</p>
       <h1 class="font-serif text-4xl md:text-5xl font-bold leading-tight mb-3" style="color:hsl(var(--eden-bark))">{OY_APPROVED_CARD.title}</h1>
       <p class="font-serif text-2xl font-bold" style="color:hsl(var(--eden-forest))">{OY_APPROVED_CARD.price}</p>
+      <p class="font-body text-base font-bold mt-1" style="color:hsl(var(--eden-gold-ink))">{OY_HUNDRED_LESS}</p>
       <p class="font-body text-sm mt-1" style="color:hsl(var(--eden-bark))">{OY_SALES_LINES.perWeek} {OY_SALES_LINES.anchor}</p>
       <p class="font-body text-base mt-5 mb-5" style="color:hsl(var(--eden-bark))">
         <Fragment set:html={freeWeekButtonHtml("online_year", band, { label: OY_SALES_LINES.freeFirst, className: "inline w-auto p-0 font-semibold underline underline-offset-4", style: "color:hsl(var(--eden-forest));background:transparent" })} />.

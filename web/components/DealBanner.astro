@@ -1,0 +1,18 @@
+---
+// The Cyber Monday deal bar on the shop pages (web/lib/cyberMondayDeal.ts). Left out of any page built after the
+// deal ends; on a page built before, the inline script removes it once the browser clock passes the end.
+import { CYBER_MONDAY_DEAL, cyberMondayDealLive } from "../lib/cyberMondayDeal";
+const live = cyberMondayDealLive();
+---
+{live && (
+  <div data-deal-banner data-ends={String(CYBER_MONDAY_DEAL.endsAtMs)} class="px-4 py-3 text-center" style="background-color:hsl(var(--eden-forest))">
+    <p class="font-body text-sm md:text-base font-semibold" style="color:hsl(var(--eden-gold))">{CYBER_MONDAY_DEAL.banner}</p>
+  </div>
+)}
+{live && (
+  <script is:inline>
+    document.querySelectorAll("[data-deal-banner]").forEach(function (el) {
+      if (Date.now() > Number(el.getAttribute("data-ends"))) el.remove();
+    });
+  </script>
+)}
