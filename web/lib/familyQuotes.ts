@@ -14,6 +14,11 @@
 //   Kendria    founder's word, 2026-09-15 (no written copy on file). The cut drops
 //              "can't wait until it launches!", which reads stale now.
 //   Coralee    founder's word, 2026-10-14 (no written copy on file).
+//   Lynn       written, 2026-11-30: "I'd be happy for you to use this as a testimonial!"
+//              and "use either my first name or my full name ... include The Roaming
+//              Mama" (Testers T-04). She received the six-week sample free, so the
+//              line under her quote says so. The cut joins her first and second
+//              paragraphs; her full words are in the Testers tab.
 // Never add a quote here without a permission line above it.
 export interface FamilyQuote {
   quote: string;
@@ -24,6 +29,10 @@ export const FAMILY_QUOTES: FamilyQuote[] = [
   {
     quote: "I just wanted you to see how in to it they are! No complaining and actually asking to do their ‘learning’!!",
     who: "Kati, former nurse and paramedic, whose children did Week 1 in June",
+  },
+  {
+    quote: "We absolutely loved our experience with Eden’s Table! My kiddos enjoyed it … My biggest takeaway, though, was realizing I didn’t have to know everything to teach my children. I didn’t need all the answers; I could learn right alongside them.",
+    who: "Lynn Benson, The Roaming Mama, mom of three, who used the free six-week sample",
   },
   {
     quote: "I am a mother who has been homeschooling kids for over 18 years. … The balance of faith and herb/gardening is perfect, it is a complete lesson and well thought out.",
