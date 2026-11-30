@@ -18,6 +18,12 @@
 // Version" were removed, because the sources may change (Felice raised the World
 // English Bible). Do not add them back without asking.
 //
+// 2026-11-30, founder pivot after the Gina + Felice call: Tales & Table Talk is Eden
+// Family stories ONLY (26 a year, every other week), each teaching one plant and one
+// simple idea from Back to Eden. Literature and Bible-story weeks are gone, so every
+// mention of them (and "weekly") was removed here, in web-podcast, on the Back to Eden
+// cross-promo card and in llms.txt. New copy approved on her review page 2026-11-30.
+//
 // 2026-10-15: the network show page is live (Gina built it), so the words "Ultimate
 // Homeschool Podcast Network" in the hero now link to it (founder's pick: link the
 // existing words, no new copy). talesandtabletalk.com and www now 301 there too
@@ -30,7 +36,7 @@ import MarketingLayout from "../layouts/MarketingLayout.astro";
 
 const canonical = "https://edeninstitute.health/tales-and-table-talk";
 const description =
-  "A weekly read-aloud podcast for moms and their littles. Every episode is a story, and every episode ends at the table. Launching January on the Ultimate Homeschool Podcast Network.";
+  "A read-aloud podcast for moms and their littles. Every other week, a brand new Eden family story, and every episode ends at the table. Launching January on the Ultimate Homeschool Podcast Network.";
 
 const podcastJsonLd = {
   "@context": "https://schema.org",
@@ -38,7 +44,7 @@ const podcastJsonLd = {
   name: "Tales & Table Talk",
   alternateName: "Tales and Table Talk",
   description:
-    "A weekly read-aloud podcast for moms and their littles. Every episode is a story, and every episode ends at the table.",
+    "A read-aloud podcast for moms and their littles. Every other week, a brand new Eden family story, and every episode ends at the table.",
   url: canonical,
   image: "https://edeninstitute.health/podcast/ttt-cover-1200.jpg",
   inLanguage: "en",
@@ -51,16 +57,6 @@ const rhythm = [
     label: "The Eden Family",
     cadence: "Every other week",
     body: "A brand new story written just for the podcast, each one ending on a question your child can guess at before the next one comes.",
-  },
-  {
-    label: "Classic literature",
-    cadence: "Every fourth week",
-    body: "Stories and poems chosen because they are worth hearing out loud.",
-  },
-  {
-    label: "A Bible story",
-    cadence: "Every fourth week",
-    body: "A story straight from Scripture, read aloud.",
   },
   {
     label: "Table Talk",
@@ -120,7 +116,7 @@ const rhythm = [
 
       <section class="wrap prose">
         <p class="lede">
-          Tales and Table Talk is a weekly read-aloud podcast for moms and their littles.
+          Tales and Table Talk is a read-aloud podcast for moms and their littles, with a new episode every other week.
         </p>
         <p>
           Every episode is a story, and every episode ends at the table. Camila Johnson reads, and
@@ -128,15 +124,21 @@ const rhythm = [
           happens in a kitchen.
         </p>
         <p>
-          The reading changes with the week. Every other week is a brand new Eden Family story,
-          written for the podcast, and each one ends on a question your child can guess at before the
-          next one comes. The weeks in between take turns: classic literature, stories and poems
-          worth hearing out loud, and a Bible story.
+          Every episode is a brand new Eden Family story, written for the podcast, and each one ends on a
+          question your child can guess at before the next one comes.
+        </p>
+        <p>
+          Along the way, each story teaches one plant from God's creation and one simple idea about how
+          He made our bodies, so your kids learn something real while they listen.
         </p>
       </section>
 
       {/* Founder's "what to expect" video, 2026-09-18 (Kapwing export
-          Tales_and_Table_Talk_demo_2026-09-15 V1, 9:10, captions burned in).
+          Tales_and_Table_Talk_demo_2026-09-15 V1, captions burned in). 2026-11-30: re-cut
+          to 8:34 with ffmpeg to drop "read every single week", the literature and
+          Bible-study weeks, "whether it's the Edens, a classic, or a Bible study" and
+          "Every week I'll bring you the story..." (show is now Eden stories only, every
+          other week).
           Self-hosted; preload="none" so nothing downloads until someone presses play. */}
       <section class="wrap video" aria-labelledby="expect-heading">
         <h2 id="expect-heading">What to expect</h2>
@@ -203,7 +205,7 @@ const rhythm = [
 
       <section class="wrap closing">
         <p class="promise">
-          Every week, I'll bring the story. You bring your people. And when it's over, we'll talk
+          Every other week, I'll bring the story. You bring your people. And when it's over, we'll talk
           about it.
         </p>
         <p class="production">
