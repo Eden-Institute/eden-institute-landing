@@ -22,6 +22,7 @@ import { cleanHeardAbout } from '../_shared/heard-about.ts';
 import { FREE_WEEK_LESSON_NUMBERS, freeWeekLessonSendAt, lessonPosition } from '../_shared/free-week-lessons.ts';
 import { alertFounder } from '../_shared/founder-alert.ts';
 import { attributionFillFilter, attributionPatch, type SignupAttribution } from '../_shared/signup-attribution.ts';
+import { buildSignupEventRow, recordSignupEvent } from '../_shared/signup-events.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -254,6 +255,7 @@ Deno.serve(async (req) => {
       phone: phoneRaw,
       smsConsent,
       heard_about: heardAboutRaw,
+      last: lastRaw,
     } = body;
 
     // Attribution fields go straight into waitlist_signups (plain text / jsonb
@@ -368,6 +370,8 @@ Deno.serve(async (req) => {
     // upsert here to keep the trigger as single owner of that row.
     let waitlistId: string | null = null;
     let existingResendContactId: string | null = null;
+    // Audit sec 5 fix 2: true when this request created the list row, false when the family was already on it.
+    let newSignup: boolean | null = null;
     if (entry_funnel !== 'quiz_funnel') {
       const upsertResult = await waitlistUpsert({
         email: normalizedEmail,
@@ -386,6 +390,7 @@ Deno.serve(async (req) => {
       if (upsertResult) {
         waitlistId = upsertResult.id;
         existingResendContactId = upsertResult.resend_contact_id;
+        newSignup = upsertResult.created;
       } else {
         // 2026-11-12 (area 5 F4): the sign-up still goes on (welcome, drip), but a
         // family with no waitlist_signups row is missing from the Friday emails, the
@@ -429,6 +434,33 @@ Deno.serve(async (req) => {
         console.error('heard_about save error', String(e));
       }
     }
+
+    // ── Step 1a2: the sign-up EVENT (marketing audit sec 5, fix 2; 2026-11-30) ──
+    // waitlist_signups keeps one row per (email, funnel), so a family's second offer on the same funnel
+    // (Seedlings after Sprouts, Advent, Back to Eden Ch1) and the channel that brought them back were lost.
+    // One append-only signup_events row per accepted sign-up keeps them (_shared/signup-events.ts).
+    // Best effort: a failure is logged and the sign-up carries on.
+    await recordSignupEvent(
+      buildSignupEventRow({
+        email: normalizedEmail,
+        entryFunnel: entry_funnel,
+        source: source ?? null,
+        sourceUrl: source_url ?? null,
+        referrer: referrer ?? null,
+        utm: {
+          utm_source: utm_source ?? null,
+          utm_medium: utm_medium ?? null,
+          utm_campaign: utm_campaign ?? null,
+          utm_term: utm_term ?? null,
+          utm_content: utm_content ?? null,
+        },
+        lastRaw,
+        heardAbout: heardAbout ?? null,
+        waitlistSignupId: waitlistId,
+        newSignup,
+      }),
+      { supabaseUrl: SUPABASE_URL!, serviceKey: SUPABASE_SERVICE_ROLE_KEY! },
+    );
 
     // ── Step 1b: band waitlist row ──
     // One row per (email, band), written on EVERY band-waitlist signup, including
@@ -1199,10 +1231,15 @@ async function waitlistUpsert(row: {
   utm_term: string | null;
   utm_content: string | null;
   consents: Record<string, unknown>;
-}): Promise<{ id: string; resend_contact_id: string | null } | null> {
-  return await insertOrFetchWithRetry(
-    () =>
-      fetch(`${SUPABASE_URL}/rest/v1/waitlist_signups?select=id,resend_contact_id`, {
+}): Promise<{ id: string; resend_contact_id: string | null; created: boolean } | null> {
+  // Audit sec 5 fix 2 (2026-11-30): `created` is true when the INSERT itself answered with the row, false
+  // when the row was found after a 409 (already on this list). One rare case reads false wrongly: a first
+  // try that committed but answered 502, whose retry then meets its own row. signup_events notes it as
+  // "already on the list"; nothing else reads the flag.
+  let created = false;
+  const found = await insertOrFetchWithRetry(
+    async () => {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/waitlist_signups?select=id,resend_contact_id`, {
         method: 'POST',
         headers: {
           'apikey': SUPABASE_SERVICE_ROLE_KEY!,
@@ -1211,7 +1248,10 @@ async function waitlistUpsert(row: {
           'Prefer': 'return=representation',
         },
         body: JSON.stringify(row),
-      }),
+      });
+      created = res.ok;
+      return res;
+    },
     () =>
       fetch(
         `${SUPABASE_URL}/rest/v1/waitlist_signups?email=eq.${encodeURIComponent(row.email)}&entry_funnel=eq.${row.entry_funnel}&select=id,resend_contact_id&limit=1`,
@@ -1223,6 +1263,7 @@ async function waitlistUpsert(row: {
         },
       ),
   );
+  return found ? { ...found, created } : null;
 }
 
 async function waitlistMarkSyncedById(id: string, resendContactId: string): Promise<void> {
