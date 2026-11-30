@@ -79,38 +79,26 @@ const meta = {
   // Sprouts page (starter_unit_purchase) so the two sum as Starter revenue, with
   // its own label and item id so they can be told apart. Same guards: the session
   // id never reaches GA (transaction_id is its hashed reference), and a refresh
-  // does not report a second sale. See /starter/thank-you for the full reasoning.
+  // does not report a second sale (once per order per browser). See /starter/thank-you for the full reasoning.
   import { readCheckoutSessionId } from "@/lib/checkoutSession";
-  import { checkoutRef } from "@/lib/pinterestTag";
   import { reportGa4DigitalPurchaseOnce } from "@/lib/ga4DigitalPurchase";
+  import { starterUnitPurchaseReporter } from "@/lib/starterConversion";
   import { showCustomerReviewsOptInForSession } from "@/lib/customerReviews";
 
-  (async () => {
-    try {
-      const sessionId = readCheckoutSessionId();
-      const ref = sessionId ? await checkoutRef(sessionId) : null;
-      const key = `starter_conv_${ref ?? "noref"}`;
-      if (sessionId && !sessionStorage.getItem(key)) {
-        sessionStorage.setItem(key, "1");
-        (window as any).gtag?.("event", "starter_unit_purchase", {
-          event_category: "conversion",
-          event_label: "seedlings_starter_unit",
-          value: 39.0,
-          currency: "USD",
-          ...(ref ? { transaction_id: ref } : {}),
-          items: [{ item_id: "seedlings_starter_unit", item_name: "Seedlings Starter Unit", price: 39.0, quantity: 1 }],
-        });
-      }
-    } catch {
-      // Analytics never break the page.
-    }
-  })();
+  // starter_unit_purchase (2026-11-30, marketing audit section 5 fix 5): now sent from the
+  // report below with the REAL amount paid, not a fixed 39.0, and never for a test-mode order.
+  // See src/lib/starterConversion.ts.
 
   // The Google Ads conversion, with the real amount paid. GA4's standard
   // "purchase" for the Starter comes from stripe-webhook since 2026-10-28, so it
   // counts in Analytics even when this page never runs. See
   // src/lib/ga4DigitalPurchase.ts.
-  void reportGa4DigitalPurchaseOnce(readCheckoutSessionId(), { id: "seedlings_starter_unit", name: "Seedlings Starter Unit" });
+  void reportGa4DigitalPurchaseOnce(
+    readCheckoutSessionId(),
+    { id: "seedlings_starter_unit", name: "Seedlings Starter Unit" },
+    undefined,
+    { onReported: starterUnitPurchaseReporter("seedlings") },
+  );
 
   // Google Customer Reviews opt-in (2026-10-16), once the order row exists.
   // See src/lib/customerReviews.ts.

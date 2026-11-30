@@ -10,6 +10,7 @@ const invoke = vi.fn();
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: (...a: unknown[]) => invoke(...a) } } }));
 
 import { buildGa4DigitalPurchase, reportGa4DigitalPurchaseOnce } from "@/lib/ga4DigitalPurchase";
+import { starterUnitPurchaseParams, starterUnitPurchaseReporter } from "@/lib/starterConversion";
 
 const CONSENT_KEY = "eden-marketing-consent";
 const SESSION = "cs_live_books_1";
@@ -112,5 +113,65 @@ describe("reportGa4DigitalPurchaseOnce", () => {
     invoke.mockResolvedValue({ data: { pending: true }, error: null });
     await reportGa4DigitalPurchaseOnce("cs_live_digital_never", FALLBACK, 0);
     expect(calls).toHaveLength(0);
+  });
+});
+
+// ── Starter thank-you starter_unit_purchase: real value, not a fixed 39.0 (audit sec 5 fix 5, 2026-11-30) ──
+
+describe("starter_unit_purchase rides on the report with the real amount", () => {
+  const calls: unknown[][] = [];
+  beforeEach(() => {
+    calls.length = 0;
+    invoke.mockReset();
+    localStorage.clear();
+    (window as unknown as { gtag: unknown }).gtag = (...args: unknown[]) => calls.push(args);
+  });
+  afterEach(() => {
+    delete (window as unknown as { gtag?: unknown }).gtag;
+  });
+
+  it("a Starter bought with a code reports what was paid ($33.15), not $39", async () => {
+    invoke.mockResolvedValue({ data: { ...starter, amount_total_cents: 3315 }, error: null });
+    await reportGa4DigitalPurchaseOnce("cs_live_starter_code", { id: "sprouts_starter_unit", name: "Sprouts Starter Unit" }, 1, {
+      onReported: starterUnitPurchaseReporter("sprouts"),
+    });
+    const ev = calls.find((c) => c[0] === "event" && c[1] === "starter_unit_purchase");
+    expect(ev).toBeTruthy();
+    const p = ev![2] as Record<string, unknown>;
+    expect(p.value).toBe(33.15);
+    expect(p.event_label).toBe("sprouts_starter_unit");
+    expect(p.currency).toBe("USD");
+    expect(String(p.transaction_id)).toMatch(/^[0-9a-f]{32}$/);
+    expect((p.items as { price: number }[])[0].price).toBe(33.15);
+    expect(JSON.stringify(calls)).not.toContain("cs_live_starter_code");
+  });
+
+  it("a Stripe test-mode Starter sends nothing at all", async () => {
+    invoke.mockResolvedValue({ data: starter, error: null });
+    await reportGa4DigitalPurchaseOnce("cs_test_abc", { id: "seedlings_starter_unit", name: "Seedlings Starter Unit" }, 1, {
+      onReported: starterUnitPurchaseReporter("seedlings"),
+    });
+    expect(calls.some((c) => c[1] === "starter_unit_purchase")).toBe(false);
+  });
+
+  it("a refresh does not send it twice", async () => {
+    invoke.mockResolvedValue({ data: starter, error: null });
+    const opts = { onReported: starterUnitPurchaseReporter("sprouts") };
+    await reportGa4DigitalPurchaseOnce("cs_live_once", { id: "sprouts_starter_unit", name: "x" }, 1, opts);
+    await reportGa4DigitalPurchaseOnce("cs_live_once", { id: "sprouts_starter_unit", name: "x" }, 1, opts);
+    expect(calls.filter((c) => c[1] === "starter_unit_purchase")).toHaveLength(1);
+  });
+
+  it("a throwing page callback never breaks the report", async () => {
+    invoke.mockResolvedValue({ data: starter, error: null });
+    await expect(reportGa4DigitalPurchaseOnce("cs_live_throw", { id: "sprouts_starter_unit", name: "x" }, 1, {
+      onReported: () => { throw new Error("boom"); },
+    })).resolves.toBeUndefined();
+  });
+
+  it("the Seedlings label and item stay distinct", () => {
+    const p = starterUnitPurchaseParams("seedlings", { transaction_id: "t", value: 39, currency: "USD", tax: 0, items: [] });
+    expect(p.event_label).toBe("seedlings_starter_unit");
+    expect(p.items[0]).toEqual({ item_id: "seedlings_starter_unit", item_name: "Seedlings Starter Unit", price: 39, quantity: 1 });
   });
 });
