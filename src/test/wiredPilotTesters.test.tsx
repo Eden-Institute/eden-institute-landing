@@ -87,6 +87,37 @@ describe("wiredApi: the tester pass header", () => {
   });
 });
 
+describe("wiredApi: the Wired cart carries purchase attribution (audit sec 5, fix 1)", () => {
+  const bodyOf = (f: ReturnType<typeof mockFetch>, fn: string) => {
+    const call = f.mock.calls.find(([u]) => String(u).includes(fn));
+    return JSON.parse(String((call?.[1] as RequestInit | undefined)?.body ?? "{}")) as Record<string, unknown>;
+  };
+  it("sends the first touch she arrived with, next to the cart", async () => {
+    window.history.replaceState(null, "", "/wired?utm_source=Facebook&utm_medium=social&utm_campaign=wired_pilot");
+    const { captureFirstTouch } = await import("@/lib/attribution");
+    captureFirstTouch();
+    window.history.replaceState(null, "", "/wired/results");
+    const f = mockFetch({ "create-checkout": { status: 200, body: { url: "https://checkout.stripe.com/x" } } });
+    vi.stubGlobal("fetch", f);
+    await startWiredCheckout({ token: "T", product: "blueprint" });
+    const body = bodyOf(f, "create-checkout");
+    expect(body.lookup_key).toBe("wired_cart");
+    expect(body.product).toBe("blueprint");
+    const attr = body.attribution as Record<string, unknown>;
+    expect(attr.utm_source).toBe("facebook");
+    expect(attr.utm_campaign).toBe("wired_pilot");
+  });
+  it("with nothing stored it still sends the cart (attribution is an empty object)", async () => {
+    const f = mockFetch({ "create-checkout": { status: 200, body: { url: "https://checkout.stripe.com/x" } } });
+    vi.stubGlobal("fetch", f);
+    await startWiredCheckout({ token: "T", product: "family_map", child_ids: ["c1"] });
+    const body = bodyOf(f, "create-checkout");
+    expect(body.token).toBe("T");
+    expect(body.child_ids).toEqual(["c1"]);
+    expect(typeof body.attribution).toBe("object");
+  });
+});
+
 describe("WiredResults for a tester (buy_closed)", () => {
   it("shows her results with no Blueprint or Family Map box and no buy button", async () => {
     localStorage.setItem(RESULTS_KEY, "TOKEN123");

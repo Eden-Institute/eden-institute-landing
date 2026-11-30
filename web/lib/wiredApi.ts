@@ -17,6 +17,8 @@ export const PREVIEW_KEY = "eden_wired_preview";
 // while the pilot switch is on (supabase/functions/_shared/wired-pilot-pass.ts). Without it, the call's own link
 // (her results token, a retake link, a rater code) or her saved results token is sent, so later emails work on any
 // device. Never sent with the preview pass (that already opens everything) and never to create-checkout.
+import { getCheckoutAttribution } from "@/lib/attribution";
+
 export const PILOT_KEY = "eden_wired_pilot";
 export const RESULTS_KEY = "eden_wired_results";
 
@@ -77,10 +79,18 @@ export const getMatches = (body: unknown) => call<Record<string, unknown>>("wire
 export interface RetakeInfo { status: string; child_id?: string; nickname?: string; grade?: number; email?: string }
 export const getRetake = (r: string) => call<RetakeInfo>("wired-retake", { method: "POST", body: { r }, cred: r });
 
-/** W6: the wired cart. create-checkout verifies the token and children, then answers { url } (Stripe). */
+/** W6: the wired cart. create-checkout verifies the token and children, then answers { url } (Stripe).
+ *  Carries the same purchase attribution as every other buy box (marketing audit sec 5, fix 1, 2026-11-30):
+ *  create-checkout's Wired branch already stamps body.attribution as attr_* / attr_last_* / ga_* metadata and
+ *  stripe-webhook copies it onto the order, but this call never sent it, so every Wired sale arrived unattributed.
+ *  getCheckoutAttribution() never throws (it returns {} on any failure), so it cannot stop a buyer reaching Stripe. */
 export type WiredBuy = "blueprint" | "family_map" | "blueprint_upgrade" | "family_map_upgrade";
 export const startWiredCheckout = (body: { token: string; product: WiredBuy; child_ids?: string[]; reminder_consent?: boolean }) =>
-  call<{ url?: string; error?: string; code?: string }>("create-checkout", { method: "POST", body: { lookup_key: "wired_cart", ...body }, noPass: true });
+  call<{ url?: string; error?: string; code?: string }>("create-checkout", {
+    method: "POST",
+    body: { lookup_key: "wired_cart", attribution: getCheckoutAttribution(), ...body },
+    noPass: true,
+  });
 
 /** W9: the teen link (grade 9+, age picked from 10-18; 13+ gets { url }, under 13 gets { under_13: true }). */
 export const getTeenLink = (body: { token: string; child_id: string; age: number }) =>
