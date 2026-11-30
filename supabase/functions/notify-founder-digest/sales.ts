@@ -13,6 +13,12 @@
 //     seedlings_starter_unit, as starter_conversion_report() and list-announce count them.
 //   Starter Units (ESA)            -> starter_deliveries rows keyed esa_*: an ESA Starter
 //     writes a delivery with NO order (esa-fulfil.ts), so orders alone would miss it.
+//   Online Year (2026-11-30, punch #483) -> orders.lookup_key online_year_sprouts /
+//     online_year_seedlings (onlineYearOrderKey, _shared/online-year-grant.ts) with the order's
+//     online_year_licenses rows embedded: one per child, kind first_child ($149, a renewal
+//     included) or sibling ($29). A license closed by a refund or dispute is not counted. An
+//     order with NO license rows (paid but not granted; online-year-status.ts already emails
+//     the founder) still counts once as a first child, by its lookup_key, so it never vanishes.
 //   ESA invoices paid              -> esa_invoices.paid_at, is_test excluded (fetchEsaStatus).
 //     The printed sets and Starters those invoices bought are already in the lines above.
 //
@@ -35,6 +41,11 @@ export const STARTER_KEYS: Record<string, Band> = {
   sprouts_starter_unit: 'sprouts',
   seedlings_starter_unit: 'seedlings',
 };
+/** orders.lookup_key of an Online Year sale (onlineYearOrderKey in _shared/online-year-grant.ts). */
+export const ONLINE_YEAR_KEYS: Record<string, Band> = {
+  online_year_sprouts: 'sprouts',
+  online_year_seedlings: 'seedlings',
+};
 
 /** Mirror of public.is_internal_email (20260720030000_internal_payment_flag.sql). */
 export function isInternalEmail(email: string | null | undefined): boolean {
@@ -52,6 +63,8 @@ export interface SalesOrderRow {
   created_at: string;
   e2e: string | null;
   order_items: { quantity: number | null; products: { sku: string | null } | null }[] | null;
+  /** Embedded online_year_licenses rows (Online Year orders only; empty or absent otherwise). */
+  online_year_licenses?: { kind: string | null; band: string | null; status: string | null }[] | null;
 }
 
 export interface SalesDeliveryRow {
@@ -67,6 +80,10 @@ export interface SalesCounts {
   nbSeedlings: number;
   starterSprouts: number;
   starterSeedlings: number;
+  oyFirstSprouts: number;
+  oySiblingSprouts: number;
+  oyFirstSeedlings: number;
+  oySiblingSeedlings: number;
   esaPaid: number;
 }
 
@@ -76,12 +93,38 @@ export interface SalesDigest {
 }
 
 export function emptyCounts(): SalesCounts {
-  return { setsSprouts: 0, setsSeedlings: 0, nbSprouts: 0, nbSeedlings: 0, starterSprouts: 0, starterSeedlings: 0, esaPaid: 0 };
+  return { setsSprouts: 0, setsSeedlings: 0, nbSprouts: 0, nbSeedlings: 0, starterSprouts: 0, starterSeedlings: 0,
+    oyFirstSprouts: 0, oySiblingSprouts: 0, oyFirstSeedlings: 0, oySiblingSeedlings: 0, esaPaid: 0 };
 }
 
 const qty = (n: number | null | undefined) => (typeof n === 'number' && n > 0 ? n : 1);
 
+function addOnlineYear(c: SalesCounts, o: SalesOrderRow, orderBand: Band): void {
+  const all = o.online_year_licenses ?? [];
+  if (all.length === 0) {
+    // Paid but not granted: still a sale. Counted once as a first child of the order's band.
+    if (orderBand === 'sprouts') c.oyFirstSprouts += 1;
+    else c.oyFirstSeedlings += 1;
+    return;
+  }
+  for (const l of all) {
+    if (l.status === 'closed') continue; // refunded / disputed / cancelled
+    const band: Band = l.band === 'seedlings' ? 'seedlings' : l.band === 'sprouts' ? 'sprouts' : orderBand;
+    const sibling = l.kind === 'sibling';
+    if (band === 'sprouts') {
+      if (sibling) c.oySiblingSprouts += 1;
+      else c.oyFirstSprouts += 1;
+    } else if (sibling) c.oySiblingSeedlings += 1;
+    else c.oyFirstSeedlings += 1;
+  }
+}
+
 function addOrder(c: SalesCounts, o: SalesOrderRow): void {
+  const oy = o.lookup_key ? ONLINE_YEAR_KEYS[o.lookup_key] : undefined;
+  if (oy) {
+    addOnlineYear(c, o, oy);
+    return;
+  }
   const starter = o.lookup_key ? STARTER_KEYS[o.lookup_key] : undefined;
   if (starter) {
     if (starter === 'sprouts') c.starterSprouts += qty(o.quantity);
@@ -140,7 +183,8 @@ export function tallySales(
 }
 
 export function salesTotal(c: SalesCounts): number {
-  return c.setsSprouts + c.setsSeedlings + c.nbSprouts + c.nbSeedlings + c.starterSprouts + c.starterSeedlings;
+  return c.setsSprouts + c.setsSeedlings + c.nbSprouts + c.nbSeedlings + c.starterSprouts + c.starterSeedlings +
+    c.oyFirstSprouts + c.oySiblingSprouts + c.oyFirstSeedlings + c.oySiblingSeedlings;
 }
 
 const ROWS: [keyof SalesCounts, string][] = [
@@ -150,6 +194,10 @@ const ROWS: [keyof SalesCounts, string][] = [
   ['nbSeedlings', 'Extra notebook add-on, Seedlings'],
   ['starterSprouts', 'Starter Unit, Sprouts'],
   ['starterSeedlings', 'Starter Unit, Seedlings'],
+  ['oyFirstSprouts', 'Online Year, Sprouts, first child'],
+  ['oySiblingSprouts', 'Online Year, Sprouts, sibling'],
+  ['oyFirstSeedlings', 'Online Year, Seedlings, first child'],
+  ['oySiblingSeedlings', 'Online Year, Seedlings, sibling'],
   ['esaPaid', 'ESA invoices paid'],
 ];
 
