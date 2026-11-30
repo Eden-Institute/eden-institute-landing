@@ -23,9 +23,13 @@
 //     The printed sets and Starters those invoices bought are already in the lines above.
 //
 // Exclusions, matching the founder dashboards: status cancelled/refunded (filtered in
-// the query), internal buyer emails (public.is_internal_email, migration
-// 20260720030000_internal_payment_flag.sql, mirrored below), and E2E test purchases
-// (raw.metadata.e2e_test = "true", _shared/e2e-mode.ts).
+// the query), and test / internal orders. Since 2026-11-30 (marketing audit sec 5 fix 5b)
+// that is the orders.is_internal column, set by trigger from the ONE rule
+// (public.is_internal_person: our own domain, @example.com, public.internal_testers) plus
+// the order's own test markers (Stripe cs_test_, raw.metadata.e2e_test, the founder TESTER
+// code). An order row read without the column (older shape) falls back to isInternalEmail
+// and the e2e flag. ESA Starter deliveries have no such column: isInternalEmail below,
+// with the internal_testers list the digest reads, is the same person rule.
 
 export type Band = 'sprouts' | 'seedlings';
 
@@ -47,13 +51,14 @@ export const ONLINE_YEAR_KEYS: Record<string, Band> = {
   online_year_seedlings: 'seedlings',
 };
 
-/** Mirror of public.is_internal_email (20260720030000_internal_payment_flag.sql). */
-export function isInternalEmail(email: string | null | undefined): boolean {
+/** Mirror of public.is_internal_person (2026-11-30, fix 5b): any address on our own domain,
+ *  any @example.com address (test fixtures), or one listed in public.internal_testers
+ *  (`testers`, lower-cased; the digest reads the table once per run). */
+export function isInternalEmail(email: string | null | undefined, testers: ReadonlySet<string> = new Set()): boolean {
   if (!email) return false;
   const e = email.trim().toLowerCase();
-  return e === 'hello@edeninstitute.health' ||
-    e === 'grammarswag@gmail.com' ||
-    (e.startsWith('hello+') && e.endsWith('@edeninstitute.health'));
+  if (!e) return false;
+  return e.endsWith('@edeninstitute.health') || e.endsWith('@example.com') || testers.has(e);
 }
 
 export interface SalesOrderRow {
@@ -62,6 +67,8 @@ export interface SalesOrderRow {
   quantity: number | null;
   created_at: string;
   e2e: string | null;
+  /** orders.is_internal (fix 5b, 2026-11-30). Absent on rows read before the column existed. */
+  is_internal?: boolean | null;
   order_items: { quantity: number | null; products: { sku: string | null } | null }[] | null;
   /** Embedded online_year_licenses rows (Online Year orders only; empty or absent otherwise). */
   online_year_licenses?: { kind: string | null; band: string | null; status: string | null }[] | null;
@@ -155,6 +162,7 @@ export function tallySales(
   deliveries: SalesDeliveryRow[],
   esaPaid: { yesterday: number; week: number },
   win: { dayStart: string; dayEnd: string; weekStart: string },
+  testers: ReadonlySet<string> = new Set(),
 ): SalesDigest {
   const ds = Date.parse(win.dayStart);
   const de = Date.parse(win.dayEnd);
@@ -167,11 +175,11 @@ export function tallySales(
     return t >= ds ? [yesterday, week] : [week];
   };
   for (const o of orders) {
-    if (isInternalEmail(o.customer_email) || o.e2e === 'true') continue;
+    if (o.is_internal === true || isInternalEmail(o.customer_email, testers) || o.e2e === 'true') continue;
     for (const c of buckets(o.created_at)) addOrder(c, o);
   }
   for (const d of deliveries) {
-    if (isInternalEmail(d.email)) continue;
+    if (isInternalEmail(d.email, testers)) continue;
     for (const c of buckets(d.created_at)) {
       if (d.band === 'seedlings') c.starterSeedlings += 1;
       else c.starterSprouts += 1; // a row with no band is Sprouts (starter_unit_band migration)

@@ -23,11 +23,13 @@ const EARLIER = '2026-09-19T15:00:00+00:00';
 
 function order(p: Partial<SalesOrderRow> & { skus?: [string, number][] }): SalesOrderRow {
   return {
-    customer_email: p.customer_email ?? 'mom@example.com',
+    // A real-looking address: @example.com is a test fixture domain, internal since fix 5b.
+    customer_email: p.customer_email ?? 'mom@gmail.com',
     lookup_key: p.lookup_key ?? (p.skus?.[0]?.[0] ?? null),
     quantity: p.quantity ?? null,
     created_at: p.created_at ?? YESTERDAY,
     e2e: p.e2e ?? null,
+    is_internal: p.is_internal,
     order_items: p.order_items ?? (p.skus ?? []).map(([sku, quantity]) => ({ quantity, products: { sku } })),
   };
 }
@@ -51,8 +53,8 @@ Deno.test('Starter Units come from orders.lookup_key plus ESA deliveries, by ban
       order({ lookup_key: 'seedlings_starter_unit', order_items: [], created_at: EARLIER }),
     ],
     [
-      { email: 'esa@example.com', band: 'seedlings', created_at: YESTERDAY },
-      { email: 'esa2@example.com', band: null, created_at: EARLIER },
+      { email: 'esa@gmail.com', band: 'seedlings', created_at: YESTERDAY },
+      { email: 'esa2@gmail.com', band: null, created_at: EARLIER },
     ],
     { yesterday: 1, week: 3 },
     WIN,
@@ -83,11 +85,24 @@ Deno.test('internal buyers, E2E purchases and other products are excluded', () =
     order({ skus: [['sprouts_print_set', 1]], e2e: 'true' }),
     order({ skus: [['sprouts_kit', 1]] }),
     order({ lookup_key: 'deep_dive_guide', order_items: [] }),
-  ], [{ email: 'grammarswag@gmail.com', band: 'sprouts', created_at: YESTERDAY }], { yesterday: 0, week: 0 }, WIN);
+  ], [{ email: 'grammarswag@gmail.com', band: 'sprouts', created_at: YESTERDAY }], { yesterday: 0, week: 0 }, WIN, new Set(['grammarswag@gmail.com']));
   assertEquals(salesTotal(s.yesterday), 0);
   assertEquals(salesTotal(s.week), 0);
   assert(isInternalEmail(' hello@edeninstitute.health '));
-  assert(!isInternalEmail('hello@example.com'));
+  // Fix 5b (2026-11-30): one person rule with public.is_internal_person.
+  assert(isInternalEmail('anyone@edeninstitute.health'));
+  assert(isInternalEmail('buyer@example.com'));
+  assert(!isInternalEmail('parent@gmail.com'));
+  assert(isInternalEmail(' CoOliveira@Hotmail.com ', new Set(['cooliveira@hotmail.com'])));
+  assert(!isInternalEmail('grammarswag@gmail.com'), 'listed addresses come only from internal_testers');
+});
+
+Deno.test('fix 5b: an order flagged is_internal is excluded even from a customer-looking address', () => {
+  const s = tallySales([
+    order({ skus: [['seedlings_print_set', 1]], customer_email: 'parent@gmail.com', is_internal: true }),
+    order({ skus: [['seedlings_print_set', 1]], customer_email: 'parent2@gmail.com', is_internal: false }),
+  ], [], { yesterday: 0, week: 0 }, WIN);
+  assertEquals(s.yesterday.setsSeedlings, 1);
 });
 
 Deno.test('an order whose line items are missing still counts once by lookup_key', () => {
