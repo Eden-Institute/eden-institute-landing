@@ -105,6 +105,24 @@ export interface LastTouch extends Attribution {
 const OWN_HOSTS = ["edeninstitute.health"];
 const CHECKOUT_HOSTS = ["stripe.com", "stripe.network", "link.com", "klarna.com", "affirm.com", "afterpay.com"];
 
+/**
+ * UTM values are stored lowercased and trimmed (marketing audit 2026-11-27, section 5 fix 3), so
+ * "Facebook" and "facebook" are one source in every report. Applied on the way in AND when an older
+ * stored value is read back, so a first touch saved before this change reports the same way.
+ */
+function normUtm(v: string): string {
+  return v.trim().toLowerCase().slice(0, 200);
+}
+
+function lowerUtms<T extends Attribution>(a: T): T {
+  const out = { ...a };
+  for (const k of UTM_KEYS) {
+    const v = out[k];
+    if (typeof v === "string") out[k] = normUtm(v);
+  }
+  return out;
+}
+
 /** sessionStorage and localStorage throw in some privacy modes and in embedded
  *  webviews. Every access is wrapped: attribution is analytics, and analytics never
  *  breaks a signup or a checkout. */
@@ -134,11 +152,12 @@ function readPersisted(): Attribution | null {
 function readStore(): Attribution | null {
   try {
     const raw = window.sessionStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as Attribution;
+    if (raw) return lowerUtms(JSON.parse(raw) as Attribution);
   } catch {
     /* fall through to the 30-day copy */
   }
-  return readPersisted();
+  const kept = readPersisted();
+  return kept ? lowerUtms(kept) : null;
 }
 
 function writeStore(value: Attribution): void {
@@ -166,6 +185,11 @@ function writeStore(value: Attribution): void {
  * later navigations, and later visits within 30 days, never overwrite it. A page with no
  * UTMs and no external referrer stores nothing, so a visitor who arrives cold and
  * only later clicks a tagged link still gets attributed to that link.
+ *
+ * 2026-11-30 (marketing audit section 5, fix 3): like last touch, an arrival referred by our own
+ * site is internal navigation and never becomes the first touch (even with UTMs: the post-signup
+ * buttons carry utm_source=modal), and a return from Stripe / Klarna is not a referrer (its UTMs,
+ * if any, still count). Before this a returning buyer could be stamped checkout.stripe.com.
  */
 export function captureFirstTouch(): void {
   if (typeof window === "undefined") return;
@@ -173,25 +197,25 @@ export function captureFirstTouch(): void {
   captureLastTouch();
   if (readStore()) return;
 
+  // An external referrer is a real signal even with no UTMs at all: it is how
+  // Facebook and Pinterest traffic can be told apart from direct.
+  const ref = document.referrer || "";
+  let refHost = "";
+  if (ref) {
+    try {
+      refHost = new URL(ref).hostname.toLowerCase();
+    } catch {
+      /* malformed referrer, treat as absent */
+    }
+  }
+  if (refHost && (refHost === window.location.hostname.toLowerCase() || hostMatches(refHost, OWN_HOSTS))) return;
+  const externalRef = refHost && !hostMatches(refHost, CHECKOUT_HOSTS) ? ref.slice(0, 500) : "";
+
   const params = new URLSearchParams(window.location.search);
   const found: Attribution = {};
   for (const k of UTM_KEYS) {
     const v = params.get(k);
-    if (v) found[k] = v.slice(0, 200);
-  }
-
-  // An external referrer is a real signal even with no UTMs at all: it is how
-  // Facebook and Pinterest traffic can be told apart from direct.
-  const ref = document.referrer || "";
-  let externalRef = "";
-  if (ref) {
-    try {
-      if (new URL(ref).hostname !== window.location.hostname) {
-        externalRef = ref.slice(0, 500);
-      }
-    } catch {
-      /* malformed referrer, treat as absent */
-    }
+    if (v && v.trim()) found[k] = normUtm(v);
   }
 
   if (Object.keys(found).length === 0 && !externalRef) return;
@@ -297,7 +321,7 @@ export function captureLastTouch(): void {
     const found: LastTouch = {};
     for (const k of UTM_KEYS) {
       const v = params.get(k);
-      if (v) found[k] = v.slice(0, 200);
+      if (v && v.trim()) found[k] = normUtm(v);
     }
     const click = CLICK_MARKER_KEYS.find((k) => params.get(k));
     if (click) found.click = click;
@@ -367,7 +391,7 @@ function readLastTouch(): LastTouch | null {
     /* ignore */
   }
   const newest = tab && kept ? ((kept.at ?? 0) > (tab.at ?? 0) ? kept : tab) : (tab ?? kept);
-  return newest?.v ?? null;
+  return newest?.v ? lowerUtms(newest.v) : null;
 }
 
 /** Store the Google click ids on this URL, if any. The latest click wins. */
