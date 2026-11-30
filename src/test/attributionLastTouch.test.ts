@@ -24,6 +24,7 @@ import {
   captureFirstTouch,
   getAttribution,
   getCheckoutAttribution,
+  getSignupAttribution,
   resetLastTouchForTests,
 } from "@/lib/attribution";
 import { NO_LAST_TOUCH, orderLastSourceText, salesByLastSource } from "@/components/founder/OrdersTab";
@@ -359,5 +360,26 @@ describe("Sales by last source (founder Orders tab)", () => {
 
   it("an empty window is an empty table, not a zero row", () => {
     expect(salesByLastSource([])).toEqual([]);
+  });
+});
+
+// Marketing audit sec 5 fix 2 (2026-11-30): a sign-up carries the last marked touch too, so the
+// signup_events row of a family's SECOND sign-up keeps the channel that brought them back.
+describe("sign-up attribution", () => {
+  it("is exactly the flat first touch, plus the last marked touch as `last`", () => {
+    arrive(PIN, "https://www.pinterest.com/");
+    closeTab();
+    arrive(NURTURE, "https://mail.google.com/");
+    const s = getSignupAttribution();
+    const { last, ...first } = s;
+    expect(first).toEqual(getAttribution());
+    expect(last).toMatchObject({ utm_source: "email", utm_medium: "nurture", utm_content: "free_week_day_3" });
+  });
+
+  it("with no marked touch it is the plain first touch, with no `last` key", () => {
+    arrive("/freebies");
+    const s = getSignupAttribution();
+    expect("last" in s).toBe(false);
+    expect(s).toEqual(getAttribution());
   });
 });

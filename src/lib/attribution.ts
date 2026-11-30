@@ -239,6 +239,23 @@ export function getAttribution(): Attribution {
 }
 
 /**
+ * The attribution to send with a SIGNUP (2026-11-30, marketing audit sec 5 fix 2): the first-touch
+ * fields exactly as getAttribution() gives them (spread flat into the resend-waitlist body, as before),
+ * plus the last marked touch as `last`. resend-waitlist stores `last` only on the signup_events row
+ * (attr_last_*), so a family's repeat sign-up keeps the channel that brought them back. Wrapped like
+ * getCheckoutAttribution: on any failure it falls back to plain first touch, never blocking a signup.
+ */
+export function getSignupAttribution(): Attribution & { last?: LastTouch } {
+  const first = getAttribution();
+  try {
+    const last = readLastTouch();
+    return last ? { ...first, last } : first;
+  } catch {
+    return first;
+  }
+}
+
+/**
  * The attribution to send with a PURCHASE: the create-checkout request body carries
  * it as `attribution: getCheckoutAttribution()`, create-checkout sanitizes it into
  * the Stripe session metadata (attr_utm_source, ...), and stripe-webhook copies it

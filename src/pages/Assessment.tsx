@@ -22,7 +22,7 @@ import { trackCta } from "@/lib/trackCta";
 import { metaTrack } from "@/lib/metaPixel";
 import { getMarketingConsent } from "@/lib/consent";
 import { checkEmail } from "@/lib/emailTypos";
-import { getAttribution } from "@/lib/attribution";
+import { getSignupAttribution } from "@/lib/attribution";
 import { trackEmailSubmit } from "@/lib/emailSubmit";
 import { FORM_ERROR_FALLBACK, visitorFacingError } from "@/lib/edgeFunctionError";
 import { patternNameToSlug } from "@/lib/constitution-utils";
@@ -327,7 +327,7 @@ const Assessment = () => {
             source: "constitution_assessment",
             fbEventId,
             marketingConsent,
-            ...getAttribution(),
+            ...getSignupAttribution(),
           },
         });
         if (fnError) throw fnError;
@@ -350,7 +350,7 @@ const Assessment = () => {
           source: "constitution_assessment",
           fbEventId,
           marketingConsent,
-          ...getAttribution(),
+          ...getSignupAttribution(),
         },
       });
 
