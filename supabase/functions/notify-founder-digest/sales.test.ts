@@ -113,3 +113,59 @@ Deno.test('a failed read is shown, not hidden', () => {
   assert(salesTextLines(null).join('\n').includes('could not be read'));
   assert(salesHtml(null).includes('could not be read'));
 });
+
+// ── Online Year (2026-11-30, punch #483) ──
+function oy(band: 'sprouts' | 'seedlings', lic: [string, string, string][], p: Partial<SalesOrderRow> = {}): SalesOrderRow {
+  return {
+    ...order({ lookup_key: `online_year_${band}`, order_items: [], ...p }),
+    online_year_licenses: lic.map(([kind, b, status]) => ({ kind, band: b, status })),
+  };
+}
+
+Deno.test('Online Year counts each child: first child and sibling, by band', () => {
+  const s = tallySales([
+    oy('sprouts', [['first_child', 'sprouts', 'active'], ['sibling', 'sprouts', 'active'], ['sibling', 'sprouts', 'active']]),
+    oy('seedlings', [['first_child', 'seedlings', 'active']], { created_at: EARLIER }),
+    oy('seedlings', [['sibling', 'seedlings', 'active']]), // a sibling added later: its own order
+  ], [], { yesterday: 0, week: 0 }, WIN);
+  assertEquals(s.yesterday.oyFirstSprouts, 1);
+  assertEquals(s.yesterday.oySiblingSprouts, 2);
+  assertEquals(s.yesterday.oyFirstSeedlings, 0);
+  assertEquals(s.yesterday.oySiblingSeedlings, 1);
+  assertEquals(s.week.oyFirstSeedlings, 1);
+  assertEquals(s.week.oySiblingSeedlings, 1);
+  assertEquals(salesTotal(s.yesterday), 4);
+  assertEquals(salesTotal(s.week), 5);
+});
+
+Deno.test('Online Year: a closed (refunded / disputed) license is not counted; a paid order with no license yet still counts once', () => {
+  const s = tallySales([
+    oy('sprouts', [['first_child', 'sprouts', 'closed'], ['sibling', 'sprouts', 'closed']]),
+    oy('seedlings', []),
+    order({ lookup_key: 'online_year_sprouts', order_items: [] }), // embed absent
+  ], [], { yesterday: 0, week: 0 }, WIN);
+  assertEquals(s.yesterday.oyFirstSprouts, 1);
+  assertEquals(s.yesterday.oySiblingSprouts, 0);
+  assertEquals(s.yesterday.oyFirstSeedlings, 1);
+  assertEquals(salesTotal(s.yesterday), 2);
+});
+
+Deno.test('Online Year: internal buyers and E2E test orders are excluded (the 11/25 test orders and ET-1065)', () => {
+  const s = tallySales([
+    oy('sprouts', [['first_child', 'sprouts', 'active']], { customer_email: 'hello@edeninstitute.health' }),
+    oy('sprouts', [['first_child', 'sprouts', 'active']], { e2e: 'true' }),
+  ], [], { yesterday: 0, week: 0 }, WIN);
+  assertEquals(salesTotal(s.week), 0);
+});
+
+Deno.test('Online Year rows render in text and HTML', () => {
+  const s = tallySales([oy('sprouts', [['first_child', 'sprouts', 'active'], ['sibling', 'sprouts', 'active']])], [], { yesterday: 0, week: 0 }, WIN);
+  const text = salesTextLines(s).join('\n');
+  assert(text.includes('1 / 1\tOnline Year, Sprouts, first child'));
+  assert(text.includes('1 / 1\tOnline Year, Sprouts, sibling'));
+  assert(text.includes('0 / 0\tOnline Year, Seedlings, first child'));
+  assert(text.includes('0 / 0\tOnline Year, Seedlings, sibling'));
+  const html = salesHtml(s);
+  assert(html.includes('Online Year, Seedlings, sibling'));
+  assert(!/—/.test(text + html));
+});

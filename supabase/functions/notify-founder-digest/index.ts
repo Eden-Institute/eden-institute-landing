@@ -103,7 +103,7 @@ async function fetchSales(
     const enc = encodeURIComponent;
     const ordersRes = await sbFetch(
       '/rest/v1/orders?select=customer_email,lookup_key,quantity,created_at,e2e:raw->metadata->>e2e_test,' +
-        'order_items(quantity,products(sku))' +
+        'order_items(quantity,products(sku)),online_year_licenses(kind,band,status)' +
         `&created_at=gte.${enc(weekStart)}&created_at=lt.${enc(dayEnd)}` +
         '&status=not.in.(cancelled,refunded)&order=created_at.asc&limit=2000',
     );
