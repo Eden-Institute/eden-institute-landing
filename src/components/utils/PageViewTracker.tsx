@@ -12,6 +12,7 @@ import { useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { captureFirstTouch } from "@/lib/attribution";
 import { installClientErrorBeacon } from "@/lib/clientErrorBeacon";
+import { firstPartyBeaconsAllowed } from "@/lib/productionHost";
 
 const SKIP_PREFIXES = ["/founder", "/apothecary/auth", "/apothecary/account"];
 
@@ -35,6 +36,8 @@ export default function PageViewTracker() {
     if (SKIP_PREFIXES.some((p) => path.startsWith(p))) return;
 
     captureFirstTouch();
+    // Live site, non-test sessions only (marketing audit sec 5, fix 4, 2026-11-30).
+    if (!firstPartyBeaconsAllowed()) return;
     const params = new URLSearchParams(location.search);
     // Fire-and-forget. Analytics must never block render or surface an error.
     void supabase

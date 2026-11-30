@@ -18,6 +18,7 @@ import { startMerchantWidgetAfterAccept } from "@/lib/merchantWidget";
 import { partnerPromoCode } from "../../lib/partnerPromo";
 import { installClientErrorBeacon } from "@/lib/clientErrorBeacon";
 import { affiliateClick } from "@/lib/affiliateClick";
+import { firstPartyBeaconsAllowed } from "@/lib/productionHost";
 
 const SKIP_PREFIXES = ["/founder", "/apothecary/auth", "/apothecary/account"];
 
@@ -41,6 +42,8 @@ const SKIP_PREFIXES = ["/founder", "/apothecary/auth", "/apothecary/account"];
  * applies.
  */
 function beaconCtaClick(cta: string, path: string, placement: string | null = null): void {
+  // Live site, non-test sessions only (marketing audit sec 5, fix 4, 2026-11-30).
+  if (!firstPartyBeaconsAllowed()) return;
   try {
     void fetch(`${import.meta.env.VITE_SUPABASE_URL}/rest/v1/rpc/record_cta_click`, {
       method: "POST",
@@ -93,9 +96,10 @@ export default function SiteAnalytics({ thirdPartyTags = true, storeBadge = fals
       key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
     });
 
-    // 1. Cookieless first-party page view (no consent required).
+    // 1. Cookieless first-party page view (no consent required). Live site and
+    //    non-test sessions only (marketing audit sec 5, fix 4, 2026-11-30).
     const path = window.location.pathname;
-    if (!SKIP_PREFIXES.some((p) => path.startsWith(p))) {
+    if (!SKIP_PREFIXES.some((p) => path.startsWith(p)) && firstPartyBeaconsAllowed()) {
       const params = new URLSearchParams(window.location.search);
       void supabase
         .rpc("record_page_view" as never, {
