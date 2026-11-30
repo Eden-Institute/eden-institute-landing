@@ -4,6 +4,7 @@ import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 Deno.env.set("WIRED_LINK_SECRET", "test-secret-test-secret-test-secret-0123");
 const { signWiredToken } = await import("../_shared/wired-token.ts");
 const { handleWiredCheckout } = await import("./wired-checkout.ts");
+const { heardAboutStripeField } = await import("../_shared/heard-about.ts");
 
 const FAM = "11111111-1111-4111-8111-111111111111";
 const K1 = "22222222-2222-4222-8222-222222222221";
@@ -101,6 +102,14 @@ Deno.test("Blueprint: pending row first, only its id + product in metadata, prom
   assertEquals([md.lookup_key, md.wired_pending_id, md.wired_product, md.wired_extra_children, md.attr_utm_source], ["wired_cart", "pend-1", "blueprint", "0", "qa"]);
   assertEquals(md.wired_child_ids, undefined);
   assertEquals((r.db.updated.wired_pending_checkouts[0] as Record<string, unknown>).stripe_session_id, "cs_test_1");
+});
+
+Deno.test("the optional 'How did you hear about us?' pick rides on the Wired session (audit sec 5, fix 1)", async () => {
+  const r = await run({ token, product: "blueprint", child_ids: [K2] });
+  assertEquals(r.status, 200);
+  const fields = r.params!.custom_fields as Array<Record<string, unknown>>;
+  assertEquals(fields, [heardAboutStripeField()]);
+  assertEquals(fields[0].optional, true);
 });
 
 Deno.test("Family Map with no child_ids covers every child on the results page", async () => {

@@ -31,6 +31,7 @@ import {
   type WiredProduct,
 } from "../_shared/wired-checkout.ts"
 import { isStripeSafeEmail } from "../_shared/contact-email.ts"
+import { heardAboutStripeField } from "../_shared/heard-about.ts"
 
 // deno-lint-ignore no-explicit-any
 type Db = any
@@ -177,6 +178,9 @@ export async function handleWiredCheckout(
     cancel_url: WIRED_CANCEL_URL,
     automatic_tax: { enabled: true },
     customer_creation: "always",
+    // The optional "How did you hear about us?" pick every other one-off checkout carries (marketing audit sec 5,
+    // fix 1, 2026-11-30). stripe-webhook's stampHeardAbout already reads it from any completed one-off session.
+    custom_fields: [heardAboutStripeField()],
     custom_text: { submit: { message: WIRED_CHECKOUT_SUBMIT_MESSAGE } },
     metadata,
     payment_intent_data: { metadata },
