@@ -40,6 +40,7 @@ import { emailFounderAlert } from "../_shared/esa-fulfil.ts";
 import {
   type ClaimOutcome,
   hourlyCapKey,
+  invoiceAttribution,
   issueInvoices,
   overHourlyCap,
   parseIdempotencyKey,
@@ -375,6 +376,8 @@ Deno.serve(async (req) => {
         invoiceDate,
         secondDate,
         testNumber: (plan, idx) => `ET-TEST-${plan.state}-${Date.now().toString(36).toUpperCase()}${idx}`,
+        // Audit sec 5 fix 1b (2026-11-30): esa-fulfil copies it onto the order and payments rows when paid.
+        attribution: invoiceAttribution(body),
       },
       {
         insertPending,

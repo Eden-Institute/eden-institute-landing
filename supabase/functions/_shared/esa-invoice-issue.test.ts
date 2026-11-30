@@ -4,11 +4,13 @@ import { assert, assertEquals, assertRejects } from "https://deno.land/std@0.224
 import {
   ESA_INVOICE_HOURLY_CAP,
   hourlyCapKey,
+  invoiceAttribution,
   type IssueDeps,
   issueInvoices,
   overHourlyCap,
   parseIdempotencyKey,
   pdfPathForNumber,
+  pendingRow,
   RATE_LIMITED_MESSAGE,
   submissionHash,
 } from "./esa-invoice-issue.ts";
@@ -176,4 +178,59 @@ Deno.test("hourly cap: 30 per UTC hour, fails open, exact family message", () =>
     RATE_LIMITED_MESSAGE,
     "We are getting a lot of invoice requests right now. Please try again in a few minutes, or email hello@edeninstitute.health.",
   );
+});
+
+// Audit sec 5 fix 1b (2026-11-30): where the family came from.
+Deno.test("attribution: attr_* first touch, click ids and last touch kept; ga_* and junk dropped", () => {
+  const got = invoiceAttribution({
+    state: "AZ",
+    attribution: {
+      utm_source: "  Facebook\t",
+      utm_campaign: "esa_az",
+      referrer: "https://www.facebook.com/",
+      gclid: "abc_123",
+      evil: "x",
+      last: { utm_source: "newsletter", utm_medium: "email", click: "fbclid" },
+      ga: { client_id: "123.456", session_id: "789", consent: "granted" },
+    },
+  });
+  assertEquals(got, {
+    attr_utm_source: "Facebook",
+    attr_utm_campaign: "esa_az",
+    attr_referrer: "https://www.facebook.com/",
+    attr_gclid: "abc_123",
+    attr_last_utm_source: "newsletter",
+    attr_last_utm_medium: "email",
+    attr_last_click: "fbclid",
+  });
+  assert(Object.keys(got!).every((k) => k.startsWith("attr_")));
+});
+
+Deno.test("attribution: absent, empty or malformed is null and never throws", () => {
+  assertEquals(invoiceAttribution(null), null);
+  assertEquals(invoiceAttribution({}), null);
+  assertEquals(invoiceAttribution({ attribution: "facebook" }), null);
+  assertEquals(invoiceAttribution({ attribution: [1, 2] }), null);
+  assertEquals(invoiceAttribution({ attribution: { ga: { client_id: "1.2" } } }), null);
+});
+
+Deno.test("attribution rides on every pending row, and null when none", () => {
+  const withAttr = { ...input(), attribution: { attr_utm_source: "pinterest" } };
+  for (const plan of withAttr.plans) assertEquals(pendingRow(withAttr, plan).attribution, { attr_utm_source: "pinterest" });
+  const without = input();
+  assertEquals(pendingRow(without, without.plans[0]).attribution, null);
+});
+
+Deno.test("attribution is NOT part of the submission hash (same fill, same idempotency match)", async () => {
+  const a = sub();
+  const b = sub();
+  assertEquals(await submissionHash(a), await submissionHash(b));
+  // parseSubmission ignores the attribution key entirely.
+  const withAttr = parseSubmission({
+    state: "AZ", parentName: "Jane Doe", email: "jane@example.com", address: addr,
+    students: [{ first: "Sam", last: "Doe", choice: "set" }, { first: "Ava", last: "Doe", choice: "notebook" }],
+    attribution: { utm_source: "facebook" },
+  });
+  assert(withAttr.ok);
+  if (withAttr.ok) assertEquals(await submissionHash(withAttr.value), await submissionHash(a));
 });

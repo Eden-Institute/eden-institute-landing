@@ -18,6 +18,10 @@
 //   / extra notebook                 2026-09-24, seedlings_nb_print). Its Lulu band comes from
 //                                   orders.lookup_key (printBandForOrder in lulu-config.ts).
 //   every paid invoice            -> one payments ledger row (stripe_event_id 'esa:<invoice number>', idempotent).
+//   attribution (2026-11-30)      -> where the family came from (esa_invoices.attribution, written by esa-invoice)
+//                                   is copied onto that payments row and onto the print order's attr_* /
+//                                   attr_last_* columns, as stripe-webhook does for card sales (audit sec 5,
+//                                   fix 1b). Best effort in its own writes: it can never fail a fulfilment.
 //
 // SAFETY: a TEST invoice (is_test) never creates an order, a Lulu job or a delivery. It is marked paid,
 // its family email goes out with [TEST] in the subject, and fulfilment_status becomes 'manual'.
@@ -26,6 +30,7 @@ import { STATE_RULES, type EsaStateCode, money } from "./esa-invoice.ts";
 import { esc } from "./html-escape.ts";
 import { tagEmailHtml } from "./email-utm.ts";
 import type { StarterBand } from "./starter-config.ts";
+import { attributionColumnsFromMetadata, lastTouchColumnsFromMetadata } from "./purchase-attribution.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -87,6 +92,8 @@ export interface EsaInvoiceRow {
   created_at: string;
   reminder_sent_at: string | null;
   founder_alerted_at: string | null;
+  /** Flat attr_* map from the /esa form (esa-invoice-issue.ts invoiceAttribution), or null (2026-11-30). */
+  attribution?: Record<string, unknown> | null;
 }
 
 // ----------------------------------------------------------------------------- PostgREST
@@ -623,6 +630,7 @@ async function fulfil(inv: EsaInvoiceRow, opts: { release?: boolean } = {}): Pro
   }
 
   await recordLedger(inv);
+  await stampEsaAttribution("payments", `stripe_event_id=eq.${encodeURIComponent(`esa:${inv.invoice_number}`)}`, inv);
 
   if (printed.length) {
     if (inv.order_id) return inv.fulfilment_status; // never create a second order
@@ -726,6 +734,7 @@ async function fulfil(inv: EsaInvoiceRow, opts: { release?: boolean } = {}): Pro
     }
     if (!order) throw new Error("no order was created or found");
     const theOrder = order;
+    await stampEsaAttribution("orders", `id=eq.${theOrder.id}`, inv);
     if (!madeElsewhere) {
       // The items go in as one insert, so a reused order has all of them or none.
       const haveItems = existing
@@ -797,6 +806,37 @@ async function fulfil(inv: EsaInvoiceRow, opts: { release?: boolean } = {}): Pro
     return "queued";
   }
   throw new Error("invoice has no fulfilable items");
+}
+
+/**
+ * Copies where the family came from onto an orders or payments row (audit sec 5 fix 1b, 2026-11-30), the
+ * same two separate writes stripe-webhook's stampPurchaseAttribution makes for a card sale: first touch,
+ * then last marked touch. The values are re-sanitized by purchase-attribution.ts on the way out. A retry
+ * writes the same invoice values again, so it is idempotent. Never throws: a failed stamp is logged and
+ * the fulfilment carries on, because a missing campaign label must never stop a box or a download.
+ * Returns how many of the two writes went through (for tests).
+ */
+export async function stampEsaAttribution(
+  table: "orders" | "payments",
+  filter: string,
+  inv: Pick<EsaInvoiceRow, "attribution" | "invoice_number">,
+  patch: (path: string, cols: Record<string, string>) => Promise<unknown> = (path, cols) =>
+    rest(path, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(cols) }),
+): Promise<number> {
+  const meta = inv.attribution && typeof inv.attribution === "object" && !Array.isArray(inv.attribution) ? inv.attribution : null;
+  if (!meta) return 0;
+  let written = 0;
+  for (const [label, pick] of [["first-touch", attributionColumnsFromMetadata], ["last-touch", lastTouchColumnsFromMetadata]] as const) {
+    try {
+      const cols = pick(meta);
+      if (!cols) continue;
+      await patch(`${table}?${filter}`, cols as Record<string, string>);
+      written++;
+    } catch (e) {
+      console.error(`esa ${label} attribution not stamped on ${table} for ${inv.invoice_number} (not blocking):`, e instanceof Error ? e.message : String(e));
+    }
+  }
+  return written;
 }
 
 /** One payments-ledger row per paid invoice, so revenue reports see ESA income. Idempotent.

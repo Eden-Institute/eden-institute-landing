@@ -16,6 +16,7 @@
 
 import type { EsaStateCode, InvoicePlan, Submission } from "./esa-invoice.ts";
 import { esc } from "./html-escape.ts";
+import { checkoutAttributionMetadata } from "./purchase-attribution.ts";
 
 /** Site-wide cap on ACCEPTED invoice requests per clock hour, across every family and connection.
  *  The founder can change this number (decision 2026-09-15 chose 30). */
@@ -86,6 +87,28 @@ export interface IssueInput {
   secondDate: (plan: InvoicePlan, invoiceDate: string) => string | null;
   /** Only for test invoices. */
   testNumber?: (plan: InvoicePlan, index: number) => string;
+  /** Where the family came from (invoiceAttribution), or null. Never part of submissionHash. */
+  attribution?: Record<string, string> | null;
+}
+
+/**
+ * Where the family came from, for esa_invoices.attribution (audit sec 5 fix 1b, 2026-11-30). The same
+ * flat attr_* map create-checkout puts on a card sale's Stripe session (first touch, Google click ids,
+ * last marked touch), sanitized by _shared/purchase-attribution.ts. The ga_* keys are dropped: an ESA
+ * sale is paid off the site and never sent to GA4 (esa-fulfil.ts recordLedger), so the visitor id has
+ * no use here. null when nothing is left. Kept OUT of submissionHash on purpose: the same form fill sent
+ * from a page that has learned a new last touch must still match its idempotency key. Never throws.
+ */
+export function invoiceAttribution(body: unknown): Record<string, string> | null {
+  let meta: Record<string, string>;
+  try {
+    meta = checkoutAttributionMetadata(body);
+  } catch {
+    return null;
+  }
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(meta)) if (k.startsWith("attr_")) out[k] = v;
+  return Object.keys(out).length ? out : null;
 }
 
 export const pdfPathFor = (state: EsaStateCode, number: string) => `${state}/${number}.pdf`;
@@ -107,6 +130,7 @@ export function pendingRow(input: IssueInput, plan: InvoicePlan): Record<string,
     subtotal_cents: plan.subtotalCents,
     fee_cents: plan.feeCents,
     total_cents: plan.totalCents,
+    attribution: input.attribution ?? null,
   };
 }
 
