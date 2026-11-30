@@ -266,3 +266,39 @@ Deno.test("paid email: an invoice with a recorded send is not emailed again", ()
     if (paidEmailAlreadySent({ paid_email_sent_at: v as string | null | undefined })) throw new Error(`${v} should not count`)
   }
 })
+
+// Audit sec 5 fix 1b (2026-11-30): stampEsaAttribution copies the invoice's attribution onto orders / payments.
+{
+  const { stampEsaAttribution } = await import("./esa-fulfil.ts");
+
+  Deno.test("ESA attribution stamp: first touch then last touch, two separate writes, re-sanitized", async () => {
+    const calls: { path: string; cols: Record<string, string> }[] = [];
+    const n = await stampEsaAttribution(
+      "orders",
+      "id=eq.o1",
+      { invoice_number: "ET-AZ-2026-009", attribution: { attr_utm_source: " facebook ", attr_gclid: "g1", attr_last_utm_source: "email", attr_last_click: "fbclid" } },
+      (path, cols) => { calls.push({ path, cols }); return Promise.resolve(null); },
+    );
+    assertEquals(n, 2);
+    assertEquals(calls, [
+      { path: "orders?id=eq.o1", cols: { attr_utm_source: "facebook" } },
+      { path: "orders?id=eq.o1", cols: { attr_last_utm_source: "email", attr_last_click: "fbclid" } },
+    ]);
+  });
+
+  Deno.test("ESA attribution stamp: nothing stored means no write; a failed write never throws", async () => {
+    let wrote = 0;
+    const patch = () => { wrote++; return Promise.resolve(null); };
+    assertEquals(await stampEsaAttribution("payments", "x", { invoice_number: "N", attribution: null }, patch), 0);
+    assertEquals(await stampEsaAttribution("payments", "x", { invoice_number: "N" }, patch), 0);
+    assertEquals(await stampEsaAttribution("payments", "x", { invoice_number: "N", attribution: { ga_client_id: "1" } }, patch), 0);
+    assertEquals(wrote, 0);
+    const n = await stampEsaAttribution(
+      "payments",
+      "stripe_event_id=eq.esa%3AN",
+      { invoice_number: "N", attribution: { attr_utm_source: "pinterest", attr_last_utm_source: "email" } },
+      () => Promise.reject(new Error("PATCH payments: 500")),
+    );
+    assertEquals(n, 0);
+  });
+}

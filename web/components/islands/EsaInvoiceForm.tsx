@@ -12,8 +12,13 @@
 // and reused when the same fill is sent again, so a dropped connection plus a second press returns the
 // same invoices instead of new numbers and a second email. A ref also blocks a double click.
 //
-// Plain fetch with the publishable key (no Supabase client), so nothing touches localStorage,
-// but it is still mounted client:only because the static page needs no server render of a form.
+// Plain fetch with the publishable key (no Supabase client), so the Supabase auth client never touches
+// localStorage, but it is still mounted client:only because the static page needs no server render of a form.
+//
+// Attribution (audit sec 5 fix 1b, 2026-11-30): the request also carries where the family came from
+// (getCheckoutAttribution, the same first-touch / last-touch record every card checkout sends; the page
+// already runs SiteAnalytics' first-touch capture). It rides OUTSIDE the hashed payload, so a page that
+// learns a new last touch between two presses still sends the same fill under the same idempotency key.
 // Copy rules (web/lib/esaStates.ts header): no em dashes, and none of the listed health words.
 //
 // Seedlings (2026-09-24): each student's choices are grouped by band, Sprouts first, under a small
@@ -21,6 +26,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { trackEmailSubmit } from "@/lib/emailSubmit";
+import { getCheckoutAttribution } from "@/lib/attribution";
 import {
   ESA_BANDS,
   ESA_CHOICES,
@@ -139,7 +145,7 @@ export default function EsaInvoiceForm({ state, stateName, short }: Props) {
         res = await fetch(ENDPOINT, {
           method: "POST",
           headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
-          body: JSON.stringify({ ...payload, idempotencyKey: fillKey.current.key }),
+          body: JSON.stringify({ ...payload, idempotencyKey: fillKey.current.key, attribution: getCheckoutAttribution() }),
         });
       } catch {
         throw new Error("We could not reach our server. Please check your connection and press the button again.");
