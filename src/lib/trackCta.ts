@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { firstPartyBeaconsAllowed } from "@/lib/productionHost";
 
 /**
  * trackCta — cookieless first-party CTA / funnel-moment event
@@ -28,6 +29,8 @@ export function trackCta(
   opts?: { path?: string; lookupKey?: string | null; placement?: string | null },
 ): void {
   if (!cta) return;
+  // Live site, non-test sessions only (marketing audit sec 5, fix 4, 2026-11-30).
+  if (!firstPartyBeaconsAllowed()) return;
   // A synchronous throw (no client, a stubbed client without .rpc) must not escape
   // either: the curriculum buy boxes call this right before create-checkout, and an
   // analytics error there would stop checkout from opening (2026-11-18).

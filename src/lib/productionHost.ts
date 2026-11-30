@@ -12,8 +12,12 @@
 // window.__edenTagsLive. src/test/productionHost.test.ts fails if either copy
 // drifts from PRODUCTION_HOST_PATTERN.
 //
-// The cookieless first-party page view (record_page_view) is not a third-party
-// tag and is not affected.
+// The cookieless first-party beacons (record_page_view -> page_views,
+// record_cta_click -> cta_events) are not third-party tags and need no consent,
+// but since 2026-11-30 (marketing audit sec 5, fix 4) they follow the same
+// live-site + non-test rule through firstPartyBeaconsAllowed(): a Vercel
+// preview, localhost or an end-to-end run no longer writes rows that the
+// founder dashboard and the monthly audit then count as visitors.
 //
 // Test sessions too (2026-10-28). End-to-end runs (e2e_check / test, claude_e2e)
 // reached the live GA property, because they ARE the live site. The tags now also
@@ -59,6 +63,13 @@ export function isTestSession(): boolean {
 /** The live site, and not a test session: where third-party tags may load. */
 export function thirdPartyTagsAllowed(): boolean {
   return isProductionHost() && !isTestSession();
+}
+
+/** Where the cookieless page-view and CTA-click beacons may write: the same rule
+ *  as the third-party tags (the live site, and not a test session). Kept as its own
+ *  name so tests and callers say which rail they gate. Never throws. */
+export function firstPartyBeaconsAllowed(): boolean {
+  return thirdPartyTagsAllowed();
 }
 
 /** True only on the live site. Never throws; false outside a browser. */
