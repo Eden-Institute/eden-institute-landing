@@ -87,6 +87,16 @@ export function buildGa4DigitalPurchase(
 const POLL_MS = 1500;
 const MAX_POLLS = 8;
 
+export interface ReportOptions {
+  /**
+   * Called once, right after the Google Ads conversion, with the same real parameters (amount
+   * paid after any code, minus tax). The Starter thank-you pages send their own
+   * starter_unit_purchase from here, so it carries the real value instead of a fixed 39.0 and
+   * shares every guard above (marketing audit 2026-11-27, section 5, fix 5).
+   */
+  onReported?: (params: Ga4DigitalPurchaseParams, gtag: (...args: unknown[]) => void) => void;
+}
+
 /** Keys already fired on this page load, for browsers that block localStorage. */
 const firedThisPage = new Set<string>();
 
@@ -99,6 +109,7 @@ export async function reportGa4DigitalPurchaseOnce(
   sessionId: string | null | undefined,
   fallback: DigitalItem,
   pollMs: number = POLL_MS,
+  options: ReportOptions = {},
 ): Promise<void> {
   try {
     if (!sessionId || sessionId.startsWith("cs_test_")) return;
@@ -142,6 +153,11 @@ export async function reportGa4DigitalPurchaseOnce(
     }
     // No gtag("event", "purchase") here since 2026-10-28: stripe-webhook reports it.
     sendGoogleAdsPurchase(gtag, params, order.email);
+    try {
+      options.onReported?.(params, gtag);
+    } catch {
+      // A page's own extra event never breaks the report.
+    }
   } catch {
     // Analytics never break the page.
   }
