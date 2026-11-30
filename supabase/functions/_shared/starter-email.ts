@@ -131,7 +131,9 @@ ${para(`Your printed order has its own confirmation email. Printing begins 48 ho
     ? {
       before: `Your $39 credit: when you order the printed ${cfg.bandName} year, enter `,
       code: m.creditCode,
-      after: ' in the promotion code box at checkout and $39 comes off. It works once and never expires. It also works if you order the Sprouts and Seedlings printed sets together.',
+      // 2026-11-30 (her review page VWPzq4dVVrTMfbToeSpXKr, card 4, "Use this one"): the credit also names the same
+      // band's Online Year (#862: the credit counts toward it, first year $110).
+      after: ` in the promotion code box at checkout and $39 comes off. It works once and never expires. It also works if you order the Sprouts and Seedlings printed sets together, or on the ${cfg.bandName} Online Year, which makes your first year $110.`,
     }
     : null;
   const creditBlock = offerGift ? giftBlock : founderGift ? '' : printSetUrl

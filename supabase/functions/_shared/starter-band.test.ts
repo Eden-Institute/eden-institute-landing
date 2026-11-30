@@ -296,7 +296,9 @@ function deliveryEmail(band?: 'sprouts' | 'seedlings') {
 // 2026-11-22 (founder review page, 'Use this'): the delivery email names the family's code in ONE approved sentence,
 // which deliberately mentions both printed sets ('...the Sprouts and Seedlings printed sets together.'). The
 // band-isolation checks below apply to everything else in the email.
-const BOTH_SETS = 'It also works if you order the Sprouts and Seedlings printed sets together.';
+// 2026-11-30: the sentence goes on to name the family's own band's Online Year (her review page VWPzq4dVVrTMfbToeSpXKr).
+const BOTH_SETS = 'It also works if you order the Sprouts and Seedlings printed sets together,';
+const oyTail = (band: string) => ` or on the ${band} Online Year, which makes your first year $110.`;
 const withoutBothSets = (s: string) => s.split(BOTH_SETS).join('');
 
 Deno.test('ACCEPTANCE: the Seedlings delivery email never says Sprouts', () => {
@@ -304,7 +306,7 @@ Deno.test('ACCEPTANCE: the Seedlings delivery email never says Sprouts', () => {
   for (const part of [m.subject, m.html, m.text]) {
     assert(!SPROUTS.test(withoutBothSets(part)), 'Seedlings delivery email mentions Sprouts');
   }
-  assert(m.text.includes('Your $39 credit: when you order the printed Seedlings year, enter EDEN-S-ABC234 in the promotion code box at checkout and $39 comes off. It works once and never expires. ' + BOTH_SETS));
+  assert(m.text.includes('Your $39 credit: when you order the printed Seedlings year, enter EDEN-S-ABC234 in the promotion code box at checkout and $39 comes off. It works once and never expires. ' + BOTH_SETS + oyTail('Seedlings')));
   assert(m.html.includes("Eden's Table, Seedlings"));
   assert(m.text.includes("Eden's Table, Seedlings"));
   assert(m.html.includes('Seedlings Starter Unit, Digital Curriculum, Weeks 1 to 9'));
@@ -325,6 +327,7 @@ Deno.test('ACCEPTANCE: the Sprouts delivery email never says Seedlings, and band
     assert(!SEEDLINGS.test(withoutBothSets(part)), 'Sprouts delivery email mentions Seedlings');
   }
   assert(explicit.text.includes('Your $39 credit: when you order the printed Sprouts year, enter EDEN-S-ABC234 in the promotion code box'));
+  assert(explicit.text.includes(BOTH_SETS + oyTail('Sprouts')), 'Sprouts credit sentence names the Sprouts Online Year');
   assert(explicit.html.includes("Eden's Table, Sprouts"));
   assert(explicit.html.includes('https://edeninstitute.health/books'));
 });
@@ -420,6 +423,6 @@ Deno.test('ACCEPTANCE: Seedlings credit wording only in the approved email sente
     const hit = text.match(CREDIT_WORDING);
     assert(!hit, `Seedlings ${label} carries credit wording: "${hit?.[0]}"`);
   }
-  assert(withLeakedCode.text.includes('Your $39 credit: when you order the printed Seedlings year, enter EDEN-S-ABC234 in the promotion code box at checkout and $39 comes off. It works once and never expires. It also works if you order the Sprouts and Seedlings printed sets together.'));
+  assert(withLeakedCode.text.includes('Your $39 credit: when you order the printed Seedlings year, enter EDEN-S-ABC234 in the promotion code box at checkout and $39 comes off. It works once and never expires. It also works if you order the Sprouts and Seedlings printed sets together, or on the Seedlings Online Year, which makes your first year $110.'));
   assert(withLeakedCode.html.includes('<strong>EDEN-S-ABC234</strong>'));
 });
