@@ -102,7 +102,7 @@ async function fetchSales(
   try {
     const enc = encodeURIComponent;
     const ordersRes = await sbFetch(
-      '/rest/v1/orders?select=customer_email,lookup_key,quantity,created_at,e2e:raw->metadata->>e2e_test,' +
+      '/rest/v1/orders?select=customer_email,lookup_key,quantity,created_at,e2e:raw->metadata->>e2e_test,is_internal,' +
         'order_items(quantity,products(sku)),online_year_licenses(kind,band,status)' +
         `&created_at=gte.${enc(weekStart)}&created_at=lt.${enc(dayEnd)}` +
         '&status=not.in.(cancelled,refunded)&order=created_at.asc&limit=2000',
@@ -122,11 +122,22 @@ async function fetchSales(
       return null;
     }
     const deliveries: SalesDeliveryRow[] = await delRes.json();
+    // The founder's own test addresses (public.internal_testers, fix 5b). A failed read is logged and
+    // the domain rule still applies; orders carry is_internal regardless.
+    let testers = new Set<string>();
+    const testRes = await sbFetch('/rest/v1/internal_testers?select=email&limit=500');
+    if (testRes.ok) {
+      const rows: { email: string | null }[] = await testRes.json();
+      testers = new Set(rows.map((r) => (r.email ?? '').trim().toLowerCase()).filter(Boolean));
+    } else {
+      console.error('notify-founder-digest: internal_testers fetch failed', testRes.status, await testRes.text().catch(() => ''));
+    }
     return tallySales(
       orders,
       deliveries,
       { yesterday: esa?.paidYesterday ?? 0, week: esa?.paidLast7 ?? 0 },
       { dayStart, dayEnd, weekStart },
+      testers,
     );
   } catch (e) {
     console.error('notify-founder-digest: sales fetch error', e instanceof Error ? e.message : String(e));
