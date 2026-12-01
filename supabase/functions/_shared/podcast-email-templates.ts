@@ -64,7 +64,7 @@ export function buildPodcastWelcomeEmail(firstName: string): { subject: string; 
   const body = [
     para(`Hi ${firstName},`),
     para("Thank you for joining the Tales and Table Talk list. I'm so glad you're here."),
-    para('Tales and Table Talk is a weekly read-aloud podcast for moms and their littles. Every episode is a story, and every episode ends at the table, with my girls and me talking about what we just heard.'),
+    para('Tales and Table Talk is a read-aloud podcast for moms and their littles, with a new episode every other week. Every episode is a story, and every episode ends at the table, with my girls and me talking about what we just heard.'),
     para("We launch in January on the Ultimate Homeschool Podcast Network. You'll be the first to hear when the first episode goes live, along with the printable questions that go with it."),
     para('Until then, go read them something, and then talk about it.'),
     `<p style="font-family:Georgia,serif;font-size:16px;color:${ESPRESSO};margin:8px 0 16px 0;">Camila</p>`,
