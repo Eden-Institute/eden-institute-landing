@@ -209,14 +209,43 @@ export async function handleOnlineYearCheckout(
     } else if (decision.kind === "lookup_failed") {
       console.error(`online year checkout: starter credit lookup failed, not applied: ${decision.detail}`)
     }
-    // not_a_credit / skip: nothing is applied from the link.
+    // skip: nothing is applied from the link.
+    // not_a_credit (2026-11-30, Lane 2, deep audit area 9): a partner's link (?promo=LIZ10) pre-applies its code,
+    // the same rule as the print shop (create-checkout/index.ts "Affiliate codes, same two ways in"). Before this
+    // the code from her link was dropped and the mom had to type it again on Stripe's page. Any active code
+    // whose coupon covers these items; a lookup failure leaves Stripe's own box, as before.
+    if (decision.kind === "not_a_credit") {
+      try {
+        const promo = (await deps.stripe.promotionCodes.list({ code: rawCode, active: true, limit: 1 }))?.data?.[0]
+        if (promo?.id) {
+          params.discounts = [{ promotion_code: promo.id }]
+          metadata.affiliate_promo_code = promo.code
+          metadata.affiliate_promo_id = promo.id
+        }
+      } catch (err) {
+        console.warn(`online year checkout: promo_code lookup failed; Stripe's code box stays: ${err instanceof Error ? err.message : String(err)}`)
+      }
+    }
   }
   // Stripe's own promotion-code box (2026-11-28, Camila: "a real coupon that applies to everything"), the same
   // rule as the print shop: shown whenever no credit was applied from the link, because Stripe refuses
   // `discounts` and `allow_promotion_codes` together. A typed code still only discounts what its coupon covers.
   if (!params.discounts) params.allow_promotion_codes = true
 
-  const session = await deps.createSession(params)
+  let session: { id: string; url: string | null }
+  try {
+    session = await deps.createSession(params)
+  } catch (err) {
+    // A link code Stripe will not put on these items (its coupon covers other products) must never block the
+    // order: drop it, give her Stripe's own code box, and try once more.
+    if (!metadata.affiliate_promo_id) throw err
+    console.warn(`online year checkout: link code ${metadata.affiliate_promo_code} refused by Stripe, retrying without it: ${err instanceof Error ? err.message : String(err)}`)
+    delete params.discounts
+    delete metadata.affiliate_promo_code
+    delete metadata.affiliate_promo_id
+    params.allow_promotion_codes = true
+    session = await deps.createSession(params)
+  }
   console.log(`online year checkout: band=${band} children=${plan.children.length} first=${hasFirst} session=${session.id}`)
   return json(200, { url: session.url, session_id: session.id })
 }
