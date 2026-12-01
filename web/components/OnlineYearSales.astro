@@ -11,6 +11,8 @@ import { OY_APPROVED, OY_APPROVED_CARD, OY_HUNDRED_LESS, OY_APPROVED_DETAILS_HEA
 import { freeWeekButtonHtml } from "../lib/freeWeekOffer";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+import { includedShippingPolicies } from "../lib/merchantOffer";
+import { ONLINE_YEAR_PRICE_CENTS } from "../../supabase/functions/_shared/online-year-checkout";
 
 interface Props {
   band: OnlineYearBandKey;
@@ -24,9 +26,43 @@ const meta = {
   description: `${OY_APPROVED_CARD.price}. ${OY_APPROVED.noRenewal}.`,
   canonical: `https://edeninstitute.health/online-year/${band}`,
 };
+
+// Structured data (deep audit area 12, 2026-12-01): the Online Year pages carried none, while /starter, /books and
+// /esa carry Product + Offer + FAQPage. Every value comes from what the page already shows or charges: the name is
+// the page title, the description is the first details paragraph, the price is the checkout's own first-child
+// amount (ONLINE_YEAR_PRICE_CENTS, so the two cannot drift), the FAQ is OY_APPROVED_FAQ word for word. The image is
+// the band's real page already used for its Starter Product (founder 2026-11-03: fill blanks only, no new images).
+// Left off while the page is noindex (not on sale).
+const OY_SCHEMA_IMAGE: Record<OnlineYearBandKey, string> = {
+  sprouts: "https://edeninstitute.health/showcases/ET_WeekAtAGlance.webp",
+  seedlings: "https://edeninstitute.health/showcases/ET_Seedlings_StarterUnit.webp",
+};
+const productJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: `${OY_APPROVED_CARD.title} · ${label}`,
+  sku: `online_year_${band}`,
+  description: onlineYearDetails(band)[0],
+  image: OY_SCHEMA_IMAGE[band],
+  brand: { "@type": "Brand", name: "Eden's Table" },
+  offers: {
+    "@type": "Offer",
+    price: (ONLINE_YEAR_PRICE_CENTS.first_child / 100).toFixed(2),
+    priceCurrency: "USD",
+    availability: "https://schema.org/InStock",
+    url: meta.canonical,
+    ...includedShippingPolicies("download"),
+  },
+};
+const faqJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: OY_APPROVED_FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+};
+const jsonLd = noindex ? undefined : [productJsonLd, faqJsonLd];
 ---
 
-<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={noindex}>
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={noindex} jsonLd={jsonLd}>
   <DealBanner />
   <CompareLink />
   <section class="pt-12 md:pt-20 pb-10 px-6" style="background-color:hsl(var(--eden-cream))">
