@@ -12,6 +12,7 @@
 import { WIRED_PDF_COPY as COPY, type CopyItem } from "./wired-pdf-content.ts";
 import { BRAND, emailShell } from "./nurture-email-templates.ts";
 import { tagEmailHtml } from "./email-utm.ts";
+import { fillNickname, PILOT_NEXT_STEP, pilotPageUrl } from "./wired-pilot-next-step.ts";
 
 const KEY = "Results + the free PDF (`em-1`)";
 const SITE = "https://edeninstitute.health";
@@ -34,8 +35,13 @@ const field = (it: CopyItem[], prefix: string) => {
 
 export interface EmailOne { subject: string; preview: string; html: string; text: string; buttonUrl: string }
 
-/** `top3` = the child's top 3 wiring NAMES in order. Leaves {{UNSUB_URL}} for applyUnsub. */
-export function buildEmailOne(o: { firstName: string | null; nickname: string; top3: string[]; resultsToken: string }): EmailOne {
+/**
+ * `top3` = the child's top 3 wiring NAMES in order. Leaves {{UNSUB_URL}} for applyUnsub.
+ * `pilotNextStep` (2026-11-30, approved 18:48 CT): the TESTER version for a selected tester whose next step is
+ * Survey 1: under the results button the approved line + a plain "Answer Survey 1" link to her tester page, and
+ * the approved pilot footer sentence. Everything else is unchanged; paying families never get it.
+ */
+export function buildEmailOne(o: { firstName: string | null; nickname: string; top3: string[]; resultsToken: string; pilotNextStep?: boolean }): EmailOne {
   const it = items();
   const v: Record<string, string> = { Nickname: o.nickname, "first name": o.firstName ?? "", A: o.top3[0] ?? "", B: o.top3[1] ?? "", C: o.top3[2] ?? "" };
   const subject = fill(field(it, "Subject:"), v);
@@ -49,14 +55,20 @@ export function buildEmailOne(o: { firstName: string | null; nickname: string; t
   const body = it.slice(start + 1, end).map((i) => i.s);
   // No first name: the approved observer invite's plain "Hi," (never invent a greeting).
   const greeting = o.firstName ? fill(it[start].s, v) : "Hi,";
-  const footerLine = field(it, "Footer:").split(" Unsubscribe from these emails")[0].trim();
+  const paidFooter = field(it, "Footer:").split(" Unsubscribe from these emails")[0].trim();
+  const footerLine = o.pilotNextStep ? PILOT_NEXT_STEP.footerSentence : paidFooter;
+  const surveyUrl = o.pilotNextStep ? pilotPageUrl(o.resultsToken) : null;
+  const surveyLine = fillNickname(PILOT_NEXT_STEP.emailLine, o.nickname);
 
   const p = (s: string) => `<p style="margin:0 0 16px 0;font-family:Georgia,serif;font-size:16px;line-height:1.6;color:${BRAND.text};">${esc(s)}</p>`;
   const button = `<p style="margin:8px 0 24px 0;text-align:center;"><a href="${esc(buttonUrl)}" style="display:inline-block;background:#2C3E2D;color:#FFFFFF;font-family:Georgia,serif;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 26px;border-radius:4px;">${esc(fill(btnLabel, v))}</a></p>`;
+  const surveyBlock = surveyUrl
+    ? `<p style="margin:0 0 16px 0;font-family:Georgia,serif;font-size:16px;line-height:1.6;color:${BRAND.text};">${esc(surveyLine)}<br><a href="${esc(surveyUrl)}" style="color:#2C3E2D;text-decoration:underline;">${esc(PILOT_NEXT_STEP.button)}</a></p>`
+    : "";
   const html = emailShell(
     `<span style="display:none;max-height:0;overflow:hidden;">${esc(preview)}</span>` +
       p(greeting) +
-      body.map((s) => (s === "[button]" ? button : p(fill(s, v)))).join("") +
+      body.map((s) => (s === "[button]" ? button + surveyBlock : p(fill(s, v)))).join("") +
       `<p style="margin:24px 0 0 0;font-family:Georgia,serif;font-size:16px;font-weight:bold;">Camila</p>` +
       `<p style="margin:4px 0 0 0;font-family:Georgia,serif;font-size:14px;">The Eden Institute</p>`,
     `<tr><td style="font-family:Georgia,serif;font-size:12px;color:${INK};text-align:center;">${esc(footerLine)}</td></tr>
@@ -66,7 +78,10 @@ export function buildEmailOne(o: { firstName: string | null; nickname: string; t
   );
   const text = [
     greeting,
-    ...body.map((s) => (s === "[button]" ? `${fill(btnLabel, v)}: ${buttonUrl}` : fill(s, v))),
+    ...body.flatMap((s) => (s === "[button]"
+      ? [`${fill(btnLabel, v)}: ${buttonUrl}`, ...(surveyUrl ? [`${surveyLine}
+${PILOT_NEXT_STEP.button}: ${surveyUrl}`] : [])]
+      : [fill(s, v)])),
     "Camila", "The Eden Institute", "",
     footerLine, ADDRESS.replace("&middot;", "·"), "Unsubscribe from these emails: {{UNSUB_URL}}", "Delete my quiz data: https://edeninstitute.health/wired/delete",
   ].join("\n\n");

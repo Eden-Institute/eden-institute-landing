@@ -20,6 +20,7 @@ import { CHECKOUT } from "../../lib/wiredCheckoutCopy";
 import { upperBandOf, type UpperBand } from "../../lib/bandWaitlist";
 import BandWaitlistModal from "./BandWaitlistModal";
 import WiredOwnQuestions from "./WiredOwnQuestions";
+import WiredPilotNextStep from "./WiredPilotNextStep";
 import { APPROACHES, COMING_SOON_912, REASONS, RESULTS, SCREENS, TIP_LABELS, TIPS, fill, type TipKind } from "../../lib/wiredCopy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import { Observers, type RaterView, SideBySide, TeenLink } from "./WiredRaterPanels";
@@ -197,8 +198,12 @@ export default function WiredResults() {
     </div>
   );
 
+  // A selected tester whose next step is Survey 1 sees where it is, at the top (2026-11-30); nobody else does.
+  const pilotBox = token ? <WiredPilotNextStep token={token} /> : null;
+
   if (!child.unlocked) {
     return wrap(<>
+      {pilotBox}
       {tabs}
       <p className="text-base">{fill(RESULTS.thirdChild, { name, wiring: child.preview ? wname(child.preview.top_wiring) : "" })}</p>
       {!buyClosed && (<>
@@ -222,6 +227,7 @@ export default function WiredResults() {
   const budgetOffered = live?.budget_filter_offered ?? true;
 
   return wrap(<>
+    {pilotBox}
     {paidNote}
     {token && ownBox && <WiredOwnQuestions token={token} />}
     {tabs}
