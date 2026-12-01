@@ -29,6 +29,9 @@ export interface CheckoutContactValue {
   remind: boolean;
 }
 
+/** The one-reminder box's words (approved 2026-11-18). Shared with the Online Year order page. */
+export const REMINDER_BOX_LINE = "If I don't finish checking out, send me one reminder.";
+
 export const EMPTY_CHECKOUT_CONTACT: CheckoutContactValue = { email: "", remind: false };
 
 /**
@@ -79,7 +82,7 @@ export default function CheckoutContact({
           onChange={(e) => onChange({ ...value, remind: e.target.checked })}
           className="mt-1"
         />
-        <span>If I don&apos;t finish checking out, send me one reminder.</span>
+        <span>{REMINDER_BOX_LINE}</span>
       </label>
     </div>
   );

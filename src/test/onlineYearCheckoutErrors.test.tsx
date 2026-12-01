@@ -10,6 +10,7 @@ vi.mock("@/lib/trackCta", () => ({ trackCta: () => {} }));
 
 import OnlineYearCheckout from "../../web/components/islands/OnlineYearCheckout";
 import { OY_APPROVED, OY_APPROVED_ORDER_ERRORS } from "../../web/lib/onlineYearCopy";
+import { REMINDER_BOX_LINE } from "../../web/components/islands/CheckoutContact";
 
 const refusal = (status: number, body: unknown) => new FunctionsHttpError(new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }));
 
@@ -17,7 +18,7 @@ function fillAndSubmit() {
   fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "mom@example.com" } });
   fireEvent.change(screen.getByLabelText("Child's first name or nickname"), { target: { value: "B3n" } });
   fireEvent.change(screen.getByLabelText("Where do you live?"), { target: { value: "US" } });
-  fireEvent.click(screen.getByRole("checkbox"));
+  fireEvent.click(screen.getByLabelText(OY_APPROVED.agreement));
   fireEvent.click(screen.getByRole("button", { name: OY_APPROVED.button }));
 }
 
@@ -48,5 +49,40 @@ describe("OnlineYearCheckout error lines", () => {
     render(<OnlineYearCheckout />);
     fillAndSubmit();
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("We could not open checkout: Edge Function returned a non-2xx status code"));
+  });
+});
+
+// 2026-11-30 (Lane 2): the one-reminder box. Optional, default unchecked, and a yes is the only way
+// reminder_consent reaches create-checkout (without it an abandoned Online Year cart got no reminder).
+describe("OnlineYearCheckout one-reminder box", () => {
+  const ok = () => invoke.mockResolvedValue({ data: { url: "https://checkout.stripe.com/c/x" }, error: null });
+  const sentBody = () => (invoke.mock.calls[0][1] as { body: Record<string, unknown> }).body;
+
+  it("shows the approved words, unchecked, and sends no consent when left alone", async () => {
+    ok();
+    render(<OnlineYearCheckout />);
+    const box = screen.getByLabelText(REMINDER_BOX_LINE) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fillAndSubmit();
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
+    expect(sentBody()).not.toHaveProperty("reminder_consent");
+    expect(sentBody().email).toBe("mom@example.com");
+  });
+
+  it("a ticked box sends reminder_consent: true with the email", async () => {
+    ok();
+    render(<OnlineYearCheckout />);
+    fireEvent.click(screen.getByLabelText(REMINDER_BOX_LINE));
+    fillAndSubmit();
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
+    expect(sentBody().reminder_consent).toBe(true);
+    expect(sentBody().email).toBe("mom@example.com");
+  });
+
+  it("never blocks the button: checkout opens with the box unticked", async () => {
+    ok();
+    render(<OnlineYearCheckout />);
+    fillAndSubmit();
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
   });
 });
