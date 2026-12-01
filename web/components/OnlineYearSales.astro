@@ -6,6 +6,7 @@
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import DealBanner from "./DealBanner.astro";
 import CompareLink from "./CompareLink.astro";
+import FamilyQuotes from "./FamilyQuotes.astro";
 import { OY_APPROVED, OY_APPROVED_CARD, OY_HUNDRED_LESS, OY_APPROVED_DETAILS_HEADING, OY_APPROVED_FAQ, OY_SALES_LINES, onlineYearDetails, type OnlineYearBandKey } from "../lib/onlineYearCopy";
 import { freeWeekButtonHtml } from "../lib/freeWeekOffer";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,9 @@ const meta = {
       </ul>
     </div>
   </section>
+
+  <!-- Nov 30 evening (her review page): family quotes under the price box, as on /starter and /books. -->
+  <FamilyQuotes />
 
   <section class="py-12 px-6 bg-background">
     <div class="max-w-2xl mx-auto space-y-4">
