@@ -29,7 +29,7 @@ import { claimSendDay, nextCentralMorning, releaseSendDay } from "./send-day-gua
 import { buildTxEmail, SITE as TX_SITE, type TxEmail } from "./wired-email-tx.ts";
 import { observerCode } from "./wired-raters.ts";
 import { quizYear } from "./wired-engine.ts";
-import { selectedPilot } from "./wired-pilot.ts";
+import { nextStep, selectedPilot } from "./wired-pilot.ts";
 import { notifyFounder } from "./lulu-fulfillment.ts";
 import { classifyResendResponse } from "./resend-idempotency.ts";
 
@@ -117,7 +117,8 @@ export async function drainEmailQueue(db: Db, o: EmailDrainOptions): Promise<Rec
       const pdf = await renderJob(job, loaded);
       if (pdf.bytes.length > 3 * 1024 * 1024) throw new Error(`free PDF is ${pdf.bytes.length} bytes, over the 3 MB budget`);
       const token = await signWiredToken({ familyId: row.family_id, purpose: "results" });
-      const mail = buildEmailOne({ firstName: loaded.firstName, nickname: child.nickname, top3: child.top3.slice(0, 3).map(wiringName), resultsToken: token });
+      const pilotNextStep = await pilotSurveyOneNext(db, row.email, row.family_id, row.child_id);
+      const mail = buildEmailOne({ firstName: loaded.firstName, nickname: child.nickname, top3: child.top3.slice(0, 3).map(wiringName), resultsToken: token, pilotNextStep });
       if (o.dryRun) {
         await putBack();
         out.details.push({ id: row.id, dry_run: true, subject: mail.subject, bytes: pdf.bytes.length, pages: pdf.pages, filename: pdf.filename });
@@ -174,6 +175,20 @@ const PRIORITY_WORDS: Record<string, (nick: string) => string> = {
   prep: () => "open-and-go, with little prep for you",
   siblings: () => "teaching several of your kids together",
 };
+/**
+ * 2026-11-30 (approved 18:48 CT): em-1's tester version goes to a SELECTED tester whose next step is Survey 1.
+ * A failed check sends the usual em-1 (what testers got before), never holds her results.
+ */
+export async function pilotSurveyOneNext(db: Db, email: string, familyId: string, childId: string): Promise<boolean> {
+  try {
+    if (!(await selectedPilot(db, email))) return false;
+    return (await nextStep(db, familyId, childId)).next === "ux";
+  } catch (err) {
+    console.error("wired em-1: tester check failed, usual email sent", familyId, err instanceof Error ? err.message : String(err));
+    return false;
+  }
+}
+
 /** Answer 35: email 9 waits for 3+ real, Camila-approved pilot quotes (and is not queued until then). */
 export const PILOT_QUOTES_READY = false;
 /** 2026-11-22: the learner emails a selected pilot tester never gets (the sales emails; buying is closed for her). */
