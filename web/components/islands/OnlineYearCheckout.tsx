@@ -9,6 +9,10 @@
 // carries a code shows create-checkout's own line alone: the approved error lines (2026-11-25) for a
 // bad name, a repeated name, the email, too many children and checkout not set up, else the generic
 // "Something went wrong..." line (src/test/onlineYearCheckoutErrors.test.tsx).
+// One-reminder box (2026-11-30, Lane 2): the same optional, default-unchecked box as the print buy boxes
+// (CheckoutContact, approved 2026-11-18). Without it an abandoned Online Year checkout never got the cart
+// reminder: Stripe records no promotional consent for most US buyers, so the webhook skipped every one as
+// no_promotional_consent. A yes rides to create-checkout as reminder_consent (metadata, read on expiry).
 import { useState } from "react";
 import { onlineYearTestHeaders } from "../../lib/onlineYearTesting";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,6 +21,7 @@ import { getFbAttribution } from "@/lib/fbAttribution";
 import { getCheckoutAttribution } from "@/lib/attribution";
 import { trackCta } from "@/lib/trackCta";
 import { partnerPromoCode } from "../../lib/partnerPromo";
+import { REMINDER_BOX_LINE } from "./CheckoutContact";
 import { OY_APPROVED, OY_COUNTRY_CODES, OY_APPROVED_ORDER_PAGE, type OnlineYearBandKey } from "../../lib/onlineYearCopy";
 
 const MAX_CHILDREN = 10;
@@ -38,6 +43,7 @@ export default function OnlineYearCheckout() {
   const [children, setChildren] = useState<string[]>([""]);
   const [country, setCountry] = useState("");
   const [agree, setAgree] = useState(false);
+  const [remind, setRemind] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Sandbox (2026-11-28, Camila's "Free sandbox" tap): with the E2E test switch on, checkout goes to
@@ -68,6 +74,7 @@ export default function OnlineYearCheckout() {
           country,
           child_names: children.map((c) => c.trim()),
           agree: true,
+          ...(remind ? { reminder_consent: true } : {}),
           ...(promo ? { promo_code: promo } : {}),
         },
       });
@@ -115,6 +122,11 @@ export default function OnlineYearCheckout() {
         <input id="oy-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com"
           value={email} onChange={(e) => setEmail(e.target.value)} className={field} style={border} />
         <p className="mt-1 font-body text-xs text-muted-foreground">{OY_APPROVED.signInEmail}</p>
+        <label className="mt-2 flex items-start gap-2 font-body text-sm text-muted-foreground">
+          <input type="checkbox" className="mt-1" checked={remind} onChange={(e) => setRemind(e.target.checked)}
+            data-oy-reminder />
+          <span>{REMINDER_BOX_LINE}</span>
+        </label>
       </div>
 
       {children.map((c, i) => (

@@ -354,7 +354,9 @@ serve(async (req) => {
         db: admin(),
         cors: corsHeaders,
         createSession: (params) => createCheckoutSessionWithRecovery(stripe, params),
-        extraMetadata: (b) => checkoutAttributionMetadata(b),
+        // The order page's one-reminder box (2026-11-30): metadata email + reminder_consent, read by the
+        // checkout.session.expired precheck. Without it every abandoned Online Year cart skipped the reminder.
+        extraMetadata: (b) => ({ ...checkoutAttributionMetadata(b), ...siteReminderMetadata(b) }),
         ...(E2E_MODE ? { e2e: { buyerEmail: E2E_BUYER_EMAIL, metadataKey: E2E_METADATA_KEY } } : {}),
       })
     }

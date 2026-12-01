@@ -1,6 +1,7 @@
 // Handler tests for the Online Year cart branch (OY2), with a fake PostgREST client and a fake Stripe.
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { handleOnlineYearCheckout, liveFirstChildName } from "./online-year-checkout.ts";
+import { precheckExpiredSession, siteReminderMetadata } from "../_shared/checkout-recovery.ts";
 
 type Rows = Record<string, Record<string, unknown>[]>;
 const TOKEN = "t".repeat(32);
@@ -182,4 +183,51 @@ Deno.test("a Starter credit comes off the first child's Online Year (2026-11-28:
   } finally {
     Deno.env.delete("STRIPE_STARTER_PRINT_CREDIT_COUPON_SPROUTS");
   }
+});
+
+// 2026-11-30 (Lane 2): the order page's one-reminder box. index.ts hands the handler
+// siteReminderMetadata as extraMetadata; a yes must reach the session metadata, and an abandoned
+// Online Year session carrying it must pass the expiry precheck (it used to skip as no_promotional_consent).
+async function runWithReminder(over: Record<string, unknown>) {
+  const s = fakeStripe();
+  const res = await handleOnlineYearCheckout(req(), body(over), {
+    stripe: s.stripe, db: fakeDb({}), cors: {}, createSession: s.createSession as never, env: env(), now: () => NOW,
+    extraMetadata: (b: Record<string, unknown>) => siteReminderMetadata(b),
+  });
+  return { status: res.status, p: s.created[0] as Record<string, any> };
+}
+
+function expired(metadata: Record<string, string>, promotions: string | null = null) {
+  return {
+    metadata,
+    customer_email: "Mom@Example.com",
+    customer_details: null,
+    consent: promotions ? { promotions } : null,
+    after_expiration: { recovery: { url: "https://pay.edeninstitute.health/c/pay/cs_live_x" } },
+  } as never;
+}
+
+Deno.test("reminder box ticked: reminder_consent reaches the metadata (and the PaymentIntent's) and the expiry precheck passes", async () => {
+  const r = await runWithReminder({ reminder_consent: true });
+  assertEquals(r.status, 200);
+  assertEquals(r.p.metadata.reminder_consent, "true");
+  assertEquals(r.p.metadata.lookup_key, "online_year_cart");
+  assertEquals(r.p.payment_intent_data.metadata.reminder_consent, "true");
+  const pre = precheckExpiredSession(expired(r.p.metadata));
+  assertEquals(pre.ok, true);
+});
+
+Deno.test("reminder box left alone: no consent in metadata, the precheck still skips (no reminder without a yes)", async () => {
+  const r = await runWithReminder({});
+  assertEquals(r.status, 200);
+  assertEquals(r.p.metadata.reminder_consent, undefined);
+  const pre = precheckExpiredSession(expired(r.p.metadata));
+  assertEquals(pre.ok, false);
+  assertEquals((pre as { reason: string }).reason, "no_promotional_consent");
+});
+
+Deno.test("an explicit 'no' on Stripe's own box beats a ticked site box", async () => {
+  const r = await runWithReminder({ reminder_consent: true });
+  const pre = precheckExpiredSession(expired(r.p.metadata, "opt_out"));
+  assertEquals(pre.ok, false);
 });
