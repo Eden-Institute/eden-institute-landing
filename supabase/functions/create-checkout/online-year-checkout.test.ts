@@ -26,7 +26,7 @@ function fakeDb(rows: Rows, failTable?: string) {
   return { from };
 }
 
-function fakeStripe(opts: { prices?: string[]; promo?: Record<string, unknown> } = {}) {
+function fakeStripe(opts: { prices?: string[]; promo?: Record<string, unknown>; active?: string[]; listFails?: boolean } = {}) {
   const created: Record<string, unknown>[] = [];
   const keys = opts.prices ?? ["online_year_sprouts_first_child", "online_year_sprouts_sibling", "online_year_seedlings_first_child", "online_year_seedlings_sibling"];
   return {
@@ -36,7 +36,14 @@ function fakeStripe(opts: { prices?: string[]; promo?: Record<string, unknown> }
         list: (p: { lookup_keys: string[] }) =>
           Promise.resolve({ data: p.lookup_keys.filter((k) => keys.includes(k)).map((k) => ({ id: `price_${k}`, lookup_key: k })) }),
       },
-      promotionCodes: { retrieve: (id: string) => Promise.resolve(opts.promo ?? { id, active: true, coupon: { id: "coupon_print_only" } }) },
+      promotionCodes: {
+        retrieve: (id: string) => Promise.resolve(opts.promo ?? { id, active: true, coupon: { id: "coupon_print_only" } }),
+        list: (q: { code: string }) => {
+          if (opts.listFails) return Promise.reject(new Error("stripe down"));
+          const hit = (opts.active ?? []).find((c) => c.toLowerCase() === q.code.toLowerCase());
+          return Promise.resolve({ data: hit ? [{ id: `promo_${hit}`, code: hit }] : [] });
+        },
+      },
     },
     createSession: (params: Record<string, unknown>) => { created.push(params); return Promise.resolve({ id: "cs_test_1", url: "https://checkout.stripe.com/c/x" }); },
   };
@@ -163,11 +170,53 @@ Deno.test("a read error fails closed (no session)", async () => {
   assertEquals(s.created.length, 0);
 });
 
-Deno.test("a promo code from the link that is not a Starter credit is not applied; Stripe's code box is offered instead", async () => {
+Deno.test("a link code that is no live Stripe code is not applied; Stripe's code box is offered instead", async () => {
   const r = await run({ promo_code: "EDENGIFT10" }, { starter_credits: [] });
   const p = r.created[0] as Record<string, any>;
   assertEquals(p.discounts, undefined);
   assertEquals(p.allow_promotion_codes, true);
+});
+
+// 2026-11-30 (deep audit area 9): a partner's link pre-applies her code, the print shop's rule.
+async function runPromo(code: string, opts: { active?: string[]; listFails?: boolean; refuseDiscount?: boolean } = {}) {
+  const s = fakeStripe({ active: opts.active, listFails: opts.listFails });
+  const tries: Record<string, any>[] = [];
+  const createSession = (params: Record<string, any>) => {
+    tries.push(structuredClone(params));
+    if (opts.refuseDiscount && params.discounts) return Promise.reject(new Error("This coupon cannot be applied to these line items"));
+    return Promise.resolve({ id: "cs_test_1", url: "https://checkout.stripe.com/c/x" });
+  };
+  const res = await handleOnlineYearCheckout(req(), body({ promo_code: code }), {
+    stripe: s.stripe, db: fakeDb({ starter_credits: [] }), cors: {}, createSession: createSession as never, env: env(), now: () => NOW,
+  });
+  return { status: res.status, tries };
+}
+
+Deno.test("a partner's link code (LIZ10) is pre-applied and recorded, with no code box beside it", async () => {
+  const r = await runPromo("LIZ10", { active: ["LIZ10"] });
+  assertEquals(r.status, 200);
+  const p = r.tries.at(-1)!;
+  assertEquals(p.discounts, [{ promotion_code: "promo_LIZ10" }]);
+  assertEquals(p.allow_promotion_codes, undefined);
+  assertEquals(p.metadata.affiliate_promo_code, "LIZ10");
+  assertEquals(p.metadata.affiliate_promo_id, "promo_LIZ10");
+  assertEquals(p.payment_intent_data.metadata.affiliate_promo_code, "LIZ10");
+});
+
+Deno.test("a Stripe lookup failure leaves Stripe's code box (never blocks the order)", async () => {
+  const r = await runPromo("LIZ10", { listFails: true });
+  assertEquals(r.status, 200);
+  assertEquals(r.tries.at(-1)!.discounts, undefined);
+  assertEquals(r.tries.at(-1)!.allow_promotion_codes, true);
+});
+
+Deno.test("a link code Stripe refuses on these items is dropped and the order opens with the code box", async () => {
+  const r = await runPromo("BOOKONLY10", { active: ["BOOKONLY10"], refuseDiscount: true });
+  assertEquals(r.status, 200);
+  assertEquals(r.tries.length, 2);
+  assertEquals(r.tries[1].discounts, undefined);
+  assertEquals(r.tries[1].allow_promotion_codes, true);
+  assertEquals(r.tries[1].metadata.affiliate_promo_code, undefined);
 });
 
 Deno.test("a Starter credit comes off the first child's Online Year (2026-11-28: the band's coupon covers it), with no code box beside it", async () => {
