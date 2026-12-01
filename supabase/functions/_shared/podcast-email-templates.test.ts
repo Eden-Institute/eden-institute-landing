@@ -12,7 +12,7 @@ Deno.test('podcast welcome keeps its subject, approved copy and legal footer', (
   for (const needle of [
     'Hi Sarah,',
     "Thank you for joining the Tales and Table Talk list. I'm so glad you're here.",
-    'Tales and Table Talk is a weekly read-aloud podcast for moms and their littles. Every episode is a story, and every episode ends at the table, with my girls and me talking about what we just heard.',
+    'Tales and Table Talk is a read-aloud podcast for moms and their littles, with a new episode every other week. Every episode is a story, and every episode ends at the table, with my girls and me talking about what we just heard.',
     "We launch in January on the Ultimate Homeschool Podcast Network. You'll be the first to hear when the first episode goes live, along with the printable questions that go with it.",
     'Until then, go read them something, and then talk about it.',
     'Camila',
@@ -27,6 +27,8 @@ Deno.test('podcast welcome keeps its subject, approved copy and legal footer', (
   assertStringIncludes(html, '<a href="{{UNSUB_URL}}"');
   assertEquals(html.split('{{UNSUB_URL}}').length - 1, 1, 'exactly one unsubscribe placeholder');
   assert(!html.includes('—'), 'no em dashes');
+  // Founder 2026-11-30: TTT is every other week (26 Eden stories), never "weekly".
+  assert(!/weekly/i.test(html), 'no weekly cadence in the welcome');
   assert(!html.includes('Eden Institute'), 'podcast email carries no Eden branding');
 });
 
