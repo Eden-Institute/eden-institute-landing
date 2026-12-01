@@ -240,3 +240,15 @@
     padding-right: 16px;
   }
 }
+
+/* Phones: form fields at 16px or larger (deep audit area 13, 2026-12-01). iPhone Safari zooms the whole page in
+   when a field under 16px is tapped; the Online Year checkout, the Starter and /books order boxes, the curriculum
+   finder filters and the ESA forms all used 14px. Unlayered and with :not() for specificity, so it beats the
+   components' own text-sm on phones only; desktop is unchanged. Checkboxes and radios are left alone. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select:not([multiple]),
+  textarea:not([hidden]) {
+    font-size: 16px;
+  }
+}
