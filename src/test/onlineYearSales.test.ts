@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ONLINE_YEAR_ON_SALE } from "../../web/lib/onlineYearLaunch";
+import { ONLINE_YEAR_PRICE_CENTS } from "../../supabase/functions/_shared/online-year-checkout";
 import { OY_APPROVED_CARD, OY_APPROVED_FAQ, OY_SALES_LINES, onlineYearDetails, starterCreditLineOnSale } from "../../web/lib/onlineYearCopy";
 
 describe("Online Year on the website (OY9)", () => {
@@ -50,5 +51,22 @@ describe("Online Year on the website (OY9)", () => {
     const sales = readFileSync(join(root, "web", "components", "OnlineYearSales.astro"), "utf8");
     expect(sales).toContain("<FamilyQuotes />");
     expect(sales.indexOf("<FamilyQuotes />")).toBeLessThan(sales.indexOf("OY_APPROVED_DETAILS_HEADING}"));
+  });
+
+  it("carries Product + Offer + FAQPage structured data, priced from the checkout's own amount (deep audit 12, 2026-12-01)", () => {
+    const root = join(__dirname, "..", "..");
+    const sales = readFileSync(join(root, "web", "components", "OnlineYearSales.astro"), "utf8");
+    expect(sales).toContain("jsonLd={jsonLd}");
+    expect(sales).toContain('"@type": "Product"');
+    expect(sales).toContain('"@type": "FAQPage"');
+    expect(sales).toContain("ONLINE_YEAR_PRICE_CENTS.first_child / 100");
+    expect(sales).toContain("OY_APPROVED_FAQ.map");
+    expect(sales).toContain("const jsonLd = noindex ? undefined");
+    // The schema price and the price on the page must be the same number.
+    expect(OY_APPROVED_CARD.price).toBe(`$${ONLINE_YEAR_PRICE_CENTS.first_child / 100} a year`);
+    for (const img of ["ET_WeekAtAGlance.webp", "ET_Seedlings_StarterUnit.webp"]) {
+      expect(sales).toContain(`/showcases/${img}`);
+      expect(() => readFileSync(join(root, "public", "showcases", img))).not.toThrow();
+    }
   });
 });
