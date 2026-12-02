@@ -382,7 +382,7 @@ Status: **APPROVED by Camila 2026-11-19 11:47 PM CT** on https://claude.ai/artif
 
 **Who may want something else:**
 
-- A family that is on a tight budget. The Level 1 complete homeschool package is listed from $244.00 to $488.00, and moms say it is expensive once you buy all the books in a level.
+- A family that is on a tight budget. The Level 1 complete homeschool package is $244.00 as eBooks, $325.00 in paperback and $488.00 for both, and moms say it is expensive once you buy all the books in a level.
 - A child who needs a lively writing program. The writing books feel dull or stiff to some families.
 - A child who is in the older grades and dislikes whimsy. The whimsical style is too childish for some older kids.
 - A mom who wants grammar to keep growing harder. The grammar repeats a lot from level to level, and some say it stays basic.
