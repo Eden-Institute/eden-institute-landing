@@ -3,7 +3,7 @@
 // curriculum-shortlist edge function. The Friday box is UNTICKED by default (Camila's tap).
 // Copy: FINDER_COPY in web/lib/curriculumFinder.ts (DRAFT, pending her approval).
 import { useEffect, useMemo, useState } from "react";
-import { COMING_SOON_BANDS, EDEN_TABLE_SHEET_IDS, EDEN_TESTIMONIALS, FINDER_COPY as T, FINDER_FAQ, FINDER_FAQ_HEADING, FINDER_FAQ_Q1_QUIZ, FINDER_TRUST as TR, factsCheckedMonth, finderCount, isHelpfulExtra, PREP_ORDER, SUBJECT_GROUPS, WIRED_IS_PUBLIC, type FinderCurriculum } from "../../lib/curriculumFinder";
+import { COMING_SOON_BANDS, EDEN_TABLE_SHEET_IDS, EDEN_TESTIMONIALS, FINDER_COPY as T, FINDER_FAQ, FINDER_FAQ_HEADING, FINDER_FAQ_Q1_QUIZ, FINDER_TRUST as TR, factsCheckedMonth, ONLINE_YEAR_LINE, ONLINE_YEAR_LINKS, finderCount, isHelpfulExtra, PREP_ORDER, SUBJECT_GROUPS, WIRED_IS_PUBLIC, type FinderCurriculum } from "../../lib/curriculumFinder";
 // The site's existing grade 6-12 waitlist form (same as /homeschool's "Tell me when it opens"), loaded only
 // when a mom taps "Join the waitlist" (web/lib/bandWaitlist.ts, shared with the Wired results page).
 import BandWaitlistModal from "./BandWaitlistModal";
@@ -124,6 +124,12 @@ function Card({ c, starred, onStar }: { c: FinderCurriculum; starred: boolean; o
       <p className="mt-2 text-sm">{facts.join("  ·  ")}</p>
       {isHelpfulExtra(c) && <p className={`mt-2 mr-1 ${outlineTag}`} style={outline}>{c.resource_type}</p>}
       {price && !c.completely_free && c.price_covers && <p className="mt-1 text-sm opacity-80">{T.priceCovers}: {c.price_covers}</p>}
+      {ONLINE_YEAR_LINKS[c.sheet_id] && (
+        <p className="mt-1 text-sm">
+          {ONLINE_YEAR_LINE}{" "}
+          <a href={ONLINE_YEAR_LINKS[c.sheet_id].href} className="font-semibold underline underline-offset-4" data-cta={`finder-online-year-${ONLINE_YEAR_LINKS[c.sheet_id].band}`}>{ONLINE_YEAR_LINKS[c.sheet_id].text}</a>
+        </p>
+      )}
       {c.completely_free && <p className="mt-2 inline-block text-xs font-bold uppercase tracking-wide px-2 py-1 rounded" style={forest}>{T.free}</p>}
       {c.screen_based === true && <p className={`mt-2 ml-1 ${outlineTag}`} style={outline}>{T.screenBased}</p>}
       {EDEN_TABLE_SHEET_IDS.includes(c.sheet_id) && <Ours />}
