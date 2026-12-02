@@ -209,6 +209,15 @@ export const FINDER_FAQ_Q1_QUIZ = "Not sure where to start? Our free quiz walks 
 /** Eden's Table rows on the finder (our own curriculum). */
 export const EDEN_TABLE_SHEET_IDS = ["C031", "C032"];
 
+/** Online Year mention on the two Eden's Table entries, on the finder card AND each guide page (Camila's taps
+ *  2026-12-02 13:35 CT via Lane NP; copy word for word from EdensTable_Digital_License_Plan.md "Approved Online Year
+ *  mentions"). The prices must equal ONLINE_YEAR_PRICE_CENTS (a test holds them together). */
+export const ONLINE_YEAR_LINE = "Also online: all 36 weeks in your browser for 12 months, $149 for your first child and $29 for each sibling.";
+export const ONLINE_YEAR_LINKS: Record<string, { text: string; href: string; band: string }> = {
+  C031: { text: "See the Sprouts Online Year", href: "/online-year/sprouts", band: "sprouts" },
+  C032: { text: "See the Seedlings Online Year", href: "/online-year/seedlings", band: "seedlings" },
+};
+
 /**
  * The testimonials already approved and live on /homeschool (§9.6), word for word, same attributions.
  * Shown on the Eden's Table cards as "What families say" (never as independent reviews).

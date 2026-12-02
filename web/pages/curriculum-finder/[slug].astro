@@ -7,7 +7,7 @@
 // sources, approved written sections); every other page renders noindex and stays out of the sitemap.
 // The Wired quiz is dark: no quiz line and no /wired link unless WIRED_IS_PUBLIC.
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
-import { EDEN_TESTIMONIALS, FINDER_COPY, FINDER_TRUST, WIRED_IS_PUBLIC, fetchFinderRows, type FinderCurriculum } from "../../lib/curriculumFinder";
+import { EDEN_TESTIMONIALS, FINDER_COPY, FINDER_TRUST, ONLINE_YEAR_LINE, ONLINE_YEAR_LINKS, WIRED_IS_PUBLIC, fetchFinderRows, type FinderCurriculum } from "../../lib/curriculumFinder";
 import { GUIDE_COPY as G, GUIDE_NEW_WORDS as N, buildGuidePage, guideEntryFor, guideRows, GUIDE_ENTRIES, noindexReasons } from "../../lib/guide/guidePages";
 import { finderSlug } from "../../components/islands/CurriculumFinder";
 import GuideInstallInvite from "../../components/GuideInstallInvite.astro";
@@ -142,6 +142,9 @@ const boxStyle = "border-color: hsl(var(--eden-gold) / 0.35);";
           <p class="mt-3">{G.priceSeePublisher}</p>
         )}
         {m.cost.checked && <p class="mt-1 text-sm opacity-80">{G.checkedOn(m.cost.checked)}</p>}
+        {ONLINE_YEAR_LINKS[row.sheet_id] && (
+          <p class="mt-3">{ONLINE_YEAR_LINE} <a href={ONLINE_YEAR_LINKS[row.sheet_id].href} class="font-semibold underline underline-offset-4" data-cta={`guide-online-year-${ONLINE_YEAR_LINKS[row.sheet_id].band}`}>{ONLINE_YEAR_LINKS[row.sheet_id].text}</a></p>
+        )}
       </section>
 
       <section class="px-0" aria-labelledby="free-h">
