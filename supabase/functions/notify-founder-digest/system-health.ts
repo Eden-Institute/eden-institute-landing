@@ -120,7 +120,13 @@ export const QUEUE_LABEL: Record<string, string> = {
   buyer_email_queue: 'buyer emails',
   followup_email_queue: 'follow-up emails',
   founding_family_queue: 'Founding Family emails',
+  wired_email_queue: 'Wired quiz emails',
 };
+
+/** The queues with a `status` column ('pending' / 'failed'), read by one shared query each.
+ *  wired_email_queue is shaped differently (sent_at / failed_at / skipped_reason, no status),
+ *  so the digest counts it with its own two queries (L2 deep audit area 6, N6, 2026-12-02). */
+export const STATUS_QUEUES = Object.keys(QUEUE_LABEL).filter((q) => q !== 'wired_email_queue');
 
 /** ga4_status values that mean GA4 did NOT get a sale it should have. Every other
  *  skip is deliberate and documented in _shared/ga4-mp.ts (test mode, internal,

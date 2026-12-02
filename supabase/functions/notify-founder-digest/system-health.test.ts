@@ -7,6 +7,8 @@ import { assert, assertEquals, assertStringIncludes } from 'https://deno.land/st
 import {
   evaluateSystemHealth,
   hasHealthProblem,
+  QUEUE_LABEL,
+  STATUS_QUEUES,
   summarizeBrowserErrors,
   systemHealthHtml,
   systemHealthTextLines,
@@ -20,6 +22,7 @@ const zeroQueues = () => ({
   buyer_email_queue: 0,
   followup_email_queue: 0,
   founding_family_queue: 0,
+  wired_email_queue: 0,
 });
 
 function healthy(): SystemHealthInput {
@@ -233,4 +236,18 @@ Deno.test('L2: one error reads in the singular, and the exact count wins over th
   assertStringIncludes(byKey(one).browser_errors.detail, "hit 1 error in visitors' browsers on 2026-10-30 (1 person)");
   assertStringIncludes(byKey(one).browser_errors.detail, 'look into it.');
   assertEquals(summarizeBrowserErrors([{ message: 'z' }], 742).total, 742);
+});
+
+Deno.test('Wired quiz emails count as a queue (N6): named in the line, kept out of the status-column queries', () => {
+  assertEquals(QUEUE_LABEL.wired_email_queue, 'Wired quiz emails');
+  assert(!STATUS_QUEUES.includes('wired_email_queue'));
+  assertEquals(STATUS_QUEUES.length, Object.keys(QUEUE_LABEL).length - 1);
+  const input = healthy();
+  input.stuckByQueue = { ...zeroQueues(), wired_email_queue: 3 };
+  input.failedByQueue = { ...zeroQueues(), wired_email_queue: 1 };
+  const c = byKey(input);
+  assertEquals(c.stuck_emails.detail, '3 emails are more than a day past their send time (Wired quiz emails 3).');
+  assertStringIncludes(c.failed_emails.detail, 'Wired quiz emails 1');
+  input.stuckByQueue = { ...zeroQueues(), wired_email_queue: null };
+  assertEquals(byKey(input).stuck_emails.ok, null);
 });

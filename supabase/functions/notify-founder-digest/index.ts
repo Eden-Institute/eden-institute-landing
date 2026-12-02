@@ -56,7 +56,7 @@ import {
   evaluateSystemHealth,
   hasHealthProblem,
   LULU_OVERDUE_DAYS,
-  QUEUE_LABEL,
+  STATUS_QUEUES,
   summarizeBrowserErrors,
   systemHealthHtml,
   systemHealthTextLines,
@@ -312,7 +312,7 @@ async function checkLuluPrintFiles(): Promise<SystemHealthInput['luluFiles']> {
 async function fetchSystemHealthInput(digestDate: string, todayCt: string, now: Date): Promise<SystemHealthInput> {
   const iso = (msAgo: number) => encodeURIComponent(new Date(now.getTime() - msAgo).toISOString());
   const HOUR = 3_600_000;
-  const queues = Object.keys(QUEUE_LABEL);
+  const queues = STATUS_QUEUES;
   const ga4Since = new Date(Math.max(now.getTime() - 7 * 24 * HOUR, Date.parse(GA4_PATH_LIVE))).toISOString();
   const day = digestWindow(digestDate);
 
@@ -354,6 +354,13 @@ async function fetchSystemHealthInput(digestDate: string, todayCt: string, now: 
   // (Wired W10) Approved curricula not verified in 6 months (never verified counts too).
   const wiredCut = encodeURIComponent(staleCutoff(now).toISOString());
   const wiredStale = await countRows(`/rest/v1/wired_curricula?approved=eq.true&or=(last_verified_at.is.null,last_verified_at.lt.${wiredCut})&select=id&limit=1`);
+  // (L2 N6, 2026-12-02) The Wired quiz/pilot emails: no status column, so their own two counts.
+  // Failed = gave up after its tries (failed_at) and not closed (skipped_reason); stuck = still unsent
+  // a day past its send time (the drain stopped). Same meaning as the status queues above.
+  const [wiredFailed, wiredStuck] = await Promise.all([
+    countRows('/rest/v1/wired_email_queue?failed_at=not.is.null&sent_at=is.null&skipped_reason=is.null&select=scheduled_for&order=scheduled_for.asc&limit=1'),
+    countRows(`/rest/v1/wired_email_queue?sent_at=is.null&failed_at=is.null&skipped_reason=is.null&scheduled_for=lt.${iso(24 * HOUR)}&select=id&limit=1`),
+  ]);
 
   const failedByQueue: Record<string, number | null> = {};
   const stuckByQueue: Record<string, number | null> = {};
@@ -364,6 +371,13 @@ async function fetchSystemHealthInput(digestDate: string, todayCt: string, now: 
     const first = failed[i]?.rows?.[0]?.scheduled_for;
     if (typeof first === 'string' && (!oldestFailed || first < oldestFailed)) oldestFailed = first;
   });
+  failedByQueue.wired_email_queue = wiredFailed?.n ?? null;
+  stuckByQueue.wired_email_queue = wiredStuck?.n ?? null;
+  const wiredFirst: unknown = wiredFailed?.rows?.[0]?.scheduled_for;
+  const earliest = [oldestFailed as string | null, typeof wiredFirst === 'string' ? wiredFirst : null]
+    .filter((v): v is string => v !== null)
+    .sort()[0];
+  oldestFailed = earliest ?? null;
 
   let ga4ByStatus: Record<string, number> | null = null;
   if (payments) {
