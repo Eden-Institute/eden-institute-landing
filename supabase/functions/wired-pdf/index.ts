@@ -19,6 +19,7 @@ import { drainEmailQueue } from "../_shared/wired-email-drain.ts";
 import { sendDueWiredCartReminders } from "../_shared/wired-cart-send.ts";
 import { sendDuePilotSelectionEmails } from "../_shared/wired-pilot-email.ts";
 import { sendDueChapterEmails } from "../_shared/wired-pilot-chapters.ts";
+import { planPilotStepEmails } from "../_shared/wired-pilot-step-email.ts";
 import { signWiredToken } from "../_shared/wired-token.ts";
 
 const FROM = "Camila at The Eden Institute <hello@edeninstitute.health>";
@@ -70,7 +71,13 @@ Deno.serve(async (req) => {
       ? await sendDueChapterEmails(db, { resendKey, from: FROM, replyTo: REPLY_TO, dryRun: body.dry_run === true, signToken: (familyId) => signWiredToken({ familyId, purpose: "results" }) })
         .catch((e) => ({ error: e instanceof Error ? e.message : String(e) }))
       : { off: true };
-    return wiredJson(200, { claimed: 0, ...mail, cart, pilot, chapters });
+    // 2026-12-03: queue each tester's "Survey 3 is open" / "30-day retake" email once (sent by the drain above,
+    // 8 AM CT on the first free morning after the step opens), same switch.
+    const steps = Deno.env.get("WIRED_PILOT_OPEN") === "true"
+      ? await planPilotStepEmails(db, { dryRun: body.dry_run === true })
+        .catch((e) => ({ error: e instanceof Error ? e.message : String(e) }))
+      : { off: true };
+    return wiredJson(200, { claimed: 0, ...mail, cart, pilot, chapters, steps });
   }
 
   // 2. Claim it: only one runner wins (attempts must still be what we read).

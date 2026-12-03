@@ -29,9 +29,10 @@ import { claimSendDay, nextCentralMorning, releaseSendDay } from "./send-day-gua
 import { buildTxEmail, SITE as TX_SITE, type TxEmail } from "./wired-email-tx.ts";
 import { observerCode } from "./wired-raters.ts";
 import { quizYear } from "./wired-engine.ts";
-import { nextStep, selectedPilot } from "./wired-pilot.ts";
+import { nextStep, PILOT_TESTER_SKIPS, selectedPilot } from "./wired-pilot.ts";
 import { notifyFounder } from "./lulu-fulfillment.ts";
 import { classifyResendResponse } from "./resend-idempotency.ts";
+import { PILOT_STEP_KINDS, sendPilotStep } from "./wired-pilot-step-email.ts";
 
 /**
  * Resend's answer for a keyed send. A 409 invalid_idempotent_request means Resend already took this key in
@@ -96,6 +97,11 @@ export async function drainEmailQueue(db: Db, o: EmailDrainOptions): Promise<Rec
     };
     if (TX_KINDS.has(row.kind)) {
       await sendTransactional(db, o, row, out, putBack, skip, testOne);
+      continue;
+    }
+    // 2026-12-03 (section 11, approved 12/2 20:58 CT): a tester's "Survey 3 is open" / "30-day retake" email.
+    if (PILOT_STEP_KINDS.has(row.kind)) {
+      await sendPilotStep(db, o, row, out, putBack, skip, testOne);
       continue;
     }
     if (!(row.kind === "drip" && row.position === 1)) {
@@ -191,8 +197,8 @@ export async function pilotSurveyOneNext(db: Db, email: string, familyId: string
 
 /** Answer 35: email 9 waits for 3+ real, Camila-approved pilot quotes (and is not queued until then). */
 export const PILOT_QUOTES_READY = false;
-/** 2026-11-22: the learner emails a selected pilot tester never gets (the sales emails; buying is closed for her). */
-export const PILOT_TESTER_SKIPS = new Set([4, 6, 10]);
+/** 2026-11-22: the learner emails a selected pilot tester never gets (lives in wired-pilot.ts since 2026-12-03). */
+export { PILOT_TESTER_SKIPS };
 /** em-4: a REAL Blueprint Math page per top wiring (scripts/wired/render_em4_pages.ts), hosted on the site. Never AI. */
 export const EM4_IMAGE = (wiring: string) => `${SITE}/email/wired/blueprint-math-${wiring}.png`;
 const gradeWord = (g: number) => (g <= 0 ? "K" : String(g));
