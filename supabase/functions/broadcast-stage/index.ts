@@ -149,6 +149,31 @@ async function resend(path: string, init: RequestInit = {}): Promise<{ status: n
   return { status: res.status, body };
 }
 
+// B3 (2026-12-02, Lane 2 area 7, founder tap "Fix it tonight"): Resend allows 10 requests per
+// second per team. With 9 Broadcasts scheduled, refresh_due read each one back to back and then
+// listed the segments: 11 calls in ~1 s, so GET /segments answered 429 every hour from 01:05Z
+// and no list was refreshed. Reads are now spaced, and a read that still gets 429 waits and is
+// tried once more.
+const READ_SPACING_MS = 150;
+const RATE_LIMIT_WAIT_MS = 2000;
+
+/** A GET to Resend, tried once more after a short wait when Resend answers 429. */
+async function resendRead(path: string): Promise<{ status: number; body: Record<string, unknown> | null }> {
+  const r = await resend(path);
+  if (r.status !== 429) return r;
+  await sleep(RATE_LIMIT_WAIT_MS);
+  return resend(path);
+}
+
+/** ensureSegments, run once more after a short wait when the segment list hit Resend's rate limit. */
+async function ensureSegmentsRetry(names: readonly string[]): ReturnType<typeof ensureSegments> {
+  const first = await ensureSegments(names);
+  const limited = first.failed.some((f) => f.status === 429 || f.body.includes(' 429'));
+  if (!limited) return first;
+  await sleep(RATE_LIMIT_WAIT_MS);
+  return ensureSegments(names);
+}
+
 /**
  * The Resend id of each topic in EMAIL_TOPICS that exists, by exact name (punch #22).
  * Throws when the topic list cannot be read: a Broadcast must never be created or scheduled
@@ -245,14 +270,14 @@ async function addOne(email: string, firstName: string | null, segmentId: string
 }
 
 async function segmentIdByName(name: string): Promise<string | null> {
-  const { ids, failed } = await ensureSegments([name]);
+  const { ids, failed } = await ensureSegmentsRetry([name]);
   if (failed.length) throw new Error(`segment ${name}: ${JSON.stringify(failed)}`);
   return ids.get(name) ?? null;
 }
 
 /** name for an id, among this team's segments (read-only lookup). */
 async function segmentNameById(id: string): Promise<string | null> {
-  const { ids } = await ensureSegments([]);
+  const { ids } = await ensureSegmentsRetry([]);
   for (const [name, sid] of ids) if (sid === id) return name;
   return null;
 }
@@ -390,7 +415,7 @@ async function listBroadcasts(onlyScheduled: boolean, problems?: string[]): Prom
   const out: ScheduledBroadcast[] = [];
   let after: string | null = null;
   for (let page = 0; page < 20; page++) {
-    const r = await resend(`/broadcasts?limit=100${after ? `&after=${encodeURIComponent(after)}` : ''}`);
+    const r = await resendRead(`/broadcasts?limit=100${after ? `&after=${encodeURIComponent(after)}` : ''}`);
     if (r.status !== 200) throw new Error(`GET /broadcasts ${r.status}: ${JSON.stringify(r.body).slice(0, 200)}`);
     const rows = (r.body?.data ?? []) as ScheduledBroadcast[];
     for (const b of rows) {
@@ -398,7 +423,8 @@ async function listBroadcasts(onlyScheduled: boolean, problems?: string[]): Prom
         if (!onlyScheduled) out.push(b);
         continue;
       }
-      const d = await resend(`/broadcasts/${encodeURIComponent(b.id)}`);
+      await sleep(READ_SPACING_MS); // B3: stay under Resend's 10 requests per second
+      const d = await resendRead(`/broadcasts/${encodeURIComponent(b.id)}`);
       if (d.status === 200 && d.body) out.push(d.body as unknown as ScheduledBroadcast);
       else {
         console.error('GET /broadcasts/{id} failed', b.id, d.status);
@@ -707,7 +733,8 @@ Deno.serve(async (req: Request) => {
       });
       const report: Array<Record<string, unknown>> = [];
       if (due.length) {
-        const { ids, failed: segListFailed } = await ensureSegments([]);
+        await sleep(READ_SPACING_MS); // B3: the Broadcast reads just above count toward Resend's 10/s
+        const { ids, failed: segListFailed } = await ensureSegmentsRetry([]);
         const nameById = new Map([...ids].map(([name, id]) => [id, name]));
         for (const b of due) {
           const label = String(b.name ?? b.id);
