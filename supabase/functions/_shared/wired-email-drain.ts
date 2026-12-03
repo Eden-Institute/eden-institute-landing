@@ -32,6 +32,7 @@ import { quizYear } from "./wired-engine.ts";
 import { nextStep, selectedPilot } from "./wired-pilot.ts";
 import { notifyFounder } from "./lulu-fulfillment.ts";
 import { classifyResendResponse } from "./resend-idempotency.ts";
+import { PILOT_STEP_KINDS, sendPilotStep } from "./wired-pilot-step-email.ts";
 
 /**
  * Resend's answer for a keyed send. A 409 invalid_idempotent_request means Resend already took this key in
@@ -96,6 +97,11 @@ export async function drainEmailQueue(db: Db, o: EmailDrainOptions): Promise<Rec
     };
     if (TX_KINDS.has(row.kind)) {
       await sendTransactional(db, o, row, out, putBack, skip, testOne);
+      continue;
+    }
+    // 2026-12-03 (section 11, approved 12/2 20:58 CT): a tester's "Survey 3 is open" / "30-day retake" email.
+    if (PILOT_STEP_KINDS.has(row.kind)) {
+      await sendPilotStep(db, o, row, out, putBack, skip, testOne);
       continue;
     }
     if (!(row.kind === "drip" && row.position === 1)) {

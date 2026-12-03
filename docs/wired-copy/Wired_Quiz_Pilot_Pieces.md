@@ -100,6 +100,63 @@ Link: https://edeninstitute.health/wired/pilot?utm_source=email&utm_medium=newsl
 Spoken: I'm looking for 30 to 50 homeschool families to test our new quiz, Fearfully and Wonderfully Wired, before it opens to everyone. Testers get the full results and both reports free, plus two advance chapters of my book. The link is in the show notes.
 Show notes: https://edeninstitute.health/wired/pilot?utm_source=podcast_<show>&utm_medium=show_notes&utm_campaign=learner_quiz_pilot
 
+## 3b. Recruitment posts, round 2 (APPROVED by Camila 2026-11-24 10:50 AM CT)
+
+Review page https://claude.ai/artifact/Lx2D36bFx99T1ReGxTx78G (all 7 cards "Use this one"). Why: on Mon 11/23, 9 live profile posts brought 3 real visitors and 1 application (about 1 visitor per 3 posts, vs about 6 per 7 for the free-week posts), and the Facebook link card under every post showed the Eden's Table books with "Fearfully & Wonderfully Wired." and nothing about a free quiz or testers.
+
+**Plan (her taps ~10:58):** A / B / C rotate on her PROFILE in ALL its friendly groups for 3 weeks, from each group's next post on Wed 11/25 through Tue 12/15: groups split in thirds; week 1 (11/25-12/1) A / B / C, week 2 (12/2-12/8) B / C / A, week 3 (12/9-12/15) C / A / B. Her profile's free-week post pauses in those groups; the Page keeps the free-week post daily. Lane FB logs group + date + version for every post; Lane NP reads the result Wed 12/16. Comment replies keep the link in the comment (her tap over a DM). Link on every FB version: `https://edeninstitute.health/wired/pilot?utm_source=facebook&utm_medium=group_post&utm_campaign=learner_quiz_pilot&utm_content=<group_name>`
+
+### Version A (June pattern)
+
+Would any homeschool moms be interested in testing a free quiz before it opens to everyone?
+
+It's called Fearfully & Wonderfully Wired. You answer some quick questions about one of your kids (about 8 minutes), and it shows how God wired them right now, their strengths and interests, plus which curriculum fits them and your real life: your budget, your prep time, and teaching more than one at once.
+
+I'm looking for families with kids in every grade, K through 12, and I'd love your honest feedback. Testers get the full results, the Learner Blueprint and the Family Learning Map free, plus two early chapters of my upcoming book, Unschooled by Design.
+
+No purchase required. All I ask is 4 short surveys over about a month and one retake. If you'd like to help, you can apply here:
+[link]
+
+### Version B (mid-year question)
+
+Is one of your kids just not clicking with this year's curriculum?
+
+I'm testing a free quiz called Fearfully & Wonderfully Wired. It shows how God wired each of your kids right now (what they're drawn to and where they shine) and matches them with curriculum that fits them, your budget and your prep time.
+
+Before it opens to everyone, I need homeschool families with kids K through 12 to try it over the next month and tell me honestly what works and what doesn't. Testers get the full results, the Learner Blueprint and the Family Learning Map free, plus two early chapters of my upcoming book, Unschooled by Design.
+
+No purchase required. Apply here:
+[link]
+
+### Version C (short)
+
+Free for testers! I'm looking for homeschool families with kids K through 12 to test a new quiz before it opens to everyone. It shows how God wired each of your kids and matches them with curriculum that fits your real life. Testers get the full results, the Learner Blueprint and the Family Learning Map free, plus two early chapters of my book. All I ask is honest feedback over about a month.
+[link]
+
+### Reply to a comment ("interested", "me!")
+
+Thank you so much!! Here's the link to apply: [that group's link]
+Once you apply, you'll get an email letting you know if you're in this round.
+
+### Instagram caption, round 2 (Lane 7, from the next tester post; not part of the A/B/C test)
+
+Is one of your kids just not clicking with this year's curriculum? 🌿
+
+I'm testing a free quiz, Fearfully & Wonderfully Wired. It shows how God wired each of your kids right now and matches them with curriculum that fits them, your budget and your prep time.
+
+Before it opens to everyone, I need homeschool families with kids K through 12 to try it over the next month and tell me honestly what works. Testers get the full results, the Learner Blueprint and the Family Learning Map free, plus two early chapters of my upcoming book, Unschooled by Design.
+
+Apply at the link in my bio 👇
+
+#HomeschoolMom #HomeschoolCurriculum
+
+Bio link unchanged: `https://edeninstitute.health/wired/pilot?utm_source=instagram&utm_medium=bio&utm_campaign=learner_quiz_pilot`
+
+### Link card on /wired/pilot (Lane 2 builds, her ship tap)
+
+- Description (og:description + meta description), her approved words from the top of the tester page: "We're looking for 30 to 50 homeschool families to try our new quiz before it opens to everyone. It helps you see how God wired each child right now, and matches them with curriculum that fits your real life." Title unchanged.
+- Picture: a Canva graphic (her note: "let's create one in Canva"), real screenshot of the quiz, no AI, no child's name or results; she sees it before Lane 2 puts it on the card.
+
 ### Before any post goes out
 
 - Free channels only (your no-spend rule). The Facebook and Instagram lanes schedule these once you approve the pilot launch; nothing posts before the quiz has passed testing.
@@ -197,3 +254,105 @@ The Eden Institute
 Advance copy for our pilot families. Please don't share.
 - Note: no copyright line (her tap "Advance-copy line only").
 
+## 7. Not-started nudge (APPROVED by Camila 2026-11-28 ~23:30 CT, tap "Use as written")
+
+Sent from Camila's Gmail, SCHEDULED Mon 2026-12-07 8:00 AM CT, ONLY to selected families who have not taken the quiz by Fri 12/4 (check wired_families/results for each selected application's email). New thread, not a reply. Her signature, one blank line after the closing.
+
+Subject: Your quiz is ready when you are
+
+Hi [First name],
+
+Just a gentle note in case this got buried: your spot to test Fearfully & Wonderfully Wired is saved. The quiz takes about eight minutes, and you can start with just one child. Use the Start the quiz button in your 'You're in!' email.
+
+If anything got in the way, just reply and tell me. I read every one.
+
+
+## 8. Next step to Survey 1 (APPROVED by Camila 2026-11-30 18:48 CT, review page https://claude.ai/artifact/9tFD2WEoMfJN9pZrvNRN5t v2, both "Use this one", no notes)
+
+Why: a tester who finished the quiz was never told where Survey 1 is (first real tester Miranda, quiz 07:52 CT 11/30, Survey 1 not done). The quiz goes to /wired/results; em-1 links only there; the surveys live only on /wired/pilot.
+
+### Results page box (testers only, while her next step is Survey 1)
+Thank you for testing the quiz! Your next step is Survey 1, about 2 minutes. Finishing it unlocks [Nickname]'s Learner Blueprint.
+Button: Answer Survey 1 -> her tester page (/wired/pilot with her token), which shows Survey 1 and her gifts. The box goes away once Survey 1 is done.
+
+### Results email (em-1), tester version
+Unchanged except: right under the "See [Nickname]'s results" button, the line "Your next step as a tester is Survey 1, about 2 minutes. Finishing it unlocks [Nickname]'s Learner Blueprint:" followed by a plain link "Answer Survey 1" (her tester page). Footer = the approved pilot footer "You're getting this because you're testing the Fearfully & Wonderfully Wired quiz." Inbox proof to Camila before ship (live email).
+
+
+## 9. Survey nudge, Wendy only (APPROVED by Camila 2026-12-02 20:28 CT, tap "Use as written")
+
+Why: Wendy took the quiz 12/1 (Lemo, grade 11, plus the first teen self-report) and clicked her results email, but has done neither survey (wired_surveys empty for family d99e38bb at 20:1x). Camila asked for this one in chat; section 7 covers only not-started families.
+
+Rule: on Fri 12/4 re-check wired_surveys for family d99e38bb. ONLY if Survey 1 is still not done, schedule from Camila's Gmail for **Mon 2026-12-07 8:00 AM CT** with the section 7 batch. New thread, not a reply. Her signature, one blank line after the closing. The link is copied exactly from her sent results email (Resend 01a23449-ccbc-70e2-95ca-8a6aeb307a7a, "Answer Survey 1"), never rebuilt by hand; after scheduling, read the scheduled copy and check the full link survived.
+
+Subject: Two quick surveys for Lemo's results
+
+Hi Wendy,
+
+Thank you for taking the quiz for Lemo, and for doing the teen self-report too. That was the very first one anyone has sent in, so it really helps.
+
+When you have a couple of minutes, your next step is Survey 1. It takes about 2 minutes and unlocks Lemo's Learner Blueprint. Survey 2 comes right after and unlocks your Family Map.
+
+Answer Survey 1: [her link from the results email]
+
+If anything got in the way, just reply and tell me. I read every one.
+
+
+## 10. Survey 3 is open, Annette + Miranda (APPROVED by Camila 2026-12-02 20:33 CT, taps "Use as written" + "Yes, same note")
+
+Why: Survey 3 opens 12 days after Survey 2 (`STEP3_AFTER_DAYS = 12`, supabase/functions/_shared/wired-pilot.ts) and NO email tells a tester it is open (wired_email_queue kinds are only drip, teen_ready, pdf_update). Camila asked for Annette in chat; Miranda is in the same spot.
+
+| Tester | Survey 2 done | Survey 3 opens | Send (only if Survey 3 still undone) | Her quiz email that week |
+|---|---|---|---|---|
+| Miranda (834b4245) | 11/30 7:38 PM CT | Sat 12/12 ~7:38 PM CT | **Mon 12/14 8:00 AM CT** | #6 Sun 12/13 |
+| Annette (0064e2fb) | 12/1 5:49 PM CT | Sun 12/13 ~5:49 PM CT | **Tue 12/15 8:00 AM CT** | #6 Mon 12/14 8 AM, so not the same morning |
+
+Rule: on Fri 12/11 NP counts in:scheduled (100 cap) and schedules both from Camila's Gmail (new threads, her signature, Schedule send only). Mon 12/14: re-check wired_surveys kind family_map for Annette; if done, cancel her scheduled send in the Gmail UI. Miranda's cannot be re-checked before her 8 AM send (her Survey 3 opens Sat evening); the note stays accurate either way.
+Link: her tester page = `https://edeninstitute.health/wired/pilot?t=<her results token>` (code: pilotPageUrl in _shared/wired-pilot-next-step.ts). Copy the token exactly from the "See ...'s results" link in her own sent results email (Annette: Resend 01a233f2-344e-717f-8df3-37ca7f63dfdf, which also carries the identical /wired/pilot link; Miranda: Resend 01a22cba-a221-7466-a1fa-c7a665deb4e7, sent before the Survey 1 line existed, so build it from the results token, never rebuild a token by hand). After scheduling, read the scheduled copy and open the link once to see Survey 3 on her page.
+
+Subject: Survey 3 is open
+
+Hi [First name],
+
+Thank you again for testing the quiz, and for finishing both surveys so quickly. Survey 3 is open now. It asks how the Learner Blueprint and Family Map have worked in your home these past two weeks. When you finish it, your gift unlocks: Chapter 1 of my upcoming book, Unschooled by Design.
+
+Answer Survey 3: [her tester page link]
+
+If anything got in the way, just reply and tell me. I read every one.
+
+
+## 11. Automatic "step is open" emails: Survey 3 + 30-day retake (APPROVED by Camila 2026-12-02 20:58 CT, both "Use as written")
+
+Why: no email tells a tester when Survey 3 opens (`STEP3_AFTER_DAYS = 12` after Survey 2) or when the retake opens (`RETAKE_AFTER_DAYS = 30` after her first quiz for that child), both in supabase/functions/_shared/wired-pilot.ts; wired_email_queue kinds today are only drip, teen_ready, pdf_update. Lane 2 builds; **inbox proof to Camila before ship** (live email); ship = her tap. If live before Sat 12/12, it REPLACES the section 10 hand notes (Miranda, Annette); Lane NP cancels those.
+
+Timing (both): 8:00 AM CT on the first morning at or after the step opens. If one of her drip emails is already scheduled that same morning, send the next morning instead. Skip if that step is already done or she has unsubscribed. Once per family for Survey 3; once per child for the retake. Button goes to her tester page (pilotPageUrl(resultsToken)). Footer: the approved pilot footer "You're getting this because you're testing the Fearfully & Wonderfully Wired quiz." No UTM change from the existing pilot emails' pattern.
+
+### Survey 3 is open
+Subject: Survey 3 is open
+
+Hi [First name],
+
+Thank you for testing the quiz. Survey 3 is open now. It asks how the Learner Blueprint and Family Map have worked in your home these past two weeks. When you finish it, your gift unlocks: Chapter 1 of my upcoming book, Unschooled by Design.
+
+Button: Answer Survey 3
+
+If anything got in the way, just reply and tell me. I read every one.
+
+Camila
+The Eden Institute
+
+### 30-day retake is open
+Subject: Time for [Nickname]'s 30-day retake
+
+Hi [First name],
+
+It's been a month since you took the quiz for [Nickname]. Your last step as a tester is a quick retake and Survey 4. We're checking whether the quiz gives a similar picture twice, and some change is normal, because kids really do change. When you finish, your last gift unlocks: Chapter 4 of Unschooled by Design.
+
+Button: Start the retake
+
+If anything got in the way, just reply and tell me. I read every one.
+
+Camila
+The Eden Institute
+
+- First sends if built in time: Survey 3 Miranda ~Mon 12/14 (her drip #6 is Sun 12/13), Annette ~Mon 12/14 is a drip morning so Tue 12/15; retake Miranda ~Wed 12/30.
