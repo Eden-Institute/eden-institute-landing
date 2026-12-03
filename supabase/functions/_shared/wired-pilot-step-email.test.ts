@@ -91,7 +91,7 @@ Deno.test("timing: a morning that already has one of her drip emails moves to th
 type Call = { url: string; method: string; body?: Record<string, unknown> };
 interface World {
   progress?: Record<string, unknown>[]; selected?: boolean; queued?: { kind: string; child_id: string | null }[];
-  drips?: string[]; firstQuiz?: string | null; retakeDone?: boolean; insertStatus?: number; child?: boolean;
+  drips?: (string | { at: string; position: number })[]; firstQuiz?: string | null; retakeDone?: boolean; insertStatus?: number; child?: boolean;
 }
 function install(w: World = {}): Call[] {
   const calls: Call[] = [];
@@ -105,7 +105,7 @@ function install(w: World = {}): Call[] {
     if (p.startsWith("wired_pilot_applications")) return j([{ status: w.selected === false ? "declined" : "selected" }]);
     if (p.startsWith("wired_children")) return j(w.child === false ? [] : [{ nickname: "Aleeya" }]);
     if (p.startsWith("wired_email_queue") && method === "POST") return j(w.insertStatus === 409 ? { code: "23505" } : null, w.insertStatus ?? 201);
-    if (p.startsWith("wired_email_queue") && p.includes("kind=in.(drip,july)")) return j((w.drips ?? []).map((d) => ({ scheduled_for: d })));
+    if (p.startsWith("wired_email_queue") && p.includes("kind=in.(drip,july)")) return j((w.drips ?? []).map((d) => (typeof d === "string" ? { scheduled_for: d, kind: "drip", position: 5 } : { scheduled_for: d.at, kind: "drip", position: d.position })));
     if (p.startsWith("wired_email_queue")) return j(w.queued ?? []);
     if (p.startsWith("wired_sessions") && p.includes("is_pilot_retake=eq.true")) return j(w.retakeDone ? [{ id: "r" }] : []);
     if (p.startsWith("wired_sessions")) return j(w.firstQuiz === null ? [] : [{ id: "s", completed_at: w.firstQuiz ?? "2026-11-30T13:52:36Z" }]);
@@ -125,6 +125,15 @@ Deno.test("plan: Survey 3 once Survey 2 is done, at the first free morning after
   assertEquals(inserts(calls), [{ family_id: FAM, child_id: KID, email: "Mom@Example.com", kind: "pilot_survey3_open", scheduled_for: "2026-12-14T14:00:00.000Z" }]);
 });
 
+Deno.test("plan: a sales drip a tester never gets (#4/#6/#10) does not move the email (Miranda Sun 12/13)", async () => {
+  const calls = install({
+    progress: [{ family_id: FAM, child_id: KID, step2_at: "2026-12-01T01:38:45Z", step3_at: null, step4_at: null }],
+    drips: [{ at: "2026-12-13T14:00:00Z", position: 6 }, { at: "2026-12-16T14:00:00Z", position: 7 }],
+  });
+  await planPilotStepEmails(DB);
+  assertEquals(inserts(calls).map((b) => b.scheduled_for), ["2026-12-13T14:00:00.000Z"]);
+});
+
 Deno.test("plan: nothing twice, nothing for a non-tester, a 409 from the once-only index is not an error", async () => {
   const prog = [{ family_id: FAM, child_id: KID, step2_at: "2026-12-01T01:38:45Z", step3_at: null, step4_at: null }];
   let calls = install({ progress: prog, queued: [{ kind: "pilot_survey3_open", child_id: KID }] });
@@ -142,7 +151,7 @@ Deno.test("plan: the retake waits for Survey 3, opens 30 days after her first qu
   let calls = install({ progress: [{ family_id: FAM, child_id: KID, step2_at: "2026-12-01T01:38:45Z", step3_at: null, step4_at: null }], queued: [{ kind: "pilot_survey3_open", child_id: KID }] });
   await planPilotStepEmails(DB);
   assertEquals(inserts(calls).length, 0);
-  // Survey 3 done 12/14: retake opens 12/30 7:52 AM CT (30 days after 11/30 13:52Z) -> 12/30 8 AM; drip #10 that morning -> 12/31.
+  // Survey 3 done 12/14: retake opens 12/30 7:52 AM CT (30 days after 11/30 13:52Z) -> 12/30 8 AM; a drip she gets that morning -> 12/31.
   calls = install({
     progress: [{ family_id: FAM, child_id: KID, step2_at: "2026-12-01T01:38:45Z", step3_at: "2026-12-14T15:00:00Z", step4_at: null }],
     queued: [{ kind: "pilot_survey3_open", child_id: KID }], drips: ["2026-12-30T14:00:00Z"],

@@ -21,6 +21,9 @@ export const SURVEY_ORDER: SurveyKind[] = ["ux", "accuracy", "family_map", "reta
 export const STEP3_AFTER_DAYS = 12;
 /** The retake opens 30 days after her first quiz for that child (the "one-month stability check"). */
 export const RETAKE_AFTER_DAYS = 30;
+/** 2026-11-22: the learner emails a selected pilot tester never gets (the sales emails; buying is closed for her).
+ *  The drain skips them at send time; the "step is open" emails do not move for them (Camila, 2026-12-03). */
+export const PILOT_TESTER_SKIPS: ReadonlySet<number> = new Set([4, 6, 10]);
 
 export const YEARS = ["starting", "under_1", "1_2", "3_5", "6_plus"] as const;
 export const KIDS = ["1", "2", "3", "4", "5plus"] as const;

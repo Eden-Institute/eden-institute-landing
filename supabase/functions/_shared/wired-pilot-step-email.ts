@@ -10,7 +10,8 @@
 // teen_ready, pdf_update), so a tester could sit at a finished survey and never come back.
 //
 // Timing (both, as approved): 8:00 AM CT on the first morning at or after the step opens. If one of her drip
-// emails is already scheduled that same morning, the next morning instead (and again, until a free morning).
+// emails is already scheduled that same morning, the next morning instead (and again, until a free morning);
+// a sales email a tester never gets (#4, #6, #10) does not count (Camila 2026-12-03).
 // planPilotStepEmails (run by wired-pdf, every 5 minutes, only while WIRED_PILOT_OPEN is "true") queues one row
 // per family / child; the wired email drain sends it (sendPilotStep) and, at send time, skips it when the step is
 // already done or she has unsubscribed (the shared learner opt-out rule), and holds it a day if another Eden
@@ -23,7 +24,7 @@ import { BRAND, emailShell } from "./nurture-email-templates.ts";
 import { tagEmailHtml, tagEmailText } from "./email-utm.ts";
 import { applyUnsub } from "./email-unsubscribe.ts";
 import { signWiredToken } from "./wired-token.ts";
-import { nextStep, RETAKE_AFTER_DAYS, selectedPilot, STEP3_AFTER_DAYS } from "./wired-pilot.ts";
+import { nextStep, PILOT_TESTER_SKIPS, RETAKE_AFTER_DAYS, selectedPilot, STEP3_AFTER_DAYS } from "./wired-pilot.ts";
 import { PILOT_NEXT_STEP, pilotPageUrl } from "./wired-pilot-next-step.ts";
 import { centralDay, centralMorning, claimSendDay, nextCentralMorning, releaseSendDay } from "./send-day-guard.ts";
 import { classifyResendResponse } from "./resend-idempotency.ts";
@@ -118,9 +119,13 @@ const DAY_MS = 86_400_000;
 
 async function busyDaysFor(db: Db, email: string): Promise<Set<string>> {
   // Her drip (and July) emails: every row still meant to go (sent, or waiting), by the Central day it is scheduled.
-  const rows = (await pg<{ scheduled_for: string }[]>(db,
-    `wired_email_queue?email=eq.${encodeURIComponent(email)}&kind=in.(drip,july)&skipped_reason=is.null&failed_at=is.null&select=scheduled_for`)) ?? [];
-  return new Set(rows.map((r) => centralDay(new Date(r.scheduled_for))));
+  // A sales email a tester never gets (PILOT_TESTER_SKIPS, skipped at send time) does not hold a morning: only a
+  // planner for selected testers calls this (Camila 2026-12-03, via NP's tap).
+  const rows = (await pg<{ scheduled_for: string; kind: string; position: number | null }[]>(db,
+    `wired_email_queue?email=eq.${encodeURIComponent(email)}&kind=in.(drip,july)&skipped_reason=is.null&failed_at=is.null&select=scheduled_for,kind,position`)) ?? [];
+  return new Set(rows
+    .filter((r) => !(r.kind === "drip" && r.position !== null && PILOT_TESTER_SKIPS.has(r.position)))
+    .map((r) => centralDay(new Date(r.scheduled_for))));
 }
 
 /** When her step opens, or null when there is nothing to plan for that kind yet. */
