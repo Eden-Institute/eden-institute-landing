@@ -8,9 +8,16 @@
 // and Lulu fails it. That is how the Sprouts files sat deleted on Dropbox for ~6 weeks in
 // 2026 (CLAUDE.md, 2026-11-04). This reads the first bytes of each file:
 //   ok           200 or 206, and the body starts with "%PDF-"
-//   bad          a definite wrong answer: any other HTTP status, or a body that is not a PDF
+//   bad          a definite wrong answer: a 4xx such as 404 or 403, or a body that is not a PDF
 //                (a "File Deleted" page, a sign-in page, a virus-scan interstitial)
-//   unreachable  no answer at all (network error, timeout). Says nothing about the file.
+//   unreachable  the host did not hand out the file this time: no answer (network error,
+//                timeout), or a "busy, try later" status (408, 429, any 5xx). Says nothing
+//                about the file. An unreachable result is tried once more after a short pause.
+//
+// 2026-12-05 (Lane 2, L12's diagnosis, Camila's tap "Yes, queue it for L2"): one Google Drive
+// 503 at 14:00:53 UTC made the 8 AM digest report the Sprouts Read-Aloud as a PROBLEM while the
+// file was healthy (full download, md5 35467524cb0d). The same check gates live Lulu submits
+// (assertPrintFilesLookRight), where a 503 counted as 'bad' would fail a paid job's attempt.
 //
 // Only the first chunk is ever read: a server that ignores the Range header and starts
 // sending a 560 MB interior has its stream cancelled after the first chunk.
@@ -29,6 +36,13 @@ export interface PrintFileCheck {
 type FetchLike = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
 export const PRINT_FILE_CHECK_TIMEOUT_MS = 20_000;
+/** Pause before the one retry of an unreachable result. */
+export const PRINT_FILE_RETRY_DELAY_MS = 3_000;
+
+/** HTTP statuses that mean "busy or broken right now, try later", not "this file is gone". */
+export function isTransientStatus(status: number): boolean {
+  return status === 408 || status === 429 || (status >= 500 && status <= 599);
+}
 
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d]; // "%PDF-"
 
@@ -63,7 +77,19 @@ async function firstBytes(res: Response, n: number): Promise<Uint8Array> {
 
 export async function checkPrintFileUrl(
   url: string,
-  opts: { fetchImpl?: FetchLike; timeoutMs?: number } = {},
+  opts: { fetchImpl?: FetchLike; timeoutMs?: number; retryDelayMs?: number } = {},
+): Promise<PrintFileCheck> {
+  const first = await checkOnce(url, opts);
+  if (first.state !== 'unreachable') return first;
+  await new Promise((r) => setTimeout(r, opts.retryDelayMs ?? PRINT_FILE_RETRY_DELAY_MS));
+  const second = await checkOnce(url, opts);
+  if (second.state !== 'unreachable') return second;
+  return { ...second, detail: `${second.detail}, again after one retry` };
+}
+
+async function checkOnce(
+  url: string,
+  opts: { fetchImpl?: FetchLike; timeoutMs?: number },
 ): Promise<PrintFileCheck> {
   const fetchImpl = opts.fetchImpl ?? fetch;
   let res: Response;
@@ -79,6 +105,9 @@ export async function checkPrintFileUrl(
   }
   if (res.status !== 200 && res.status !== 206) {
     await res.body?.cancel().catch(() => {});
+    if (isTransientStatus(res.status)) {
+      return { url, state: 'unreachable', status: res.status, detail: `HTTP ${res.status} (host busy or down, not a verdict on the file)` };
+    }
     return { url, state: 'bad', status: res.status, detail: `HTTP ${res.status}` };
   }
   let head: Uint8Array;
