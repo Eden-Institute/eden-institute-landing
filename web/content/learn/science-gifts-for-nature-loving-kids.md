@@ -48,3 +48,8 @@ Pick the first project before you wrap it. Plan a day that first week to open it
 That's the whole idea behind [Eden's Table](/homeschool), too: one real plant a week, held, smelled, drawn and named. These tools just give your kids more ways to look closely.
 
 "Great are the works of the LORD; They are studied by all who delight in them" (Psalm 111:2, NASB1995). A kid who loves being outside is already delighting in His works. A good gift just helps them study them.
+
+## Sources
+
+- Product details (contents and ages) are from each Home Science Tools product page linked above, checked November 25, 2026.
+- [Psalm 111:2](https://www.biblegateway.com/passage/?search=Psalm%20111%3A2&version=NASB1995), NASB1995, Bible Gateway
