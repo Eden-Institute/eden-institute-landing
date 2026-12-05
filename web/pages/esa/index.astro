@@ -6,6 +6,7 @@ import MarketingLayout from "../../layouts/MarketingLayout.astro";
 import {
   ESA_STATES,
   ESA_PENDING,
+  ESA_NEWLY_APPROVED,
   ESA_OTHER,
   ESA_ALSO_LISTED,
   ESA_COMMON_FAQ,
@@ -22,12 +23,24 @@ const stateList = `${stateNames.slice(0, -1).join(", ")} and ${stateNames[stateN
 const stateListOr = `${stateNames.slice(0, -1).join(", ")} or ${stateNames[stateNames.length - 1]}`;
 // 2026-11-20 Camila (Lane 4 tap ~18:54, "ESA or state scholarship").
 const title = "Use Your ESA or State Scholarship for Eden's Table K-5 Science Curriculum";
-const description = `Eden's Table, a Bible-based K-5 science and nature study curriculum, is an approved or registered vendor in ${ESA_STATES.length} ESA and scholarship programs: ${stateList}. See how to buy in your state.`;
+// 2026-12-05 (L2): the count and the description include the newly approved programs (no state page yet).
+const totalPrograms = ESA_STATES.length + ESA_NEWLY_APPROVED.length;
+const allNames = [...stateNames, ...ESA_NEWLY_APPROVED.map((p) => p.state)];
+const allList = `${allNames.slice(0, -1).join(", ")} and ${allNames[allNames.length - 1]}`;
+const newList = ESA_NEWLY_APPROVED.map((p) => p.state).join(" and ");
+const description = `Eden's Table, a Bible-based K-5 science and nature study curriculum, is an approved or registered vendor in ${totalPrograms} ESA and scholarship programs: ${allList}. See how to buy in your state.`;
 
 const faq = [
   {
     q: "Which ESA and scholarship programs has Eden's Table been approved or registered in?",
-    a: ESA_STATES.map((s) => `${s.program} (since ${s.approved}; ${s.statusLabel.toLowerCase()})`).join("; ") + ".",
+    a: [
+      ...ESA_STATES.map((s) => `${s.program} (since ${s.approved}; ${s.statusLabel.toLowerCase()})`),
+      ...ESA_NEWLY_APPROVED.map((p) => `${p.state} ${p.program} (newly approved; ${p.note.charAt(0).toLowerCase()}${p.note.slice(1).replace(/\.$/, "")})`),
+    ].join("; ") + ".",
+  },
+  {
+    q: "Which programs approved Eden's Table most recently?",
+    a: ESA_NEWLY_APPROVED.map((p) => `${p.state}, ${p.program}: ${p.note}`).join(" "),
   },
   {
     q: "Which programs has Eden's Table applied to?",
@@ -83,8 +96,8 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
         Can I use my ESA or state scholarship for Eden's Table?
       </h1>
       <p class="font-body text-lg text-muted-foreground leading-relaxed">
-        If you live in {stateListOr}, yes. Eden's Table is an approved or registered vendor in {ESA_STATES.length} education
-        savings account and scholarship programs. Pick your state to see how buying works there right now.
+        If you live in {stateListOr}, yes. Eden's Table is an approved or registered vendor in {totalPrograms} education
+        savings account and scholarship programs, including {newList}, newly approved. Pick your state to see how buying works there right now.
       </p>
       <p class="font-body text-xs text-muted-foreground mt-4">Updated {ESA_UPDATED}</p>
     </div>
@@ -103,6 +116,10 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
     <div class="max-w-2xl mx-auto mt-8">
       <div class={card} style={cardStyle}>
         <h2 class="font-serif text-lg font-bold mb-2" style="color:hsl(var(--eden-forest))">Not in one of these states?</h2>
+        {/* 2026-12-05 (L2): approved programs that have no state page yet (SC, MO). */}
+        {ESA_NEWLY_APPROVED.map((p) => (
+          <p class="font-body text-sm text-muted-foreground leading-relaxed mb-2">Newly approved, {p.state} ({p.program}): {p.note}</p>
+        ))}
         <p class="font-body text-sm text-muted-foreground leading-relaxed mb-2">
           Applied and waiting: {ESA_PENDING.map((p, i) => (<>{i > 0 && ", "}{p.href ? <a href={p.href} class="underline">{p.state} ({p.program}): how to buy now</a> : `${p.state} (${p.program})`}</>))}.
         </p>

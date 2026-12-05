@@ -89,6 +89,6 @@ In Sprouts, the first unit, In the Garden God Made, runs six weeks and closes, a
 
 One thing to know before you buy the download: because it's digital, it isn't refundable. That's what the free week is for. You get to teach a real week before you spend anything.
 
-Using an ESA or scholarship? Eden's Table is an approved or registered vendor in seven programs, and the [ESA page](/esa) shows how buying works in each state.
+Using an ESA or scholarship? Eden's Table is an approved or registered vendor in nine programs, and the [ESA page](/esa) shows how buying works in each state.
 
 [Get Week 1 free here](/freebies), print it, and teach it this week!

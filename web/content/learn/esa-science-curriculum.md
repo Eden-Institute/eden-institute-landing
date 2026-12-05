@@ -3,7 +3,7 @@ title: "Using Your ESA or Scholarship for a Christian Science and Nature Study C
 seoTitle: "Using Your ESA for Christian Homeschool Science"
 description: "Where Eden's Table is an approved or registered ESA and scholarship vendor, how ordering works in each state, and what to check before you order."
 published: "2026-10-13"
-updated: "2026-11-17"
+updated: "2026-12-05"
 draft: false
 related:
   - what-do-i-need-to-homeschool
@@ -11,7 +11,7 @@ related:
   - free-nature-study-week
 faq:
   - q: "Can I use my ESA for Eden's Table?"
-    a: "In seven programs. Eden's Table is a registered vendor in Arizona and an approved vendor in Arkansas, Alabama, New Hampshire, Utah, Louisiana and Wyoming. Each program still decides what it will pay for."
+    a: "In nine programs. Eden's Table is a registered vendor in Arizona and an approved vendor in Arkansas, Alabama, New Hampshire, Utah, Louisiana, Wyoming, South Carolina and Missouri. Each program still decides what it will pay for."
   - q: "How do I order Eden's Table with an ESA invoice?"
     a: "In Arizona, Arkansas, Alabama and New Hampshire, you make an invoice on your state's page at edeninstitute.health/esa and submit it in ClassWallet. Once payment arrives, the books are printed to order and arrive in about two to three weeks."
   - q: "Why does an Arizona invoice cost more?"
@@ -19,10 +19,10 @@ faq:
   - q: "What happens to a refund on a scholarship purchase?"
     a: "Refunds on orders paid with program money go back to the program, never to the parent personally, as the programs require."
   - q: "My state is not listed. What should I do?"
-    a: "Email hello@edeninstitute.health with your state and program. Where we apply next depends on where families ask. Florida, West Virginia, South Carolina, Georgia and Missouri applications are already in and waiting on review."
+    a: "Email hello@edeninstitute.health with your state and program. Where we apply next depends on where families ask. Florida and West Virginia applications are already in and waiting on review."
 ---
 
-If you have ESA or scholarship money set aside for curriculum, you can use it for Eden's Table in seven programs. In four of them you can order by invoice today, and in Utah you can order on our store and request reimbursement while the marketplace listing is pending. Below is where it's approved, how ordering works in each state, and what to check first.
+If you have ESA or scholarship money set aside for curriculum, Eden's Table is an approved or registered vendor in nine programs. In four of them you can order by invoice today, and in Utah and Wyoming you can order in the program's marketplace. Below is where it's approved, how ordering works in each state, and what to check first.
 
 Program rules and marketplace listings change, so check the [ESA page](/esa) the day you order. Everything here comes from those pages.
 
@@ -35,16 +35,18 @@ Program rules and marketplace listings change, so check the [ESA page](/esa) the
 - **Alabama**, CHOOSE Act Education Savings Account: approved. [Alabama page](/esa/alabama)
 - **New Hampshire**, Education Freedom Account (EFA): approved. [New Hampshire page](/esa/new-hampshire)
 
-**Order on our store, then request reimbursement** (the marketplace listing is pending):
+**Order in the marketplace:**
 
-- **Utah**, Utah Fits All Scholarship: approved. [Utah page](/esa/utah)
+- **Utah**, Utah Fits All Scholarship: approved. You can also order on our store and request reimbursement. [Utah page](/esa/utah)
+- **Wyoming**, Steamboat Legacy Scholarship (ESA): approved. [Wyoming page](/esa/wyoming)
+- **Louisiana**, Louisiana GATOR Scholarship: approved. The 9-Week Starter Units and Extra Student Notebooks are in the marketplace; the printed sets are not listed yet. [Louisiana page](/esa/louisiana)
 
-**Approved, marketplace listing pending** (it can't be ordered in the marketplace yet):
+**Newly approved:**
 
-- **Louisiana**, Louisiana GATOR Scholarship. [Louisiana page](/esa/louisiana)
-- **Wyoming**, Steamboat Legacy Scholarship (ESA). [Wyoming page](/esa/wyoming)
+- **South Carolina**, Education Scholarship Trust Fund: approved December 1, 2026, and set up in ClassWallet. Our South Carolina ordering page is on its way. Until then, email us and we will help you order.
+- **Missouri**, MOScholars: approved vendor. Our listings are waiting on the marketplace's review, so they can't be ordered there yet.
 
-**Applied and waiting:** Florida (Step Up For Students scholarships), West Virginia (Hope Scholarship), South Carolina (Education Scholarship Trust Fund), Georgia (Georgia Promise Scholarship) and Missouri (MOScholars).
+**Applied and waiting:** Florida (Step Up For Students scholarships; families can already buy and request reimbursement, see the [Florida page](/esa/florida)) and West Virginia (Hope Scholarship).
 
 Being an approved or registered vendor means a program allows families to buy from us. It isn't an endorsement by any state agency or program, and each program decides what it will pay for.
 
@@ -90,7 +92,7 @@ In Arizona, Arkansas, New Hampshire and Utah, yes. You can order on our store ($
 
 - **Your program's handbook.** It's the final word on what your program will pay for. Arizona, for example, lists curricula and supplementary materials as a qualified expense, but being a registered vendor doesn't by itself make a purchase allowable, and the program reviews every purchase.
 - **How refunds work.** Refunds on orders paid with program money go back to the program, never to the parent personally.
-- **Whether your listing is live.** In Utah, Louisiana and Wyoming the marketplace listings are waiting on approval (in Utah you can order on our store and request reimbursement in the meantime). Use "Tell me when it opens" on your state's page and we'll write back the day the listing goes live.
+- **Whether your listing is live.** In Louisiana the printed sets are not listed in the marketplace yet, and in Missouri our listings are waiting on review. Email us and we'll write back the day they open.
 
 ## What if my state isn't listed?
 

@@ -424,6 +424,21 @@ export const ESA_STATES: EsaState[] = [
       { label: "Utah State Board of Education, Utah Fits All Scholarship", href: "https://schools.utah.gov/utahfitsallscholarship" },
       { label: "Utah Fits All Handbook (Odyssey, the program manager)", href: "https://support.withodyssey.com/en/articles/17011001-ufa-scholarship-program-handbook" },
     ],
+    // 2026-12-05 Camila (Lane 0 chat ~09:20, relayed to L2): "accept Zack's comp". My Learning Source comps
+    // our $30/mo 5-state tier in exchange for this link on /esa/utah, /esa/louisiana and /esa/wyoming (Gmail
+    // thread 1a1ab9bea4e6ad55: her 11/10 + 11/23 offer, Zack 12/5 06:52 CT "I will give you the $30/mo tier for
+    // free"). Exchanged for something, so rel="sponsored". URL and wording from mylearningsource.com, read
+    // 2026-12-05: its home page links utah.mylearningsource.com/ for "Utah homeschool families, including families
+    // using the Utah Fits All Scholarship". Says nothing about our own listing there (not set up yet).
+    resources: [
+      {
+        name: "My Learning Source",
+        href: "https://utah.mylearningsource.com/",
+        description:
+          "is an independent homeschool marketplace run as a cooperative by education vendors, with a section for Utah families, including families using the Utah Fits All Scholarship. It is not run by the state or the program.",
+        sponsored: true,
+      },
+    ],
     faq: [],
     // Sources checked 2026-10-18 (punch #292). Utah DOES reimburse outside purchases
     // (53F-6-405(11), new May 2026; Odyssey's 2026-27 Spending Guide), and the founder chose
@@ -501,10 +516,13 @@ export const ESA_STATES: EsaState[] = [
     // LA GATOR portal read by Lane 4 ~14:15: both 9-Week Starter Units and both Extra Student Notebooks approved and
     // orderable; the two printed sets were denied for category and Odyssey was asked (14:31) to recategorize them.
     // Items list only what can be ordered, so the Product JSON-LD never offers a set that is not orderable.
+    // 2026-12-05 (L2, from Lane 4's tracker + 12/4 log): Odyssey wrote 12/2 that a listing's category cannot change,
+    // so both printed sets must be RE-UPLOADED as new listings (category Workbooks, new SKUs, waiting on Camila).
+    // They are not "back with the marketplace for review" any more, so the copy says only that they are not listed yet.
     status: "open",
     statusLabel: "Approved · Starter Units and notebooks orderable now",
     summary:
-      "Yes. Eden's Table is an approved service provider for the LA GATOR Scholarship marketplace. Our 9-Week Starter Units and Extra Student Notebooks can be ordered there now, and the printed sets are coming once the marketplace finishes reviewing them.",
+      "Yes. Eden's Table is an approved service provider for the LA GATOR Scholarship marketplace. Our 9-Week Starter Units and Extra Student Notebooks can be ordered there now, and our printed sets are not listed there yet.",
     howToBuy: [
       {
         heading: "1. Order in the marketplace",
@@ -512,13 +530,28 @@ export const ESA_STATES: EsaState[] = [
       },
       {
         heading: "2. The printed sets",
-        body: "Our printed curriculum sets are back with the marketplace for review, so they cannot be ordered there yet. Email us and we will write back the day they open.",
+        body: "Our printed curriculum sets are not listed in the marketplace yet, so they cannot be ordered there. Email us and we will write back the day they open.",
       },
     ],
     items: [STARTER, NOTEBOOK, SDL_STARTER, SDL_NOTEBOOK],
     // 2026-10-18: the LDOE program page, the official home of the program (checked live).
     links: [
       { label: "Louisiana Department of Education, LA GATOR Scholarship Program", href: "https://doe.louisiana.gov/topic-pages/louisiana-school-choice/la-gator" },
+    ],
+    // 2026-12-05 Camila (Lane 0 chat ~09:20, relayed to L2): "accept Zack's comp". My Learning Source comps
+    // our $30/mo 5-state tier in exchange for this link on /esa/utah, /esa/louisiana and /esa/wyoming (Gmail
+    // thread 1a1ab9bea4e6ad55: her 11/10 + 11/23 offer, Zack 12/5 06:52 CT "I will give you the $30/mo tier for
+    // free"). Exchanged for something, so rel="sponsored". URL and wording from mylearningsource.com, read
+    // 2026-12-05: its home page links louisiana.mylearningsource.com/ for "Louisiana homeschool families, including families
+    // using the LA GATOR Scholarship". Says nothing about our own listing there (not set up yet).
+    resources: [
+      {
+        name: "My Learning Source",
+        href: "https://louisiana.mylearningsource.com/",
+        description:
+          "is an independent homeschool marketplace run as a cooperative by education vendors, with a section for Louisiana families, including families using the LA GATOR Scholarship. It is not run by the state or the program.",
+        sponsored: true,
+      },
     ],
     faq: [],
     // Sources checked 2026-10-18 (punch #292). Odyssey's "Approved Curriculum/Books" list
@@ -563,7 +596,7 @@ export const ESA_STATES: EsaState[] = [
           q: "How does Eden's Table fit LA GATOR's rules?",
           a: [
             "Eden's Table is a Bible-based science and nature study curriculum in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. LDOE names curriculum publishers as one kind of GATOR vendor, and Louisiana law says a service provider does not have to change its creed or curricula to accept program funds.",
-            "Eden's Table is an approved LA GATOR service provider. Our 9-Week Starter Units and Extra Student Notebooks can be ordered in the marketplace now, like any other listing. The printed sets are still with the marketplace for review.",
+            "Eden's Table is an approved LA GATOR service provider. Our 9-Week Starter Units and Extra Student Notebooks can be ordered in the marketplace now, like any other listing. Our printed sets are not listed there yet.",
           ],
         },
       ],
@@ -598,6 +631,21 @@ export const ESA_STATES: EsaState[] = [
     items: [SET, STARTER, NOTEBOOK, SDL_SET, SDL_STARTER, SDL_NOTEBOOK],
     links: [
       { label: "Wyoming ESA Family Handbook", href: "https://edu.wyoming.gov/wp-content/uploads/2025/04/ESA-Family-Handbook.pdf" },
+    ],
+    // 2026-12-05 Camila (Lane 0 chat ~09:20, relayed to L2): "accept Zack's comp". My Learning Source comps
+    // our $30/mo 5-state tier in exchange for this link on /esa/utah, /esa/louisiana and /esa/wyoming (Gmail
+    // thread 1a1ab9bea4e6ad55: her 11/10 + 11/23 offer, Zack 12/5 06:52 CT "I will give you the $30/mo tier for
+    // free"). Exchanged for something, so rel="sponsored". URL and wording from mylearningsource.com, read
+    // 2026-12-05: its home page links wyoming.mylearningsource.com/ for "Wyoming homeschool families, including families
+    // using the Steamboat Legacy Scholarship". Says nothing about our own listing there (not set up yet).
+    resources: [
+      {
+        name: "My Learning Source",
+        href: "https://wyoming.mylearningsource.com/",
+        description:
+          "is an independent homeschool marketplace run as a cooperative by education vendors, with a section for Wyoming families, including families using the Steamboat Legacy Scholarship. It is not run by the state or the program.",
+        sponsored: true,
+      },
     ],
     faq: [],
     // Sources checked 2026-10-18 (punch #292): the 2026-27 Family Handbook (updated
@@ -989,17 +1037,26 @@ export const ESA_PENDING: { state: string; program: string; note: string; href?:
   // 2026-11-20 (Lane 2c, Camila's Lane 4 pick "Florida + receipt form"): href = its own step-by-step page, web/pages/esa/florida.astro.
   { state: "Florida", program: "Step Up For Students scholarships", href: "/esa/florida", note: "PEP and FES-UA families can buy now and ask for reimbursement through July 31, 2027 (reviews can take up to 60 days). If AAA manages your scholarship, its handbook does not cover teacher's editions, so the Teacher's Guide may not be reimbursed. Our provider application is submitted and waiting on review." },
   // 2026-11-20 Camila (Lane 4 chat, relayed 10:56): "change WV to call scheduled Dec 4".
-  { state: "West Virginia", program: "Hope Scholarship", note: "Provider application submitted September 2026. Onboarding call scheduled December 4, 2026." },
-  // 2026-11-20 Camila (Lane 4 chat, relayed 10:53): "change SC to declined, resubmitting Tuesday".
-  // 2026-11-24 Camila resubmitted it (Lane 4, ~11:00 CT, confirmation page: the State answers by email in 5-10 business days).
-  { state: "South Carolina", program: "Education Scholarship Trust Fund", note: "Provider application resubmitted November 24, 2026, pending review." },
-  // 2026-11-20 Camila (Lane 4 chat, relayed 11:19): "change GA to under appeal, sent to state Nov 19".
-  { state: "Georgia", program: "Georgia Promise Scholarship", note: "Vendor application under appeal. Appeal sent to the state November 19, 2026." },
-  // 2026-11-20 Camila (Lane 4 chat, relayed 11:12): "change MO to pending review, submitted Nov 17".
-  { state: "Missouri", program: "MOScholars", note: "Vendor application submitted November 17, 2026, pending review." },
+  // 2026-12-05 (L2): the 12/4 call did not happen (Hope Engagement Center 12/4 15:15 CT, "we could not connect";
+  // Camila replied she will pick a new time; thread 1a242e9da53c7d85).
+  { state: "West Virginia", program: "Hope Scholarship", note: "Provider application submitted September 2026. Onboarding call being rescheduled." },
+  // 2026-12-05 (L2): South Carolina (approved 12/1) and Missouri (vendor approved 11/25) moved to ESA_NEWLY_APPROVED.
+  // Georgia removed: closed 12/4, the denial is final (Odyssey 12/2, state decision; Lane 4 tracker lesson 19).
   // 2026-11-20 Camila (Lane 4 chat, relayed ~17:50): "change Indiana to referred to ClassWallet Marketplace". IDOE wrote 11/19
   // (thread 1a1ebe139479c3af) that it is submitting us to ClassWallet for the Marketplace; Indiana pays curriculum only there.
   { state: "Indiana", program: "Education Scholarship Account", note: "Referred by the Indiana Department of Education to the ClassWallet Marketplace, November 2026. Not orderable there yet." },
+];
+
+/** Approved, but no full state page here yet (no ESA_STATES entry, so not in the state cards or the count).
+    Plain facts only, and never "order now" where nothing can be ordered. Source: Lane 4's
+    ESA_All_States_Approval_Tracker.md (SC + MO rows) and its 12/4 log, read 2026-12-05. */
+export const ESA_NEWLY_APPROVED: { state: string; program: string; note: string }[] = [
+  // SC approved 12/1 13:46 CT (Smartsheet, thread 1a23324ca36130fb); ClassWallet SC-ESTF link confirmed 12/4 ~19:25 CT
+  // (Camila signed in; "already linked to this organization"). Families pay vendors by ClassWallet Pay Vendor (invoice)
+  // or the Marketplace (tracker). Our invoice form covers AZ / AR / AL / NH only, so the page offers email for now.
+  { state: "South Carolina", program: "Education Scholarship Trust Fund", note: "Approved December 1, 2026, and set up in ClassWallet. Our South Carolina ordering page is on its way. Until then, email us and we will help you order." },
+  // MO vendor approved 11/25 11:24 CT, bank connected; 6 offerings submitted 11/25, all Pending Approval at Odyssey.
+  { state: "Missouri", program: "MOScholars", note: "Approved vendor since November 25, 2026. Our listings are waiting on the marketplace's review, so they cannot be ordered there yet." },
 ];
 
 /** Programs where Eden's Table has NOT applied, with how they work for us. Never shown as "applied". */
@@ -1031,7 +1088,8 @@ export const ESA_ALSO_LISTED = [
 /** Last content review of the ESA pages. Bump it when what they say changes (see
     the rules at the top). */
 // 2026-11-24: South Carolina resubmitted (the ESA_PENDING line changed in #836; this bump was missed there).
-export const ESA_UPDATED_ISO = "2026-11-24";
+// 2026-12-05: SC + MO approved, GA closed, WV call rescheduling, LA printed sets wording, My Learning Source links.
+export const ESA_UPDATED_ISO = "2026-12-05";
 
 /** The same date as shown on the pages, e.g. "September 2026". */
 export const ESA_UPDATED = new Date(`${ESA_UPDATED_ISO}T12:00:00Z`).toLocaleDateString("en-US", {

@@ -97,4 +97,4 @@ Not sure where to start? Children in K-2 start with Sprouts. Kids in grades 3-5 
 
 If it fits your family, the first nine weeks are a $39 download ([Sprouts](/starter) or [Seedlings](/starter/seedlings)), and the [whole 36-week year in print](/books) is $249 plus $12 shipping.
 
-Using an ESA or scholarship? Eden's Table is an approved or registered vendor in seven programs, and the [ESA page](/esa) shows how buying works in each state.
+Using an ESA or scholarship? Eden's Table is an approved or registered vendor in nine programs, and the [ESA page](/esa) shows how buying works in each state.
