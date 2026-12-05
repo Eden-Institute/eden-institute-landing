@@ -17,7 +17,8 @@
  * - Keep these words OFF every page: herbalism, herbal, herb, remedy, medicine,
  *   medicinal, health, wellness, healing, tea, tincture, body pattern, terrain,
  *   clinical. Four state reviews flagged them against medical and nutrition
- *   prohibitions. "Science and nature study" is the accurate, locked framing.
+ *   prohibitions. Since 2026-12-05 (Camila, Lane 4 review page; Georgia denied on "nature study") the
+ *   framing is "a Bible-based science curriculum in plant science (botany)", never "nature study" as the subject.
  * - No em dashes in visible copy.
  * - Never say a family CAN buy somewhere they cannot yet. A pending listing is
  *   described as pending.
@@ -368,7 +369,7 @@ export const ESA_STATES: EsaState[] = [
         {
           q: "How does Eden's Table fit Arizona's rules?",
           a: [
-            "Eden's Table is an off-the-shelf, Bible-based science and nature study curriculum in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. Science is one of the five subjects Arizona requires part of every ESA to cover.",
+            "Eden's Table is an off-the-shelf, Bible-based science curriculum in plant science (botany), in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. Science is one of the five subjects Arizona requires part of every ESA to cover.",
             "Eden's Table is a registered Arizona ESA vendor, which by itself does not make a purchase allowable. Our Arizona invoice is made for one student and shows our name, address and contact details, the invoice date and number, the student's name, each book with its price, and the total. The ClassWallet processing fee is its own line, which the handbook allows a vendor to charge.",
             "Our books are printed to order and arrive about two to three weeks after payment, so allow for that if you order close to the end of June.",
           ],
@@ -486,7 +487,7 @@ export const ESA_STATES: EsaState[] = [
         {
           q: "How does Eden's Table fit Utah Fits All's rules?",
           a: [
-            "Eden's Table is a Bible-based science and nature study curriculum in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. Utah law says the program manager may not require a provider to change its creed or curricula to accept scholarship funds.",
+            "Eden's Table is a Bible-based science curriculum in plant science (botany), in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. Utah law says the program manager may not require a provider to change its creed or curricula to accept scholarship funds.",
             "Eden's Table is an approved Utah Fits All vendor. Our listings are open in the Utah Fits All marketplace. You can also order on our store and request reimbursement: the order confirmation email is an itemized receipt with the seller, the date, each item, the total paid and the card's last four digits, and our printed set costs the same $261 with shipping as our marketplace listing. Ordering in the marketplace needs no receipt to upload.",
           ],
         },
@@ -595,7 +596,7 @@ export const ESA_STATES: EsaState[] = [
         {
           q: "How does Eden's Table fit LA GATOR's rules?",
           a: [
-            "Eden's Table is a Bible-based science and nature study curriculum in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. LDOE names curriculum publishers as one kind of GATOR vendor, and Louisiana law says a service provider does not have to change its creed or curricula to accept program funds.",
+            "Eden's Table is a Bible-based science curriculum in plant science (botany), in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. LDOE names curriculum publishers as one kind of GATOR vendor, and Louisiana law says a service provider does not have to change its creed or curricula to accept program funds.",
             "Eden's Table is an approved LA GATOR service provider. Our 9-Week Starter Units and Extra Student Notebooks can be ordered in the marketplace now, like any other listing. Our printed sets are not listed there yet.",
           ],
         },
@@ -691,7 +692,7 @@ export const ESA_STATES: EsaState[] = [
         {
           q: "How does Eden's Table fit Wyoming's rules?",
           a: [
-            "Eden's Table is a Bible-based science and nature study curriculum in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. Science is one of Wyoming's required subjects, and Wyoming law says a provider does not have to change its creed or curriculum to accept ESA payments.",
+            "Eden's Table is a Bible-based science curriculum in plant science (botany), in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. Science is one of Wyoming's required subjects, and Wyoming law says a provider does not have to change its creed or curriculum to accept ESA payments.",
             "Rooted in Faith Ventures LLC, which publishes Eden's Table, is on the WDE's list of registered providers and vendors. Our listings are open in the Wyoming ESA marketplace, and you order them there like any other pre-approved product.",
           ],
         },
@@ -814,7 +815,7 @@ export const ESA_STATES: EsaState[] = [
         {
           q: "How does Eden's Table fit Arkansas's rules?",
           a: [
-            "Eden's Table is a Bible-based science and nature study curriculum in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. Under the EFA rule, a provider does not have to change its creed or curriculum to be approved or to accept EFA payments.",
+            "Eden's Table is a Bible-based science curriculum in plant science (botany), in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. Under the EFA rule, a provider does not have to change its creed or curriculum to be approved or to accept EFA payments.",
             "Eden's Table is an approved Arkansas EFA vendor. Our Arkansas invoice is made for one student and shows our name and contact details, the student's name, each book with its price and the total due, so you can upload it as a Direct Pay request. If you pay on our store instead, the order confirmation email is the itemized receipt for a reimbursement request. ADE still reviews every request.",
           ],
         },
@@ -910,7 +911,7 @@ export const ESA_STATES: EsaState[] = [
         {
           q: "How does Eden's Table fit Alabama's rules?",
           a: [
-            "Eden's Table is a Bible-based science and nature study curriculum in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. Science and religion are both approved subjects in Alabama.",
+            "Eden's Table is a Bible-based science curriculum in plant science (botany), in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. Science and religion are both approved subjects in Alabama.",
             "Eden's Table is on ALDOR's list of approved Education Service Providers. Our Alabama invoice shows each of the details above, never names the program or ClassWallet, and lists only our own curriculum. You choose Curriculum and supplemental reading materials when you submit it.",
           ],
         },
@@ -1011,7 +1012,7 @@ export const ESA_STATES: EsaState[] = [
         {
           q: "How does Eden's Table fit New Hampshire's rules?",
           a: [
-            "Eden's Table is a Bible-based science and nature study curriculum in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. No food or other supplies come with it. New Hampshire's EFA law says a provider does not have to change its creed or curriculum to accept EFA payments.",
+            "Eden's Table is a Bible-based science curriculum in plant science (botany), in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. No food or other supplies come with it. New Hampshire's EFA law says a provider does not have to change its creed or curriculum to accept EFA payments.",
             "Eden's Table is an approved New Hampshire EFA provider. Our New Hampshire invoice is made for one student and shows the vendor's name and address, the invoice date, a description of each book and the amount due for that student. It ships only to the New Hampshire address you have on file with the program. CSF still reviews and decides on every request.",
           ],
         },
@@ -1024,6 +1025,108 @@ export const ESA_STATES: EsaState[] = [
         { label: "New Hampshire RSA 194-F, Education Freedom Accounts", href: "https://gc.nh.gov/rsa/html/XV/194-F/194-F-mrg.htm" },
       ],
       checked: "October 18, 2026",
+    },
+  },
+  {
+    // 2026-12-05 (Lane 2, Camila's go relayed by Lane 4 ~15:5x CT: "Tell Lane 2 to go ahead with SC and wording"; plan
+    // = Lane 4 tracker sec. 8a). Approved 2026-12-01 (Smartsheet, thread 1a23324ca36130fb); ClassWallet SC-ESTF link
+    // confirmed 2026-12-04. Every rule below re-read 2026-12-05 by L2 from the sources listed in `guide.sources`:
+    // provider guide p.3-4 (no reimbursement to families; approved provider list public and in ClassWallet), p.5
+    // (textbooks K-12 incl. Science), p.6 (Pay Vendor invoice fields, students listed separately, parent submits under
+    // each student's account, no handwritten documents); SCDE ESTF FAQ Q5 (Option 1-3 homeschool association members
+    // not eligible; the ESTF agreement satisfies compulsory attendance, 59-8-115(i)); S.C. Code Title 59 Ch. 8
+    // (qualifying expense (b) textbooks/curriculum; providers need not alter creeds, practices or curriculum).
+    // Not stated anywhere, so not on the page: a review time, a processing fee, an ACH timeline.
+    slug: "south-carolina",
+    state: "South Carolina",
+    program: "South Carolina Education Scholarship Trust Fund (ESTF)",
+    short: "South Carolina ESTF",
+    platform: "ClassWallet, for the South Carolina Department of Education",
+    approved: "December 2026",
+    status: "open",
+    statusLabel: "Approved · order by invoice today",
+    summary:
+      "Yes. Eden's Table is an approved South Carolina Education Scholarship Trust Fund provider, and you can order today with an invoice paid through ClassWallet Pay Vendor.",
+    howToBuy: [
+      {
+        heading: "1. Make your invoice with the form below",
+        body: "Enter the parent's name as it shows in ClassWallet, the student's first and last name, what the student needs, and where we should ship the books. Your invoice is ready to download right away, and we email you a copy. Each student gets their own invoice, because South Carolina asks you to submit an invoice under each student's account.",
+      },
+      {
+        heading: "2. Pay it in ClassWallet",
+        body: "Sign in to ClassWallet, choose Pay Vendor, and find Eden's Table or Rooted in Faith Ventures (the company that publishes Eden's Table). Upload the invoice under that student's account for exactly the total shown. South Carolina does not reimburse families who pay out of pocket, so pay through ClassWallet rather than on our store.",
+      },
+      {
+        heading: "3. We print and ship",
+        body: "As soon as payment arrives we order your books. They are printed to order, so plan on about two to three weeks from there.",
+      },
+    ],
+    items: [SET, NOTEBOOK, SDL_SET, SDL_NOTEBOOK],
+    links: [
+      { label: "South Carolina Department of Education, Education Scholarship Trust Fund", href: "https://ed.sc.gov/newsroom/strategic-engagement/education-scholarship-trust-fund-program/" },
+      { label: "SC ESTF program site", href: "https://sc-estf-program.com/en" },
+      { label: "2026-27 SC ESTF Education Service Provider Guide", href: "https://sc-estf-program.com/hubfs/2026-2027-SC-ESTF-Service-Provider-Guide.pdf" },
+    ],
+    faq: [],
+    guide: {
+      heading: "South Carolina ESTF approved curriculum: what the program pays for",
+      intro:
+        "South Carolina approves education service providers, and families pay them through ClassWallet. Here is how that works for a curriculum purchase, with Eden's Table as the example.",
+      sections: [
+        {
+          q: "How does South Carolina approve curriculum for ESTF?",
+          a: [
+            "It approves providers. The South Carolina Department of Education approves education service providers, and the list of approved and registered providers is public and also shows inside ClassWallet. Eden's Table was approved as a provider on December 1, 2026.",
+          ],
+        },
+        {
+          q: "What does South Carolina count as a curriculum expense?",
+          a: [
+            "South Carolina's ESTF law counts textbooks, curriculum and other instructional materials, including supplemental materials a curriculum requires, as qualifying expenses. The program's provider guide lists textbooks for kindergarten through 12th grade in math, English, science, social studies, foreign language, art and music.",
+          ],
+        },
+        {
+          q: "What does an ESTF Pay Vendor invoice need?",
+          a: [
+            "Every payment through Pay Vendor needs an invoice. Handwritten documents are not accepted, and the parent submits the invoice under the student's own account. If an invoice covers more than one student, each one has to be listed separately. The provider guide lists what the invoice must show:",
+          ],
+          list: [
+            "The provider's name and address",
+            "The student's name",
+            "The parent's name",
+            "The date of the invoice",
+            "The date of service",
+            "What the payment is for",
+            "The total amount due",
+          ],
+        },
+        {
+          q: "Can homeschool families use ESTF?",
+          a: [
+            "Families enrolled in an Option 1, 2 or 3 homeschool association are not eligible. Families can still educate their children at home through the program: the signed ESTF agreement satisfies South Carolina's compulsory attendance requirement, and the Department of Education says some families choose this to buy curricular materials, technology, tutoring and educational therapies.",
+          ],
+        },
+        {
+          q: "Can I pay first and get reimbursed?",
+          a: [
+            "No. The provider guide says there is no reimbursement to families. Every payment goes to an approved, registered provider through ClassWallet.",
+          ],
+        },
+        {
+          q: "How does Eden's Table fit South Carolina's rules?",
+          a: [
+            "Eden's Table is a Bible-based science curriculum in plant science (botany), in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. South Carolina's ESTF law says education service providers do not have to change their creeds, practices or curriculum to accept ESTF payments.",
+            "Our South Carolina invoice is made for one student and shows our name and address, the student's and parent's names, the invoice date, the date of service, what the payment is for and the total due. The program still decides what it will pay for.",
+          ],
+        },
+      ],
+      sources: [
+        { label: "SC ESTF, 2026-27 Education Service Provider Guide", href: "https://sc-estf-program.com/hubfs/2026-2027-SC-ESTF-Service-Provider-Guide.pdf" },
+        { label: "South Carolina Department of Education, ESTF FAQ", href: "https://ed.sc.gov/newsroom/estf-faq/" },
+        { label: "South Carolina Department of Education, Education Scholarship Trust Fund program", href: "https://ed.sc.gov/newsroom/strategic-engagement/education-scholarship-trust-fund-program/" },
+        { label: "S.C. Code of Laws, Title 59, Chapter 8 (Education Scholarship Trust Fund)", href: "https://www.scstatehouse.gov/code/t59c008.php" },
+      ],
+      checked: "December 5, 2026",
     },
   },
 ];
@@ -1051,10 +1154,7 @@ export const ESA_PENDING: { state: string; program: string; note: string; href?:
     Plain facts only, and never "order now" where nothing can be ordered. Source: Lane 4's
     ESA_All_States_Approval_Tracker.md (SC + MO rows) and its 12/4 log, read 2026-12-05. */
 export const ESA_NEWLY_APPROVED: { state: string; program: string; note: string }[] = [
-  // SC approved 12/1 13:46 CT (Smartsheet, thread 1a23324ca36130fb); ClassWallet SC-ESTF link confirmed 12/4 ~19:25 CT
-  // (Camila signed in; "already linked to this organization"). Families pay vendors by ClassWallet Pay Vendor (invoice)
-  // or the Marketplace (tracker). Our invoice form covers AZ / AR / AL / NH only, so the page offers email for now.
-  { state: "South Carolina", program: "Education Scholarship Trust Fund", note: "Approved December 1, 2026, and set up in ClassWallet. Our South Carolina ordering page is on its way. Until then, email us and we will help you order." },
+  // South Carolina left this list 2026-12-05: it has its own page and invoice route now (ESA_STATES "south-carolina").
   // MO vendor approved 11/25 11:24 CT, bank connected; 6 offerings submitted 11/25, all Pending Approval at Odyssey.
   { state: "Missouri", program: "MOScholars", note: "Approved vendor since November 25, 2026. Our listings are waiting on the marketplace's review, so they cannot be ordered there yet." },
 ];
@@ -1089,6 +1189,7 @@ export const ESA_ALSO_LISTED = [
     the rules at the top). */
 // 2026-11-24: South Carolina resubmitted (the ESA_PENDING line changed in #836; this bump was missed there).
 // 2026-12-05: SC + MO approved, GA closed, WV call rescheduling, LA printed sets wording, My Learning Source links.
+// 2026-12-05 PM: /esa/south-carolina + SC invoice route; "science and nature study" -> plant science (botany).
 export const ESA_UPDATED_ISO = "2026-12-05";
 
 /** The same date as shown on the pages, e.g. "September 2026". */

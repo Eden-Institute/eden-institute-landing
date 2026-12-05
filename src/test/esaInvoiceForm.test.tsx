@@ -121,7 +121,7 @@ describe("Seedlings choices", () => {
   });
 
   it("offers the Seedlings notebook wherever the Sprouts notebook is offered", () => {
-    for (const code of ["AZ", "AR", "AL", "NH"] as const) {
+    for (const code of ["AZ", "AR", "AL", "NH", "SC"] as const) {
       const c = ESA_STATE_OPTIONS[code].choices;
       expect(c.includes("sdl_nb"), code).toBe(c.includes("notebook"));
     }

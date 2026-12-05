@@ -145,6 +145,26 @@ for (const code of ["AZ", "AR", "AL", "NH"] as const) {
   });
 }
 
+// 2026-12-05: South Carolina ESTF (provider guide p.6 fields; the invoice names the program, Camila's pick).
+Deno.test("renders a one-page SC invoice: program named, Parent, Date of service, no fee, no Starter", async () => {
+  const scAddr = { line1: "1 Main St", line2: "", city: "Columbia", region: "SC", zip: "29201" };
+  const p = parseSubmission(base({ state: "SC", address: scAddr }));
+  assert(p.ok);
+  const [plan] = planInvoices(p.value);
+  assertEquals([plan.feeCents, plan.totalCents], [0, 26100]);
+  const out = await renderInvoicePdf(plan, "ET-SC-2026-001", "2026-12-07");
+  assert(out.bytes.length > 1000 && out.bytes.length < 60000, `size ${out.bytes.length}`);
+  const t = out.text.replace(/\s+/g, " ");
+  for (const want of ["ET-SC-2026-001", "12/07/2026", "Program: South Carolina Education Scholarship Trust Fund (ESTF)", "Payment: ClassWallet, Pay Vendor", "Date of service: 12/28/2026", "Parent", "What this payment is for", "Total amount due", "Rooted in Faith Ventures LLC"]) {
+    assert(t.includes(want), `missing "${want}" in ${t}`);
+  }
+  assert(!/2\.0408%|deducts/i.test(t), "no fee line on SC");
+  const starter = parseSubmission(base({ state: "SC", address: scAddr, students: [{ first: "Sam", last: "Doe", choice: "starter" }] }));
+  assert(!starter.ok, "the Starter is Alabama-only");
+  assertEquals(ESA_STATE_OPTIONS.SC.choices, STATE_RULES.SC.choices);
+  assertEquals(ESA_STATE_OPTIONS.SC.feeRate, STATE_RULES.SC.feeRate);
+});
+
 Deno.test("an unencodable name does not crash the render", async () => {
   const p = parseSubmission(base({ students: [{ first: "Bảo", last: "Nguyễn", choice: "set" }] }));
   assert(p.ok);

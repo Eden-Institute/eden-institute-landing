@@ -90,7 +90,7 @@ for (const text of visibleCopy) {
 
 const canonical = `https://edeninstitute.health/esa/${s.slug}`;
 const title = `Use ${s.short} Funds for Eden's Table K-5 Curriculum`;
-const description = `${s.summary} Bible-based science and nature study for grades K-2 (Sprouts) and 3-5 (Seedlings).`;
+const description = `${s.summary} A Bible-based science curriculum in plant science (botany) for grades K-2 (Sprouts) and 3-5 (Seedlings).`;
 
 const mailSubject =
   s.status === "listing_pending"
@@ -196,7 +196,7 @@ const jsonLd = [
 ];
 
 const orgDescription =
-  "Publisher of Eden's Table, a Bible-based science and nature study curriculum for homeschooling families.";
+  "Publisher of Eden's Table, a Bible-based science curriculum in plant science (botany) for homeschooling families.";
 
 // Instant-invoice form: only where the program pays by invoice today (status "open").
 const invoiceState = s.status === "open" ? ESA_INVOICE_STATE_BY_SLUG[s.slug] : undefined;
@@ -436,7 +436,7 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
   <footer class="px-6 py-8 text-center" style="background-color:hsl(var(--eden-bark))">
     <p class="font-serif text-lg font-semibold" style="color:hsl(var(--eden-parchment))">Eden's Table</p>
     <p class="font-body text-xs mt-1" style="color:hsl(var(--eden-parchment) / 0.6)">
-      A Bible-based science and nature study curriculum · Published by Rooted in Faith Ventures LLC,
+      A Bible-based science curriculum in plant science (botany) · Published by Rooted in Faith Ventures LLC,
       303 Holly Cir, Unit 3262, Clarksville, Tennessee 37043
     </p>
   </footer>

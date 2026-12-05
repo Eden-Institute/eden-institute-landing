@@ -1,4 +1,4 @@
-// esa-invoice: the public order form on /esa/<state> (Arizona, Arkansas, Alabama, New Hampshire).
+// esa-invoice: the public order form on /esa/<state> (Arizona, Arkansas, Alabama, New Hampshire, South Carolina).
 // Added 2026-09-14. A family fills in the form, and this function:
 //   1. validates the order against the per-state rules (_shared/esa-invoice.ts),
 //   2. claims the form fill's idempotency key (esa_claim_invoice_request): a retry of the same fill
