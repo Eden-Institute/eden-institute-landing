@@ -1327,6 +1327,80 @@ ${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;
   return { subject: 'What weeks 2 through 9 look like', html };
 }
 
+// Day-10 Starter note, version B (DRAFT 2026-12-05, Lane 1, LEAN PLAN "rebuild the free-week Starter offer").
+// 30 days to 12/5: version A went to 166 families, 66 opened, 1 clicked to Starter, 0 Starter sales since 9/30.
+// B changes three things at once (volume is too small to test them one by one): it does not assume the family
+// finished week 1 (the Lesson 5 emails are opened by far fewer families than Lesson 1), it is shorter, and it
+// carries one permissioned family quote (web/lib/familyQuotes.ts, Lynn, written permission 2026-11-30), word for
+// word with the cut marked. Same price, credit line, sender, footer and two links as A. No em dashes.
+function buildFreeWeekStarterEmailV2(
+  rawFirstName: string | null,
+  band: 'sprouts' | 'seedlings',
+): { subject: string; html: string } {
+  const name = String(rawFirstName ?? '').trim()
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const greeting = name && name.toLowerCase() !== 'friend' ? `Hi ${name}!` : 'Hi there!';
+  const para = (t: string) =>
+    `<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;margin:0 0 14px 0;">${t}</p>`;
+  const small = (t: string) =>
+    `<p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:#888888;margin:0 0 4px 0;">${t}</p>`;
+  const a = (text: string, url: string) => `<a href="${url}" style="color:#2E3D32;text-decoration:underline;">${text}</a>`;
+  const url = band === 'sprouts' ? 'https://edeninstitute.health/starter' : 'https://edeninstitute.health/starter/seedlings';
+  const s = band === 'sprouts'
+    ? {
+      plant: 'lavender',
+      band: 'Sprouts',
+      next: 'Week 2 is chamomile, and every word you say is written out for you.',
+      stories: 'the four read-aloud stories that fall in those weeks',
+    }
+    : {
+      plant: 'elderberry',
+      band: 'Seedlings',
+      next: 'Week 2 is tulsi, and every daily lesson is written out in the Teacher&rsquo;s Guide, ready to open and teach.',
+      stories: 'the read-aloud storybook for those weeks',
+    };
+  const quote =
+    '&hellip;My biggest takeaway, though, was realizing I didn&rsquo;t have to know everything to teach my children. I didn&rsquo;t need all the answers; I could learn right alongside them.';
+  const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:16px;background-color:#ffffff;">
+<div style="display:none;max-height:0;overflow:hidden;">Finished ${s.plant} week, or still getting to it? Here is what comes next.</div>
+<div style="max-width:560px;">
+${para(greeting)}
+${para(`Maybe you finished ${s.plant} week already, or maybe it is printed and waiting for the right Monday. Either way, here is what comes next.`)}
+${para(`Weeks 1 through 9 of ${s.band} are a $39 download you can open tonight: ${a(`start ${s.band} weeks 1 to 9`, url)}.`)}
+${para(s.next)}
+${para('A mom of three who used the lessons with her kids wrote me this:')}
+<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;margin:0 0 4px 0;padding-left:12px;border-left:3px solid #DCE3D5;font-style:italic;">&ldquo;${quote}&rdquo;</p>
+<p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#555555;margin:0 0 14px 0;padding-left:12px;">Lynn Benson, The Roaming Mama, who used the free six-week sample</p>
+${para(`You get the Teacher&rsquo;s Guide, the Student Notebook and ${s.stories}, as PDFs you print at home, for every child you teach.`)}
+${para(`And if you go on to the printed ${s.band} year later, the $39 you paid comes off it, so the set is $210 instead of $249.`)}
+${para(`${a(`Start ${s.band} weeks 1 to 9 for $39`, url)}`)}
+${para('Not ready? That is okay. Your free week is still yours, and I will keep sending you a plant idea every Friday.')}
+${para('Camila')}
+<div style="border-top:1px solid #eeeeee;margin:28px 0 12px 0;"></div>
+${small('You&rsquo;re receiving this because you requested a free week of Eden&rsquo;s Table from The Eden Institute.')}
+${small('Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043')}
+${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;">Unsubscribe</a>')}
+</div>
+</body></html>`;
+  return { subject: 'Ready for week 2?', html };
+}
+
+// Day-10 A/B split (2026-12-05). Must be INDEPENDENT of day7Variant, or every Day 7 B family would also get
+// Day 10 B and neither test could be read. FNV-1a's LOW bit is only the XOR of the characters' low bits (the
+// prime is odd), so salting and taking h % 2 again gives the same or the inverted split, never an independent
+// one. This reads bit 16 of the salted hash instead: on 5,000 synthetic and the 100 real Day 7 addresses the
+// four Day7 x Day10 cells come out about equal. Python twin in the Day 7 research MD. Do not change mid-test.
+function day10Variant(email: string): 'A' | 'B' {
+  let h = 0x811c9dc5;
+  for (const ch of `${email.trim().toLowerCase()}#day10`) {
+    h ^= ch.codePointAt(0) ?? 0;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return ((h >>> 16) & 1) === 0 ? 'A' : 'B';
+}
+
 // Day-7 check-in after a free week (founder-approved copy, 2026-09-24). Deliberately
 // plain: no header, no button, no link in the body, because it is meant to read
 // like a note from Camila and to earn a reply (reply_to is hello@). The footer
@@ -1596,8 +1670,14 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
           });
           continue;
         }
-        built = buildFreeWeekStarterEmail(row.first_name, band);
-        emailKey = `magnet_starter_${band}`;
+        // 2026-12-05: A/B (founder go on the Lane 1 review page). A = the 10/14 note, B = the rebuilt one.
+        if (day10Variant(email) === 'B') {
+          built = buildFreeWeekStarterEmailV2(row.first_name, band);
+          emailKey = `magnet_starter_v2_${band}`;
+        } else {
+          built = buildFreeWeekStarterEmail(row.first_name, band);
+          emailKey = `magnet_starter_${band}`;
+        }
       } else if (pos === 3) {
         built = buildMagnetWeek3FacebookEmail(firstName);
         emailKey = MAGNET_KEY_BY_POS[3];
