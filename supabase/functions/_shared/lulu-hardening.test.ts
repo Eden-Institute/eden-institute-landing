@@ -470,8 +470,63 @@ Deno.test('L5: checkPrintFileUrl tells a PDF from an error, a web page and silen
   });
   assertEquals(page.state, 'bad');
   assertStringIncludes(page.detail, 'not a PDF');
-  const silent = await pf.checkPrintFileUrl('https://f.test/a', { fetchImpl: () => Promise.reject(new TypeError('connection reset')) });
+  const silent = await pf.checkPrintFileUrl('https://f.test/a', { fetchImpl: () => Promise.reject(new TypeError('connection reset')), retryDelayMs: 0 });
   assertEquals(silent.state, 'unreachable');
+});
+
+// 2026-12-05: one Google Drive 503 made the 8 AM digest call a healthy Read-Aloud a PROBLEM (L12 diagnosis).
+Deno.test('L5 (12/5): a busy host (408, 429, 5xx) is unreachable, never bad, and is tried once more', async () => {
+  const seq = (...answers: (number | 'pdf' | 'reset')[]) => {
+    let n = 0;
+    const calls = () => n;
+    const fetchImpl = () => {
+      const a = answers[Math.min(n++, answers.length - 1)];
+      if (a === 'reset') return Promise.reject(new TypeError('connection reset'));
+      if (a === 'pdf') return Promise.resolve(new Response('%PDF-1.4 ...', { status: 206 }));
+      return Promise.resolve(new Response('busy', { status: a, headers: { 'content-type': 'text/html' } }));
+    };
+    return { fetchImpl, calls };
+  };
+  // A blip then the file: ok, and it took exactly two reads.
+  const blip = seq(503, 'pdf');
+  const recovered = await pf.checkPrintFileUrl('https://f.test/a', { fetchImpl: blip.fetchImpl, retryDelayMs: 0 });
+  assertEquals([recovered.state, blip.calls()], ['ok', 2]);
+  // Busy twice: unreachable (the digest shows "could not check", a submit is not failed), still two reads.
+  for (const st of [408, 429, 500, 502, 503, 504]) {
+    const busy = seq(st, st);
+    const r = await pf.checkPrintFileUrl('https://f.test/a', { fetchImpl: busy.fetchImpl, retryDelayMs: 0 });
+    assertEquals([r.state, r.status, busy.calls()], ['unreachable', st, 2], `HTTP ${st}`);
+    assertStringIncludes(r.detail, `HTTP ${st}`);
+    assertStringIncludes(r.detail, 'again after one retry');
+    assert(pf.isTransientStatus(st));
+  }
+  // A busy answer, then a definite one: the definite answer wins.
+  const thenGone = seq(503, 404);
+  const g = await pf.checkPrintFileUrl('https://f.test/a', { fetchImpl: thenGone.fetchImpl, retryDelayMs: 0 });
+  assertEquals([g.state, g.status], ['bad', 404]);
+  // Silence then the file: ok.
+  const reset = seq('reset', 'pdf');
+  assertEquals((await pf.checkPrintFileUrl('https://f.test/a', { fetchImpl: reset.fetchImpl, retryDelayMs: 0 })).state, 'ok');
+  // A definite wrong answer is never retried: a dead link is reported on the first read.
+  for (const st of [400, 401, 403, 404, 410]) {
+    const dead = seq(st, 'pdf');
+    const r = await pf.checkPrintFileUrl('https://f.test/a', { fetchImpl: dead.fetchImpl, retryDelayMs: 0 });
+    assertEquals([r.state, r.status, dead.calls()], ['bad', st, 1], `HTTP ${st}`);
+    assertFalse(pf.isTransientStatus(st));
+  }
+});
+
+Deno.test('L5 (12/5): a file host answering 503 does not fail a paid order; the job still goes to Lulu', async () => {
+  const w = world();
+  const f = stubFetch({ fileStatus: 503, fileBody: 'Service Unavailable' });
+  try {
+    const r = await lf.submitLuluJob(w.db, { ...job(w) } as any, fakeApi([]).api);
+    assertEquals(r.status, 'submitted');
+    assertEquals(f.calls.posts, 1);
+    assert(f.calls.files >= 2, `each file was read and re-read (${f.calls.files} reads)`);
+  } finally {
+    f.restore();
+  }
 });
 
 Deno.test('L5: a server that ignores Range is read for one chunk only, never the whole file', async () => {

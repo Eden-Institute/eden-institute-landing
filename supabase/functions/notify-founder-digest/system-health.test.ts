@@ -181,6 +181,15 @@ Deno.test('L5: a dead print file is a problem; a silent host is "could not check
   assertStringIncludes(dead.lulu_files.detail, 'HTTP 404');
   const quiet = byKey({ ...healthy(), luluFiles: { checked: 18, bad: [], unreachable: ['x (cover): no answer (TimeoutError)'] } });
   assertEquals(quiet.lulu_files.ok, null);
+  // 2026-12-05: a Drive 503 now lands in unreachable (print-file-check.ts), so the digest says "did not answer",
+  // never PROBLEM. Before, the same blip read "1 Lulu print file would not download as a PDF".
+  const busy = byKey({ ...healthy(), luluFiles: { checked: 18, bad: [], unreachable: ["Eden's Table Sprouts: Read-Aloud Storybook (inside pages): HTTP 503 (host busy or down, not a verdict on the file), again after one retry"] } });
+  assertEquals(busy.lulu_files.ok, null);
+  assertStringIncludes(busy.lulu_files.detail, 'did not answer the check');
+  assertEquals(busy.lulu_files.detail.includes('would not download as a PDF'), false);
+  // Still surfaced (a check that cannot see is not a pass), but as "Could not check", not as a dead file.
+  // A single blip never gets this far: print-file-check.ts retries once first.
+  assertEquals(hasHealthProblem(evaluateSystemHealth({ ...healthy(), luluFiles: { checked: 18, bad: [], unreachable: ['x: HTTP 503'] } }, '2026-10-30', '2026-10-31')), true);
   assertEquals(byKey({ ...healthy(), luluFiles: null }).lulu_files.ok, null);
   const many = byKey({ ...healthy(), luluFiles: { checked: 18, bad: ['a', 'b', 'c', 'd', 'e', 'f', 'g'], unreachable: [] } });
   assertStringIncludes(many.lulu_files.detail, 'and 2 more');
