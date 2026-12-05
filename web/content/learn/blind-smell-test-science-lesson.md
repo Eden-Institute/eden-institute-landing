@@ -83,3 +83,8 @@ Keep this one to smelling and looking. Chamomile is in the daisy family, so skip
 </ul>
 <p class="mt-3">Affiliate links: The Eden Institute earns a small commission if you buy, at no extra cost to you.</p>
 </aside>
+
+## Sources
+
+- [Chamomile](https://hort.purdue.edu/newcrop/med-aro/factsheets/CHAMOMILE.html), Purdue University Center for New Crops and Plant Products (NewCROP)
+- [Genesis 1:12](https://www.biblegateway.com/passage/?search=Genesis%201%3A12&version=NASB1995), NASB1995, Bible Gateway

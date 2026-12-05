@@ -57,3 +57,9 @@ That's a good thing to talk about at the kitchen table while you wait.
 </ul>
 <p class="mt-3">Affiliate link: The Eden Institute earns a small commission if you buy, at no extra cost to you.</p>
 </aside>
+
+## Sources
+
+- [Growing Gardeners: Mighty Seed Activity](https://extension.psu.edu/growing-gardeners-mighty-seed-activity), Helen Erdner, Penn State Extension, updated 2025
+- [Mark 4:28](https://www.biblegateway.com/passage/?search=Mark%204%3A28&version=NASB1995), NASB1995, Bible Gateway
+- [1 Corinthians 3:6](https://www.biblegateway.com/passage/?search=1%20Corinthians%203%3A6&version=NASB1995), NASB1995, Bible Gateway
