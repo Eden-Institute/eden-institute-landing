@@ -151,6 +151,8 @@ Deno.test("test invoices take the ET-TEST number and never ask for a state numbe
   assertEquals(issued.map((i) => i.number), ["ET-TEST-AZ-X0", "ET-TEST-AZ-X1"]);
   assertEquals(pdfPathForNumber("ET-TEST-AZ-X0"), "AZ/ET-TEST-AZ-X0.pdf");
   assertEquals(pdfPathForNumber("ET-NH-2026-004"), "NH/ET-NH-2026-004.pdf");
+  assertEquals(pdfPathForNumber("ET-SC-2026-001"), "SC/ET-SC-2026-001.pdf");
+  assertEquals(pdfPathForNumber("ET-TEST-SC-2026-001"), "SC/ET-TEST-SC-2026-001.pdf");
   assertEquals(pdfPathForNumber("nonsense"), null);
 });
 

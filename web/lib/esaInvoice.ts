@@ -5,7 +5,7 @@
  * supabase/functions/_shared/esa-invoice.ts, which is authoritative; keep the two in step.
  */
 
-export type EsaInvoiceState = "AZ" | "AR" | "AL" | "NH";
+export type EsaInvoiceState = "AZ" | "AR" | "AL" | "NH" | "SC";
 export type EsaChoice = "set" | "notebook" | "starter" | "sdl_set" | "sdl_nb" | "sdl_start";
 export type EsaBand = "sprouts" | "seedlings";
 
@@ -20,6 +20,7 @@ export const ESA_INVOICE_STATE_BY_SLUG: Record<string, EsaInvoiceState> = {
   arkansas: "AR",
   alabama: "AL",
   "new-hampshire": "NH",
+  "south-carolina": "SC",
 };
 
 // Every label names its band, so a family with children in both bands can tell the choices apart
@@ -93,6 +94,13 @@ export const ESA_STATE_OPTIONS: Record<EsaInvoiceState, { choices: EsaChoice[]; 
     feeRate: 0,
     holderLabel: "Account holder's name, as it shows in ClassWallet",
     shipNote: "New Hampshire EFA orders ship only to the New Hampshire address on file with your program.",
+  },
+  // 2026-12-05: South Carolina ESTF. SC asks for the PARENT name on a Pay Vendor invoice (provider guide p.6).
+  SC: {
+    choices: ["set", "notebook", "sdl_set", "sdl_nb"],
+    feeRate: 0,
+    holderLabel: "Parent's first and last name, as it shows in ClassWallet",
+    shipNote: "Where we should ship the printed books.",
   },
 };
 

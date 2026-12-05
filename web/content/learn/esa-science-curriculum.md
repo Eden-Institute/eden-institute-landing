@@ -22,7 +22,7 @@ faq:
     a: "Email hello@edeninstitute.health with your state and program. Where we apply next depends on where families ask. Florida and West Virginia applications are already in and waiting on review."
 ---
 
-If you have ESA or scholarship money set aside for curriculum, Eden's Table is an approved or registered vendor in nine programs. In four of them you can order by invoice today, and in Utah and Wyoming you can order in the program's marketplace. Below is where it's approved, how ordering works in each state, and what to check first.
+If you have ESA or scholarship money set aside for curriculum, Eden's Table is an approved or registered vendor in nine programs. In five of them you can order by invoice today, and in Utah and Wyoming you can order in the program's marketplace. Below is where it's approved, how ordering works in each state, and what to check first.
 
 Program rules and marketplace listings change, so check the [ESA page](/esa) the day you order. Everything here comes from those pages.
 
@@ -34,6 +34,7 @@ Program rules and marketplace listings change, so check the [ESA page](/esa) the
 - **Arkansas**, Education Freedom Account (EFA): approved. [Arkansas page](/esa/arkansas)
 - **Alabama**, CHOOSE Act Education Savings Account: approved. [Alabama page](/esa/alabama)
 - **New Hampshire**, Education Freedom Account (EFA): approved. [New Hampshire page](/esa/new-hampshire)
+- **South Carolina**, Education Scholarship Trust Fund (ESTF): approved December 1, 2026. [South Carolina page](/esa/south-carolina)
 
 **Order in the marketplace:**
 
@@ -43,7 +44,6 @@ Program rules and marketplace listings change, so check the [ESA page](/esa) the
 
 **Newly approved:**
 
-- **South Carolina**, Education Scholarship Trust Fund: approved December 1, 2026, and set up in ClassWallet. Our South Carolina ordering page is on its way. Until then, email us and we will help you order.
 - **Missouri**, MOScholars: approved vendor. Our listings are waiting on the marketplace's review, so they can't be ordered there yet.
 
 **Applied and waiting:** Florida (Step Up For Students scholarships; families can already buy and request reimbursement, see the [Florida page](/esa/florida)) and West Virginia (Hope Scholarship).

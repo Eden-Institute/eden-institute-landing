@@ -21,8 +21,14 @@
 //     guide p.7), so it has no Program or Payment line.
 //   - New Hampshire ships only to the New Hampshire address on file (CSF handbook p.18).
 //   - No credit, coupon or kit wording anywhere (Laws L-29).
+//   - South Carolina ESTF (approved 2026-12-01; invoice rail 2026-12-05, Camila's review-page pick: the invoice
+//     NAMES the program). The 2026-27 SC ESTF Education Service Provider Guide p.6 lists what a Pay Vendor invoice
+//     shows: provider name and address, student name, PARENT name, date of invoice, DATE OF SERVICE, type of service
+//     (what the payment is for) and total due; one student per invoice under that student's account; nothing
+//     handwritten. No reimbursement to families (p.3-4). No processing fee is stated anywhere: feeRate 0 (UNKNOWN,
+//     check the first SC payment like Arizona's #283). Printed sets + notebooks only (the approved application).
 
-export type EsaStateCode = "AZ" | "AR" | "AL" | "NH";
+export type EsaStateCode = "AZ" | "AR" | "AL" | "NH" | "SC";
 export type Sku = "ET-SPR-K2-004" | "ET-SPR-K2-005" | "ET-SPR-K2-003" | "ET-SDL-35-004" | "ET-SDL-35-005" | "ET-SDL-35-003";
 /** Choice keys travel in the form body and are read with str(o.choice, 10): keep them 10 characters or fewer. */
 export type Choice = "set" | "notebook" | "starter" | "sdl_set" | "sdl_nb" | "sdl_start";
@@ -140,7 +146,7 @@ export interface StateRules {
   feeRate: number;
   /** Two-letter state the shipping address must be in, when the program requires it. */
   shipState: string | null;
-  /** Arkansas: "Expected ship date". Alabama: "Date(s) of service". */
+  /** Arkansas: "Expected ship date". Alabama: "Date(s) of service". South Carolina: "Date of service". */
   secondDateLabel: string | null;
   extraLines: string[];
   /** Plain-language next step for the family email and the confirmation screen. */
@@ -211,6 +217,22 @@ export const STATE_RULES: Record<EsaStateCode, StateRules> = {
     extraLines: [],
     nextStep:
       "Sign in to ClassWallet and submit the invoice as a Direct Pay request for exactly the total shown. There is no processing fee in New Hampshire.",
+  },
+  SC: {
+    code: "SC",
+    name: "South Carolina",
+    programLine: "Program: South Carolina Education Scholarship Trust Fund (ESTF)",
+    paymentLine: "Payment: ClassWallet, Pay Vendor",
+    holderLabel: "Parent",
+    itemHeader: "What this payment is for",
+    totalLabel: "Total amount due",
+    choices: ["set", "notebook", "sdl_set", "sdl_nb"],
+    feeRate: 0,
+    shipState: null,
+    secondDateLabel: "Date of service",
+    extraLines: [],
+    nextStep:
+      "Sign in to ClassWallet, choose Pay Vendor, find Eden's Table or Rooted in Faith Ventures, and upload the invoice under this student's account for exactly the total shown. Once South Carolina approves it, ClassWallet pays us.",
   },
 };
 
@@ -291,7 +313,7 @@ export function parseSubmission(raw: unknown): { ok: true; value: Submission } |
   const b = raw as Record<string, unknown>;
   const state = str(b.state, 2).toUpperCase() as EsaStateCode;
   const rules = STATE_RULES[state];
-  if (!rules) return { ok: false, error: "This form is for Arizona, Arkansas, Alabama and New Hampshire." };
+  if (!rules) return { ok: false, error: "This form is for Arizona, Arkansas, Alabama, New Hampshire and South Carolina." };
 
   const parentName = str(b.parentName, 80);
   if (parentName.length < 3 || !parentName.includes(" ")) {
@@ -402,7 +424,7 @@ export function usDate(isoDate: string): string {
   return `${m}/${d}/${y}`;
 }
 
-/** Arkansas ship date / Alabama service date: +21 days when printed books are on the invoice. */
+/** Arkansas ship date / Alabama + South Carolina service date: +21 days when printed books are on the invoice. */
 export function secondDate(plan: InvoicePlan, invoiceDate: string): string | null {
   if (!STATE_RULES[plan.state].secondDateLabel) return null;
   return plan.printed ? addDays(invoiceDate, 21) : invoiceDate;

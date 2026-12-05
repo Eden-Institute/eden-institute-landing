@@ -28,7 +28,7 @@ const totalPrograms = ESA_STATES.length + ESA_NEWLY_APPROVED.length;
 const allNames = [...stateNames, ...ESA_NEWLY_APPROVED.map((p) => p.state)];
 const allList = `${allNames.slice(0, -1).join(", ")} and ${allNames[allNames.length - 1]}`;
 const newList = ESA_NEWLY_APPROVED.map((p) => p.state).join(" and ");
-const description = `Eden's Table, a Bible-based K-5 science and nature study curriculum, is an approved or registered vendor in ${totalPrograms} ESA and scholarship programs: ${allList}. See how to buy in your state.`;
+const description = `Eden's Table, a Bible-based K-5 science curriculum in plant science (botany), is an approved or registered vendor in ${totalPrograms} ESA and scholarship programs: ${allList}. See how to buy in your state.`;
 
 const faq = [
   {
@@ -65,7 +65,7 @@ const jsonLd = {
 };
 
 const orgDescription =
-  "Publisher of Eden's Table, a Bible-based science and nature study curriculum for homeschooling families.";
+  "Publisher of Eden's Table, a Bible-based science curriculum in plant science (botany) for homeschooling families.";
 const card = "rounded-lg p-5 bg-white border";
 const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
 ---
@@ -169,7 +169,7 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
   <footer class="px-6 py-8 text-center" style="background-color:hsl(var(--eden-bark))">
     <p class="font-serif text-lg font-semibold" style="color:hsl(var(--eden-parchment))">Eden's Table</p>
     <p class="font-body text-xs mt-1" style="color:hsl(var(--eden-parchment) / 0.6)">
-      A Bible-based science and nature study curriculum · Published by Rooted in Faith Ventures LLC,
+      A Bible-based science curriculum in plant science (botany) · Published by Rooted in Faith Ventures LLC,
       303 Holly Cir, Unit 3262, Clarksville, Tennessee 37043
     </p>
   </footer>

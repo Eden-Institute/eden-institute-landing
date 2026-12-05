@@ -184,6 +184,6 @@ export async function issueInvoices(input: IssueInput, deps: IssueDeps): Promise
 
 /** Storage path of a recorded invoice number: ET-AZ-2026-001 -> AZ/..., ET-TEST-AZ-... -> AZ/... */
 export function pdfPathForNumber(number: string): string | null {
-  const m = /^ET-(?:TEST-)?(AZ|AR|AL|NH)-/.exec(number);
+  const m = /^ET-(?:TEST-)?(AZ|AR|AL|NH|SC)-/.exec(number);
   return m ? pdfPathFor(m[1] as EsaStateCode, number) : null;
 }
