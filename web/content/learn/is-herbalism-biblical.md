@@ -90,4 +90,4 @@ I taught in the classroom for twelve years, I have a Master's in education, and 
 
 If you are new to herbs, most families start with Sprouts, even with kids in grades 3-5, because those 36 plants are the ones Seedlings builds on. Children in K-2 start with Sprouts. Kids in grades 3-5 who already know the basics can go straight to Seedlings. If you have kids in both, teach Sprouts to everyone together first, then Seedlings the next year. You can see every plant for both years on the [scope and sequence](/homeschool/scope-and-sequence).
 
-Using an ESA or scholarship? Eden's Table is an approved or registered vendor in seven programs, and the [ESA page](/esa) shows how buying works in each state.
+Using an ESA or scholarship? Eden's Table is an approved or registered vendor in nine programs, and the [ESA page](/esa) shows how buying works in each state.

@@ -81,6 +81,6 @@ When we use a plant God made, we are not stepping outside of faith. We are recei
 
 Our children can learn plants the same way: as gifts from a Creator who planned for our needs before we had them. If you want a way to teach that at your kitchen table, [Eden's Table](/homeschool) walks K-5 kids through one plant a week, rooted in Scripture. You can start with a [free week](/freebies).
 
-Using an ESA or scholarship? Eden's Table is an approved or registered vendor in seven programs, and the [ESA page](/esa) shows how buying works in each state.
+Using an ESA or scholarship? Eden's Table is an approved or registered vendor in nine programs, and the [ESA page](/esa) shows how buying works in each state.
 
 If the question you're still sitting with is whether using herbs is biblical at all, start with [Is Herbalism Biblical?](/learn/is-herbalism-biblical). If you've heard that using herbs is witchcraft, [Is Herbalism Witchcraft?](/learn/is-herbalism-witchcraft) answers that from Scripture. And for the whole biblical foundation, my book [Back to Eden: A Biblical Foundation for Herbal Healing](/back-to-eden) goes deeper, in print or as a PDF.

@@ -131,7 +131,7 @@ The most popular free-homeschool guides online agree on most of this list:
 
 ### Do any states help pay for homeschooling?
 
-Some states have education savings accounts (ESAs) and scholarship programs that put public money toward your child's education. EdChoice counts 21 ESA programs in 18 states, and each program sets its own rules for who qualifies and what it pays for. Look up your state on [EdChoice's ESA page](https://www.edchoice.org/school-choice/types-of-school-choice/education-savings-account/). If you already have an ESA, Eden's Table is an approved or registered vendor in seven programs, and the [ESA page](/esa) shows how buying works in each state.
+Some states have education savings accounts (ESAs) and scholarship programs that put public money toward your child's education. EdChoice counts 21 ESA programs in 18 states, and each program sets its own rules for who qualifies and what it pays for. Look up your state on [EdChoice's ESA page](https://www.edchoice.org/school-choice/types-of-school-choice/education-savings-account/). If you already have an ESA, Eden's Table is an approved or registered vendor in nine programs, and the [ESA page](/esa) shows how buying works in each state.
 
 ## Can I really homeschool my own child?
 

@@ -95,7 +95,7 @@ Start with one week. [Week 1 is free](/freebies) for Sprouts (K-2, lavender) and
 
 On Tuesday, set a few dried buds in your child's hand, give them a pencil, and ask what they notice. That's Charlotte Mason nature study.
 
-Using an ESA or scholarship? Eden's Table is an approved or registered vendor in seven programs, and the [ESA page](/esa) shows how buying works in each state.
+Using an ESA or scholarship? Eden's Table is an approved or registered vendor in nine programs, and the [ESA page](/esa) shows how buying works in each state.
 
 ## Sources
 
