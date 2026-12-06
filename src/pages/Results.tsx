@@ -1,8 +1,15 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+// The store's email + one-reminder box (2026-12-06: the email is asked for before Stripe).
+import CheckoutContact, {
+  EMPTY_CHECKOUT_CONTACT,
+  checkoutContactBody,
+  contactEmailMissing,
+  type CheckoutContactValue,
+} from "../../web/components/islands/CheckoutContact";
 import { useEdenPattern } from "@/hooks/useEdenPattern";
 import { useCurrentTier } from "@/hooks/useCurrentTier";
 import { isSubscriberTier } from "@/hooks/useHerbsDirectory";
@@ -28,6 +35,13 @@ const Results = () => {
   const isSubscriber = isSubscriberTier(tier);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [error, setError] = useState("");
+  const [contact, setContact] = useState<CheckoutContactValue>(EMPTY_CHECKOUT_CONTACT);
+  const [emailMissing, setEmailMissing] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
+  // A signed-in reader's email is filled in for her (she can change it).
+  useEffect(() => {
+    if (user?.email) setContact((c) => (c.email ? c : { ...c, email: user.email ?? "" }));
+  }, [user?.email]);
 
   // PR η fix #7 — Pattern Detail page active-profile awareness.
   //
@@ -364,6 +378,16 @@ const Results = () => {
               safety notes, plus lifestyle guidance and a Biblical framework
               for your pattern.
             </p>
+            <CheckoutContact
+              value={contact}
+              onChange={(v) => {
+                setContact(v);
+                if (emailMissing && !contactEmailMissing(v)) setEmailMissing(false);
+              }}
+              showError={emailMissing}
+              emailRef={emailRef}
+              className="mb-4"
+            />
             <Button
               variant="eden"
               size="lg"
@@ -371,6 +395,12 @@ const Results = () => {
               data-product="constitution-guide"
               disabled={checkoutLoading}
               onClick={async () => {
+                if (contactEmailMissing(contact)) {
+                  setEmailMissing(true);
+                  emailRef.current?.focus();
+                  return;
+                }
+                setEmailMissing(false);
                 setCheckoutLoading(true);
                 setError("");
                 // Funnel moment (CRO Phase 4): guide checkout-start. This
@@ -385,7 +415,7 @@ const Results = () => {
                       lookup_key: "deep_dive_guide",
                       constitution_type: constitutionType,
                       constitution_nickname: profile.nickname,
-                      email: user?.email,
+                      ...checkoutContactBody(contact),
                       success_url: `https://edeninstitute.health/guide/${slug}?session_id={CHECKOUT_SESSION_ID}`,
                       cancel_url: `https://edeninstitute.health/results/${constitutionSlug}`,
                     },

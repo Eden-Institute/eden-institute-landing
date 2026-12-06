@@ -118,3 +118,20 @@ function saveSession() {
     JSON.stringify({ sessionId: "cs_live_recent", savedAt: Date.now() - 24 * 60 * 60 * 1000 }),
   );
 }
+
+// 2026-12-06: the Deep-Dive Guide's buy button asks for the email first (before Stripe).
+describe("GuideLanding buy button email step", () => {
+  it("pressing buy with no email calls nothing; with one, the email reaches create-checkout", async () => {
+    invoke.mockResolvedValue({ data: {}, error: null });
+    renderAt();
+    const buy = await screen.findByRole("button", { name: /Guide, \$4\.99/ });
+    fireEvent.click(buy);
+    expect(await screen.findByText("Please add your email. We send your receipt there.")).toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalledWith("create-checkout", expect.anything());
+    fireEvent.change(screen.getByLabelText("Your email (for your receipt)"), { target: { value: "mom@example.com" } });
+    fireEvent.click(buy);
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("create-checkout", expect.anything()));
+    const call = invoke.mock.calls.find((c) => c[0] === "create-checkout") as [string, { body: Record<string, unknown> }];
+    expect(call[1].body).toMatchObject({ lookup_key: "deep_dive_guide", email: "mom@example.com", reminder_consent: false });
+  });
+});

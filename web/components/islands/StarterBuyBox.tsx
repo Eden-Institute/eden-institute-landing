@@ -15,7 +15,7 @@
 //
 // Copy rule: no em dashes (feedback_no_em_dashes).
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyEfError } from "@/components/apothecary/friendlyEfError";
 import { getFbAttribution } from "@/lib/fbAttribution";
@@ -24,7 +24,7 @@ import { pinTrack } from "@/lib/pinterestTag";
 import { trackCta } from "@/lib/trackCta";
 import { partnerPromoBody, partnerPromoCode } from "../../lib/partnerPromo";
 import PayOverTime from "./PayOverTime";
-import CheckoutContact, { EMPTY_CHECKOUT_CONTACT, checkoutContactBody, type CheckoutContactValue } from "./CheckoutContact";
+import CheckoutContact, { EMPTY_CHECKOUT_CONTACT, checkoutContactBody, contactEmailMissing, type CheckoutContactValue } from "./CheckoutContact";
 // Dated offers (supabase/functions/_shared/sale-offers.ts). The FPEA 2027 convention
 // offer comes in as the `offer` prop (/fpea only). Without it, the box shows the
 // site-wide sale whose window is open (Spring Planning Week 2027: 25% off), and
@@ -99,6 +99,8 @@ export default function StarterBuyBox({ cta, wide = false, band = "sprouts", off
   const [error, setError] = useState<string | null>(null);
   const [cancelled, setCancelled] = useState(false);
   const [contact, setContact] = useState<CheckoutContactValue>(EMPTY_CHECKOUT_CONTACT);
+  const [emailMissing, setEmailMissing] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     // Stripe sends the buyer back here with ?checkout=cancelled if they back out.
@@ -111,6 +113,14 @@ export default function StarterBuyBox({ cta, wide = false, band = "sprouts", off
   }, []);
 
   async function startCheckout() {
+    // The email comes first (2026-12-06): ask for it here, before Stripe, so a
+    // cart left unpaid can get its one reminder. No create-checkout call without it.
+    if (contactEmailMissing(contact)) {
+      setEmailMissing(true);
+      emailRef.current?.focus();
+      return;
+    }
+    setEmailMissing(false);
     // Pinterest addtocart, on the click and BEFORE the await, because the
     // redirect to Stripe below can cut off anything queued after it.
     pinTrack("addtocart", {
@@ -130,7 +140,7 @@ export default function StarterBuyBox({ cta, wide = false, band = "sprouts", off
         body: {
           ...getFbAttribution(), attribution: getCheckoutAttribution(),
           lookup_key: product.lookupKey,
-          // Optional email + one-reminder consent (CheckoutContact). Empty unless typed.
+          // Email (checked above, required since 2026-12-06) + one-reminder consent (CheckoutContact).
           ...checkoutContactBody(contact),
           ...(offer ? { offer } : {}),
           // Only /fpea returns to its own page; a site-wide sale returns where it always did.
@@ -168,7 +178,7 @@ export default function StarterBuyBox({ cta, wide = false, band = "sprouts", off
         </p>
       )}
 
-      <CheckoutContact value={contact} onChange={setContact} className={`mb-4 ${wide ? "md:max-w-[420px] md:mx-auto" : ""}`} />
+      <CheckoutContact value={contact} onChange={(v) => { setContact(v); if (emailMissing && !contactEmailMissing(v)) setEmailMissing(false); }} showError={emailMissing} emailRef={emailRef} className={`mb-4 ${wide ? "md:max-w-[420px] md:mx-auto" : ""}`} />
 
       <button
         type="button"

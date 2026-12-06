@@ -1,4 +1,4 @@
-// Optional email + one-reminder checkbox shown above a curriculum buy button
+// Email + one-reminder checkbox shown above a curriculum buy button
 // (Spring Buying Season Plan move 1, founder "All 13: Do it" 2026-11-18).
 //
 // Why: 32 checkouts were started and left between 9/29 and 11/14 and none got
@@ -8,14 +8,23 @@
 // and to the webhook in metadata, and the box records a yes to ONE reminder.
 //
 // Rules this piece keeps:
-//   - It never blocks the button. No `required`, no disabled state: native form
+//   - It never disables the button and carries no `required` attribute: native form
 //     validation fires before any JS and its tooltip often does not show, which is
-//     how the preorder Reserve button swallowed clicks for days in July. A blank or
-//     malformed email is simply not sent, and Stripe asks for it as it always has.
+//     how the preorder Reserve button swallowed clicks for days in July. (Until
+//     2026-12-06 a blank email was simply not sent; see the required rule below.)
 //   - The box is default UNCHECKED, like the site's text-message consent box.
 //   - No em dashes in buyer-facing copy.
+//
+// 2026-12-06 (lane ROI review, "capture the email before Stripe"): the email is
+// now REQUIRED on every cart that shows this box. Real carts since 11/18 mostly
+// left the optional field blank (12/4 Seedlings set, 12/3 + 12/5 Back to Eden
+// paperback: checkout_recoveries no_email), and Stripe asks for the email anyway,
+// so asking here first loses nothing. Still no `required` attribute and no
+// disabled button (the July rule above): the buy button runs `contactEmailMissing`
+// and, when it is blank or unusable, shows CONTACT_EMAIL_MISSING under the field,
+// focuses it, and does not call create-checkout.
 
-import { useId } from "react";
+import { useId, type Ref } from "react";
 // A usable email or null. Shared with create-checkout and the print ship-to form, so
 // all three refuse exactly the addresses Stripe refuses (a trailing dot or comma,
 // "<...>", a zero-width space); one Stripe refused used to fail the whole checkout
@@ -34,6 +43,16 @@ export const REMINDER_BOX_LINE = "If I don't finish checking out, send me one re
 
 export const EMPTY_CHECKOUT_CONTACT: CheckoutContactValue = { email: "", remind: false };
 
+/** The email field's label (2026-12-06, required). */
+export const CONTACT_EMAIL_LABEL = "Your email (for your receipt)";
+/** Shown under the field when the buy button is pressed with no usable email. */
+export const CONTACT_EMAIL_MISSING = "Please add your email. We send your receipt there.";
+
+/** True when the buy button must stop and ask for the email first. */
+export function contactEmailMissing(v: CheckoutContactValue): boolean {
+  return cleanContactEmail(v.email) === null;
+}
+
 /**
  * The fields to add to a create-checkout request body. Nothing when the email is
  * blank or malformed (the reminder needs an address, so the box alone sends
@@ -49,20 +68,33 @@ export default function CheckoutContact({
   value,
   onChange,
   className = "",
+  showError = false,
+  emailRef,
+  idPrefix,
 }: {
   value: CheckoutContactValue;
   onChange: (next: CheckoutContactValue) => void;
   className?: string;
+  /** The buy button was pressed with no usable email: say so under the field. */
+  showError?: boolean;
+  /** So the buy button can move the cursor to the field. */
+  emailRef?: Ref<HTMLInputElement>;
+  /** Fixed ids (the Back to Eden step renders outside React's tree order). */
+  idPrefix?: string;
 }) {
-  const id = useId();
+  const reactId = useId();
+  const id = idPrefix ?? reactId;
   return (
     <div className={`text-left ${className}`}>
       {/* Styled like the print box's optional "Mobile number for text updates" field. */}
       <label htmlFor={`${id}-email`} className="block font-body text-sm text-muted-foreground">
-        Your email (optional)
+        {CONTACT_EMAIL_LABEL}
       </label>
       <input
         id={`${id}-email`}
+        ref={emailRef}
+        aria-invalid={showError ? true : undefined}
+        aria-describedby={showError ? `${id}-email-error` : undefined}
         type="email"
         inputMode="email"
         autoComplete="email"
@@ -72,6 +104,11 @@ export default function CheckoutContact({
         className="mt-1 w-full rounded-md border px-3 py-2 bg-background font-body text-sm"
         style={{ borderColor: "hsl(var(--eden-gold) / 0.5)" }}
       />
+      {showError && (
+        <p id={`${id}-email-error`} role="alert" className="mt-1 font-body text-sm" style={{ color: "#9b2c2c" }}>
+          {CONTACT_EMAIL_MISSING}
+        </p>
+      )}
       <p className="mt-1 font-body text-xs text-muted-foreground">
         We fill it in on the checkout page for you, and send your receipt there.
       </p>
@@ -85,5 +122,26 @@ export default function CheckoutContact({
         <span>{REMINDER_BOX_LINE}</span>
       </label>
     </div>
+  );
+}
+
+/**
+ * The one-reminder box alone, for a cart that already asks for the email in its
+ * own form (a heavy print order's ship-to address). Same approved words.
+ */
+export function ReminderOnlyBox({
+  checked,
+  onChange,
+  className = "",
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  className?: string;
+}) {
+  return (
+    <label className={`flex items-start gap-2 text-left font-body text-sm text-muted-foreground ${className}`}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1" />
+      <span>{REMINDER_BOX_LINE}</span>
+    </label>
   );
 }
