@@ -1,0 +1,62 @@
+---
+// "Here is what Week 1 looks like" for the buy pages (2026-12-06, lane ROI review, L2 build item 2:
+// /starter had 32 visitors and 1 buy click in 30 days, and 31 of 42 Starter visitors LANDED there
+// cold from an email or podcast link, so the page has to show the product before it asks).
+// The three pictures are Week1Pages.astro (existing files, approved captions, no new or AI images).
+// The five day names are the real page names in the printed Teacher's Guide, measured from the
+// Lulu print files (CorrectionReportForm.tsx, WEEK_PAGES.tg). The time line is the approved FAQ
+// answer (starter.astro / onlineYearCopy.ts). Copy rule: no em dashes.
+import Week1Pages from "./Week1Pages.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+interface Props {
+  /** Small line under the pictures, e.g. that the pages shown are Sprouts. */
+  footnote?: string;
+  /** One button under the week, e.g. a jump to the page's buy box. */
+  cta?: { href: string; label: string; dataCta: string };
+  /** Section background. */
+  tone?: "plain" | "cream";
+}
+const { footnote, cta, tone = "plain" } = Astro.props;
+
+const WEEK_DAYS = [
+  { day: "Monday", what: "Read-Aloud & Discussion" },
+  { day: "Tuesday", what: "Discovery" },
+  { day: "Wednesday", what: "Kitchen Lab" },
+  { day: "Thursday", what: "History & Art" },
+  { day: "Friday", what: "Garden & Review" },
+];
+---
+
+<section
+  class="py-14 px-6"
+  data-week-at-a-glance
+  style={tone === "cream" ? "background-color:hsl(var(--eden-cream))" : "background-color:hsl(var(--background))"}
+>
+  <div class="max-w-4xl mx-auto">
+    <Week1Pages heading="Here is what Week 1 looks like" footnote={footnote} />
+
+    <p class="font-body text-base md:text-lg text-center leading-relaxed mt-10 mb-5" style="color:hsl(var(--eden-bark))">
+      There are five lessons a week, Monday to Friday, one plant each week.
+    </p>
+    <ol class="grid grid-cols-1 sm:grid-cols-5 gap-3 list-none p-0 m-0">
+      {WEEK_DAYS.map((d) => (
+        <li class="rounded-md bg-white border px-3 py-3 text-center" style="border-color:hsl(var(--eden-gold) / 0.35)">
+          <span class="block font-accent text-xs tracking-[0.2em] uppercase" style="color:hsl(var(--eden-gold-ink))">{d.day}</span>
+          <span class="block font-serif text-base font-bold mt-1" style="color:hsl(var(--eden-forest))">{d.what}</span>
+        </li>
+      ))}
+    </ol>
+    <p class="font-body text-sm text-muted-foreground text-center leading-relaxed mt-5 max-w-2xl mx-auto">
+      It can take as little as 15 or 20 minutes if you simply read the lesson and skip the extras.
+    </p>
+
+    {cta && (
+      <div class="text-center mt-8">
+        <a href={cta.href} data-cta={cta.dataCta} class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>{cta.label}</a>
+      </div>
+    )}
+    <slot />
+  </div>
+</section>
