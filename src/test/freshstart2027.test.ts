@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BROADCAST_AUDIENCES } from "../../supabase/functions/_shared/broadcast-stage-plan";
 
-const sql = readFileSync("supabase/migrations/20261206180000_broadcast_audience_freshstart_2027.sql", "utf8").replace(/\r\n/g, "\n");
+const sql = readFileSync("supabase/migrations/20261206183300_broadcast_audience_freshstart_2027.sql", "utf8").replace(/\r\n/g, "\n");
 const prev = readFileSync("supabase/migrations/20261120120554_waitlist_segments.sql", "utf8").replace(/\r\n/g, "\n");
 
 describe("freshstart_2027 audience", () => {
