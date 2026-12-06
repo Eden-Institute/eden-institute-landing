@@ -22,9 +22,14 @@ interface Props {
 const { band, noindex } = Astro.props;
 const label = OY_APPROVED.bandLabel[band];
 const checkout = `/online-year/checkout?band=${band}`;
+// Meta title + description: SEO review page 8Nh8kHiWZGNjQmxVWE6A4k item 2 (Camila "Use it", 2026-12-06). The page was
+// indexed with 0 impressions; families search "online christian ... homeschool". Prices come from the checkout's own
+// amounts so the snippet cannot drift from what is charged. On-page approved copy is untouched.
+const OY_META_GRADES: Record<OnlineYearBandKey, string> = { sprouts: "K-2", seedlings: "3-5" };
+const usd = (c: number) => `$${(c / 100).toFixed(0)}`;
 const meta = {
-  title: `${OY_APPROVED_CARD.title} · ${label} · The Eden Institute`,
-  description: `${OY_APPROVED_CARD.price}. ${OY_APPROVED.noRenewal}.`,
+  title: `Online Christian Homeschool Science, ${OY_META_GRADES[band]} | Eden's Table Online Year`,
+  description: `All 36 weeks of Eden's Table ${band === "sprouts" ? "Sprouts" : "Seedlings"} (${OY_META_GRADES[band]}), Bible-based plant science, read online. ${usd(ONLINE_YEAR_PRICE_CENTS.first_child)} a year, each sibling ${usd(ONLINE_YEAR_PRICE_CENTS.sibling)}. No automatic renewal. Week 1 free.`,
   canonical: `https://edeninstitute.health/online-year/${band}`,
 };
 

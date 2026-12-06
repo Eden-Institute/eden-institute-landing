@@ -74,6 +74,9 @@ export interface EsaState {
   statusLabel: string;
   /** One plain sentence under the headline. */
   summary: string;
+  /** Search snippet (meta description), 134-160 characters. Optional: without it the page uses its summary plus
+      the curriculum line. SEO review page 8Nh8kHiWZGNjQmxVWE6A4k item 4 (Camila "Use all 8", 2026-12-06). */
+  metaDescription?: string;
   /** Ordered steps. Plain text. A step may carry one `link`, shown under its body, for the
       place the step sends a family (New Hampshire's CSF listing, 2026-10-20); everything
       else is linked from `links`. */
@@ -204,6 +207,8 @@ export const ESA_STATES: EsaState[] = [
     // 2026-09-15, same sentence as the invoice PDF and the form). Set $261 + $5.33 = $266.33; notebook
     // $39.99 + $0.82 = $40.81.
     statusLabel: "Registered vendor · order by invoice today",
+    metaDescription:
+      "Yes, you can use your Arizona ESA for Eden's Table: we are a registered vendor, and you can order today by ClassWallet invoice. Bible-based K-5 plant science.",
     summary:
       "Yes. Eden's Table is a registered vendor for the Arizona Empowerment Scholarship Account program, and you can order today with an invoice you submit in ClassWallet.",
     howToBuy: [
@@ -407,6 +412,8 @@ export const ESA_STATES: EsaState[] = [
     // (Odyssey email 14:05). Utah keeps reimbursement as a second way (UFA handbook lists reimbursements).
     status: "open",
     statusLabel: "Approved · order in the marketplace",
+    metaDescription:
+      "Yes. Eden's Table is an approved Utah Fits All vendor, open in the marketplace now. A Bible-based K-5 plant science (botany) curriculum.",
     summary:
       "Yes. Eden's Table is an approved Utah Fits All vendor, and our listings are open in the Utah Fits All marketplace.",
     howToBuy: [
@@ -522,6 +529,8 @@ export const ESA_STATES: EsaState[] = [
     // They are not "back with the marketplace for review" any more, so the copy says only that they are not listed yet.
     status: "open",
     statusLabel: "Approved · Starter Units and notebooks orderable now",
+    metaDescription:
+      "Yes. Eden's Table is an approved LA GATOR Scholarship provider. Starter Units and Extra Student Notebooks are orderable now. Bible-based K-5 plant science.",
     summary:
       "Yes. Eden's Table is an approved service provider for the LA GATOR Scholarship marketplace. Our 9-Week Starter Units and Extra Student Notebooks can be ordered there now, and our printed sets are not listed there yet.",
     howToBuy: [
@@ -626,6 +635,8 @@ export const ESA_STATES: EsaState[] = [
     // reimburses only items that are NOT in the marketplace (Family Handbook), so no store route here.
     status: "open",
     statusLabel: "Approved · order in the marketplace",
+    metaDescription:
+      "Yes. Eden's Table is an approved Wyoming ESA vendor, open in the marketplace now. A Bible-based K-5 plant science (botany) curriculum.",
     summary:
       "Yes. Eden's Table is an approved Wyoming ESA vendor, and our listings are open in the Wyoming ESA marketplace.",
     howToBuy: OPEN_ODYSSEY_STEPS("Wyoming ESA"),
@@ -716,6 +727,8 @@ export const ESA_STATES: EsaState[] = [
     approved: "July 2026",
     status: "open",
     statusLabel: "Approved · order by invoice today",
+    metaDescription:
+      "Yes. Eden's Table is an approved Arkansas EFA vendor. Order today by invoice through ClassWallet Direct Pay. Bible-based K-5 plant science.",
     summary:
       "Yes. Eden's Table is an approved Arkansas EFA vendor, and you can order today with an invoice paid through ClassWallet Direct Pay.",
     howToBuy: [
@@ -845,6 +858,8 @@ export const ESA_STATES: EsaState[] = [
     // has NO reimbursement. The Starter is offered on Alabama invoices only (founder); since
     // 2026-09-24 that is both Starters, Sprouts and Seedlings.
     statusLabel: "Approved · order by invoice today",
+    metaDescription:
+      "Yes. Eden's Table is an approved Alabama CHOOSE Act provider. Order today by invoice in ClassWallet. A Bible-based K-5 plant science (botany) curriculum.",
     summary:
       "Yes. Eden's Table is an approved Alabama CHOOSE Act Education Service Provider, and you can order today with an invoice you submit in ClassWallet.",
     howToBuy: [
@@ -938,6 +953,8 @@ export const ESA_STATES: EsaState[] = [
     // to Eden (CSF pays it). EFAs are per student, so one invoice per student (CSF handbook
     // p.18, p.29); ship only to the NH address on file with the program (p.18).
     statusLabel: "Approved · order by invoice today",
+    metaDescription:
+      "Yes. Eden's Table is an approved New Hampshire EFA provider. Order today by invoice in ClassWallet. A Bible-based K-5 plant science (botany) curriculum.",
     summary:
       "Yes. Eden's Table is an approved New Hampshire EFA provider, listed in the Children's Scholarship Fund New Hampshire directory, and you can order today with an invoice you submit in ClassWallet.",
     howToBuy: [
@@ -1045,6 +1062,8 @@ export const ESA_STATES: EsaState[] = [
     approved: "December 2026",
     status: "open",
     statusLabel: "Approved · order by invoice today",
+    metaDescription:
+      "Yes. Eden's Table is an approved South Carolina ESTF provider. Order today by invoice via ClassWallet Pay Vendor. Bible-based K-5 plant science.",
     summary:
       "Yes. Eden's Table is an approved South Carolina Education Scholarship Trust Fund provider, and you can order today with an invoice paid through ClassWallet Pay Vendor.",
     howToBuy: [
