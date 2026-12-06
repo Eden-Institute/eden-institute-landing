@@ -22,6 +22,8 @@ export const BROADCAST_AUDIENCES = [
   'waitlist_cultivators',
   'waitlist_practitioners',
   'waitlist_upper_bands',
+  // January fresh start (2026-12-06): Nov + Dec 2026 free-week families who have not bought, free-week emails done.
+  'freshstart_2027',
 ] as const;
 export type BroadcastAudience = (typeof BROADCAST_AUDIENCES)[number];
 

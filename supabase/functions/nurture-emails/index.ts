@@ -94,6 +94,10 @@ import {
   BAND_SPACING_MS,
   buildFreeWeekLessonForPosition,
   FREE_WEEK_BAND_SPACED_POSITIONS,
+  type FreeWeekPs,
+  freeWeekNextMorningPs,
+  freeWeekPsHtml,
+  isFreeWeekLessonPosition,
   MAGNET_DRAIN_ORDER,
 } from '../_shared/free-week-lessons.ts';
 import { FREE_WEEK_ORDER_POSITIONS, isFreeWeekOrderStep, planFreeWeekStep } from '../_shared/free-week-order.ts';
@@ -1221,6 +1225,8 @@ const STORY_CUTOFF_MS = Date.parse('2026-06-06T22:38:00Z');
 function buildFreeWeekNextMorningEmail(
   rawFirstName: string | null,
   band: 'sprouts' | 'seedlings',
+  // 2026-12-06 (Lane 1, review page QCHDmDjsyVXp69pmNt3hAj): one ESA P.S. after the signature, left off for owners.
+  ps: FreeWeekPs | null = null,
 ): { subject: string; html: string } {
   const name = String(rawFirstName ?? '').trim()
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1259,6 +1265,7 @@ ${para(s.lab)}
 ${para('Already have a curriculum? Keep it. This sits right beside it.')}
 ${para('Hit reply and tell me what you&rsquo;re wondering. Your reply comes straight to me.')}
 ${para('Camila')}
+${ps ? para(freeWeekPsHtml(ps, '#2E3D32')) : ''}
 <div style="border-top:1px solid #eeeeee;margin:28px 0 12px 0;"></div>
 ${small('You&rsquo;re receiving this because you requested a free week of Eden&rsquo;s Table from The Eden Institute.')}
 ${small('Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043')}
@@ -1629,15 +1636,24 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
 
       let built: { subject: string; html: string };
       let emailKey: string;
-      const lesson = buildFreeWeekLessonForPosition(pos, row.first_name, band);
+      // 2026-12-06 (Lane 1): the next-morning note and the five lessons each end with ONE next-step P.S.
+      // (_shared/free-week-lessons.ts). The email still goes to a family who owns the band; only the P.S. is
+      // left off for them. If the owner check cannot be read, the P.S. is left off too: the lesson must not
+      // fail or retry because of an offer line.
+      let showPs = false;
+      if (pos === 1 || isFreeWeekLessonPosition(pos)) showPs = !(await ownsBandOrOnlineYear(email, band).catch((e) => {
+        console.error('drainMagnetQueue: owner check failed, P.S. left off', String(e));
+        return true;
+      }));
+      const lesson = buildFreeWeekLessonForPosition(pos, row.first_name, band, { nowMs: Date.now(), showPs });
       if (lesson) {
         // 2026-11-19 (founder-approved): daily Lessons 1-5 on Days 2-6, positions 11-15.
-        // Sent to owners too: free lessons, not a sale (no ownsBand skip, unlike 8).
+        // Sent to owners too: free lessons, not a sale (no ownsBand skip, unlike 8); since 2026-12-06 without the P.S.
         built = { subject: lesson.subject, html: lesson.html };
         emailKey = lesson.emailKey;
       } else if (pos === 1) {
         // 2026-10-14 (#352): the next-morning nudge, about 18 hours after the free week.
-        built = buildFreeWeekNextMorningEmail(row.first_name, band);
+        built = buildFreeWeekNextMorningEmail(row.first_name, band, showPs ? freeWeekNextMorningPs(band, Date.now()) : null);
         emailKey = `magnet_nextmorning_${band}`;
       } else if (pos === 2) {
         // Position 2 used to deliver the free Week 2 downloads. Retired 2026-08-27
@@ -1785,6 +1801,23 @@ async function ownsBand(email: string, band: 'sprouts' | 'seedlings'): Promise<b
     `owner check (${band})`,
   );
   return rows.length > 0;
+}
+
+// 2026-12-06 (Lane 1): a family who owns the band for the free-week P.S. rule: a paid Starter or printed set
+// (ownsBand), or an Online Year license in that band, live or ended (they have seen the offer from inside).
+async function ownsBandOrOnlineYear(email: string, band: 'sprouts' | 'seedlings'): Promise<boolean> {
+  if (await ownsBand(email, band)) return true;
+  const parents = rowsOrThrow(
+    await supabaseQuery(`online_year_parents?email=ilike.${encodeURIComponent(escapeLikePattern(email))}&select=id&limit=5`),
+    'online year parent check',
+  );
+  if (parents.length === 0) return false;
+  const ids = parents.map((p: { id: string }) => p.id).join(',');
+  const lic = rowsOrThrow(
+    await supabaseQuery(`online_year_licenses?parent_id=in.(${ids})&band=eq.${band}&select=id&limit=1`),
+    'online year license check',
+  );
+  return lic.length > 0;
 }
 
 async function hasPreordered(email: string): Promise<boolean> {
