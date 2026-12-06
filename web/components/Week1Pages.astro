@@ -1,0 +1,70 @@
+---
+// Three real Sprouts Week 1 pages, shown where families decide (2026-12-05, Lane NP "Show the Pages" review page,
+// cards 1 and 3, both "Use this one"; Camila "Tell Lane 2 to build them now"). The pictures are the existing files
+// added for Google Shopping on 2026-11-27 (public/showcases/); no new or AI images. Captions and alt text are the
+// approved review-page words. Used on /freebies (under the Week 1 buttons) and /online-year/sprouts (under the
+// price box). Copy rule: no em dashes.
+
+interface Props {
+  heading: string;
+  /** Optional line under the heading. */
+  intro?: string;
+  /** Optional small line under the pictures. */
+  footnote?: string;
+  /** Heading level; h2 when the block is its own section, h3 inside a card. */
+  level?: "h2" | "h3";
+}
+const { heading, intro, footnote, level = "h2" } = Astro.props;
+const Heading = level;
+
+const PAGES = [
+  {
+    src: "/showcases/Sprouts_W1_TG_Lavender_Monday.webp",
+    width: 1400,
+    height: 1812,
+    alt: "Sprouts Week 1 Monday Teacher's Guide page: Read-Aloud and Discussion, lavender",
+    caption: "Monday in the Teacher's Guide",
+  },
+  {
+    src: "/showcases/Sprouts_W1_NB_Lavender_Tuesday.webp",
+    width: 1400,
+    height: 1812,
+    alt: "Sprouts Week 1 Tuesday notebook page: lavender discovery",
+    caption: "Tuesday in your child's notebook",
+  },
+  {
+    src: "/showcases/Sprouts_W1_Storybook_MeetTheFamily.webp",
+    width: 1400,
+    height: 1867,
+    alt: "Sprouts storybook opening page: Meet the Family",
+    caption: "The story that opens the year",
+  },
+];
+---
+
+<div class="week1-pages text-center">
+  <Heading class={level === "h2" ? "font-serif text-3xl md:text-4xl mb-3" : "font-serif text-2xl mb-3"} style="color:hsl(var(--eden-bark))">
+    {heading}
+  </Heading>
+  {intro && (
+    <p class="font-body text-base leading-relaxed max-w-2xl mx-auto mb-2" style="color:hsl(var(--eden-bark))">{intro}</p>
+  )}
+  <div class="grid grid-cols-3 gap-3 md:gap-5 mt-6 text-left">
+    {PAGES.map((p) => (
+      <figure class="m-0">
+        <img
+          src={p.src}
+          width={p.width}
+          height={p.height}
+          alt={p.alt}
+          loading="lazy"
+          decoding="async"
+          class="block w-full h-auto rounded-sm"
+          style="border:1px solid hsl(var(--eden-gold) / 0.35);box-shadow:0 6px 18px -8px rgba(30,62,46,0.28);background-color:hsl(var(--eden-cream))"
+        />
+        <figcaption class="font-body text-xs md:text-sm text-muted-foreground mt-2 leading-snug">{p.caption}</figcaption>
+      </figure>
+    ))}
+  </div>
+  {footnote && <p class="font-body text-sm text-muted-foreground mt-4">{footnote}</p>}
+</div>

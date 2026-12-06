@@ -7,6 +7,7 @@ import MarketingLayout from "../layouts/MarketingLayout.astro";
 import DealBanner from "./DealBanner.astro";
 import CompareLink from "./CompareLink.astro";
 import FamilyQuotes from "./FamilyQuotes.astro";
+import Week1Pages from "./Week1Pages.astro";
 import { OY_APPROVED, OY_APPROVED_CARD, OY_HUNDRED_LESS, OY_APPROVED_DETAILS_HEADING, OY_APPROVED_FAQ, OY_SALES_LINES, onlineYearDetails, type OnlineYearBandKey } from "../lib/onlineYearCopy";
 import { freeWeekButtonHtml } from "../lib/freeWeekOffer";
 import { cn } from "@/lib/utils";
@@ -82,6 +83,20 @@ const jsonLd = noindex ? undefined : [productJsonLd, faqJsonLd];
       </ul>
     </div>
   </section>
+
+  {/* 2026-12-05 (Lane NP "Show the Pages" review page card 3, "Use this one"): real Week 1 pages under the price box,
+      Sprouts only. Seedlings stays as it is: there are no Seedlings page pictures on the site yet. */}
+  {band === "sprouts" && (
+    <section class="py-12 px-6 bg-background">
+      <div class="max-w-3xl mx-auto">
+        <Week1Pages
+          heading="A look inside"
+          intro="These are real pages from Week 1. In the Online Year you read them in the Eden web app, and your child's notebook pages print at home."
+          level="h2"
+        />
+      </div>
+    </section>
+  )}
 
   <!-- Nov 30 evening (her review page): family quotes under the price box, as on /starter and /books. -->
   <FamilyQuotes />

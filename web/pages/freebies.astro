@@ -32,6 +32,7 @@ import MarketingLayout from "../layouts/MarketingLayout.astro";
 import heroFreebies from "@/assets/hero-freebies.jpg";
 import HeroBackdrop from "../components/HeroBackdrop.astro";
 import DualLeadMagnetCTAs from "../components/DualLeadMagnetCTAs.astro";
+import Week1Pages from "../components/Week1Pages.astro";
 import WaitlistController from "../components/islands/WaitlistController.tsx";
 import HostClipReel from "../components/HostClipReel.astro";
 import { PLACEMENTS, clipsFor, disclosureFor } from "../lib/hostClips";
@@ -203,6 +204,16 @@ const freeDisclosure = disclosureFor(freeClips);
           {freeDisclosure && <p class="font-body text-xs text-muted-foreground mt-2">{freeDisclosure}</p>}
         </div>
       )}
+      </div>
+
+      {/* Real Week 1 pages right under the two Week 1 buttons (2026-12-05, Lane NP "Show the Pages" review page
+          card 1, "Use this one"): /freebies showed no curriculum page at all. Words are the approved card. */}
+      <div class="mt-10 pt-8" style="border-top:1px solid hsl(var(--eden-gold) / 0.35)">
+        <Week1Pages
+          heading="Here is what Week 1 looks like"
+          footnote="Pages shown are from Sprouts (K-2)."
+          level="h2"
+        />
       </div>
     </div>
   </section>
