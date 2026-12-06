@@ -159,6 +159,8 @@ Deno.test('one P.S. per lesson: kinds in order, tagged links, after the signatur
   assert(buildFreeWeekLessonEmail('Camila', 'sprouts', 5, { nowMs: at(2027, 1, 5) }).html.includes('>edeninstitute.health/starter</a></p>'), 'no code sentence after Dec 31');
   const d2 = buildFreeWeekLessonEmail('Camila', 'seedlings', 2, { nowMs: at(2026, 12, 14) }).html;
   assertStringIncludes(d2, 'tulsi could be on your table after Christmas, Monday, January 4: <a href=');
+  const s5x = buildFreeWeekLessonEmail('Camila', 'sprouts', 5, { nowMs: at(2026, 12, 18) }).html;
+  assertStringIncludes(s5x, 'and chamomile is ready to start after Christmas, on Monday, January 4: <a href=');
   const s1 = buildFreeWeekLessonEmail('Camila', 'sprouts', 1, { nowMs: at(2026, 12, 7) }).html;
   assertStringIncludes(s1, 'all 36 weeks of Sprouts');
   assertStringIncludes(s1, 'runs until December 2027: <a href=');

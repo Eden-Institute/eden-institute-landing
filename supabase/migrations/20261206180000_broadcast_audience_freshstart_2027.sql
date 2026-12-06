@@ -71,10 +71,12 @@ bands as (
   group by 1
 ),
 -- NEW 2026-12-06 (Lane 1, ROI review, founder review page QCHDmDjsyVXp69pmNt3hAj): families who took a free
--- week Nov 1 to Dec 31 2026 (Central), with the date of their LAST free-week queue row, so the January fresh-start
--- email waits until their own free-week emails (through Day 10) are done.
+-- week Nov 1 to Dec 31 2026 (Central), with the time of their LAST free-week email (sent, or still due: a pending
+-- row's scheduled_for), so the January fresh-start email waits until their own free-week emails are done. Rows are
+-- all created at sign-up, and a both-band family's second band is held and spaced later, so created_at is not it.
 fresh as (
-  select lower(m.recipient_email) as email, max(m.created_at) as last_q
+  select lower(m.recipient_email) as email,
+    max(coalesce(m.sent_at, m.scheduled_for)) filter (where m.status in ('sent', 'pending')) as last_q
   from public.magnet_email_queue m
   group by 1
   having bool_or(m.created_at >= timestamptz '2026-11-01 00:00:00-05'
@@ -169,9 +171,10 @@ picked as (
   when 'waitlist_practitioners' then l.email in (select lower(trim(bw.email)) from public.band_waitlist bw where bw.band = 'practitioners')
   when 'waitlist_upper_bands' then l.email in (select lower(trim(bw.email)) from public.band_waitlist bw)
   -- NEW 2026-12-06: January fresh start (Starter and Online Year side by side), Nov + Dec 2026 free-week families
-  -- who have not bought anything (Starter, printed set or Online Year) and whose free-week emails ended 12+ days ago.
+  -- who have not bought anything (Starter, printed set or Online Year), with no free-week email due and the last
+  -- one sent 3+ days before the send.
   when 'freshstart_2027' then l.on_list and not l.buyer
-    and l.email in (select f.email from fresh f where f.last_q < p_as_of - interval '12 days')
+    and l.email in (select f.email from fresh f where f.last_q < p_as_of - interval '3 days')
     and l.email not in (select o.email from oy_owner o)
   when 'weekly' then not (l.first_at < p_as_of - interval '90 days' and (l.last_any is null or l.last_any < p_as_of - interval '90 days'))
   when 'weekly_skip_sprouts_owners' then not l.owns_sprouts

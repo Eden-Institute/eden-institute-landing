@@ -12,11 +12,12 @@ describe("freshstart_2027 audience", () => {
     expect(BROADCAST_AUDIENCES).toContain("freshstart_2027");
   });
 
-  it("takes Nov 1 to Dec 31 2026 Central free-week families whose free-week emails ended 12+ days ago", () => {
+  it("takes Nov 1 to Dec 31 2026 Central free-week families whose last free-week email went 3+ days before", () => {
     expect(sql).toContain("m.created_at >= timestamptz '2026-11-01 00:00:00-05'");
     expect(sql).toContain("m.created_at < timestamptz '2027-01-01 00:00:00-06'");
     expect(sql).toContain("when 'freshstart_2027' then l.on_list and not l.buyer");
-    expect(sql).toContain("and l.email in (select f.email from fresh f where f.last_q < p_as_of - interval '12 days')");
+    expect(sql).toContain("max(coalesce(m.sent_at, m.scheduled_for)) filter (where m.status in ('sent', 'pending')) as last_q");
+    expect(sql).toContain("and l.email in (select f.email from fresh f where f.last_q < p_as_of - interval '3 days')");
     expect(sql).toContain("and l.email not in (select o.email from oy_owner o)");
   });
 

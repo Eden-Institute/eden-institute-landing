@@ -209,6 +209,13 @@ function mondayPhrase(nowMs: number): string {
   return mon.afterChristmas ? `after Christmas, ${mon.label}` : mon.label;
 }
 
+// Lesson 5's wording: "ready for Monday, December 14", or over Christmas "ready to start after Christmas, on Monday,
+// January 4" (the reviewer caught "ready for after Christmas, Monday, ...").
+function readyPhrase(nowMs: number): string {
+  const mon = nextStartMonday(nowMs);
+  return mon.afterChristmas ? `ready to start after Christmas, on ${mon.label}` : `ready for ${mon.label}`;
+}
+
 function withCode(nowMs: number): string {
   const s = starterHolidayCodeSentence(nowMs);
   return s ? `. ${s}` : '';
@@ -269,7 +276,7 @@ export function freeWeekLessonPs(band: FreeWeekBand, k: LessonNumber, nowMs: num
     case 5:
       return {
         kind: 'starter',
-        before: `P.S. If your kids are asking what's next, Weeks 1 through 9 are $39 as an instant download, and ${WEEK2_PLANT[band]} is ready for ${mondayPhrase(nowMs)}: `,
+        before: `P.S. If your kids are asking what's next, Weeks 1 through 9 are $39 as an instant download, and ${WEEK2_PLANT[band]} is ${readyPhrase(nowMs)}: `,
         linkText: STARTER_LINK_TEXT[band],
         href: freeWeekLessonPsUrl(band, 5),
         after: withCode(nowMs),
