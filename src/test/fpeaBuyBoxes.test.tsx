@@ -54,10 +54,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Since 2026-12-06 the email is required before Stripe: type it, press the button,
+// check it rode along (with the unticked reminder box = false), then hand back the
+// rest of the body so the older exact-body assertions below stay as they were.
 async function clickAndGetBody(name: RegExp) {
-  fireEvent.click(await screen.findByRole("button", { name }));
+  const button = await screen.findByRole("button", { name });
+  fireEvent.change(screen.getByLabelText("Your email (for your receipt)"), { target: { value: "mom@example.com" } });
+  fireEvent.click(button);
   await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
-  return invoke.mock.calls[0] as [string, { body: Record<string, unknown> }];
+  const [fn, opts] = invoke.mock.calls[0] as [string, { body: Record<string, unknown> }];
+  const { email, reminder_consent, ...rest } = opts.body;
+  expect(email).toBe("mom@example.com");
+  expect(reminder_consent).toBe(false);
+  return [fn, { ...opts, body: rest }] as [string, { body: Record<string, unknown> }];
 }
 
 describe("StarterBuyBox", () => {

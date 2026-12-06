@@ -1,5 +1,5 @@
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { constitutionProfiles } from "@/lib/constitution-data";
 import { getTypeFromSlug } from "@/lib/constitution-utils";
 import type { FullGuideContent } from "@/lib/guide-types";
@@ -24,6 +24,14 @@ import { FORM_ERROR_FALLBACK, visitorFacingError } from "@/lib/edgeFunctionError
 
 import { getFbAttribution } from "@/lib/fbAttribution";
 import { getCheckoutAttribution } from "@/lib/attribution";
+// The store's email + one-reminder box (2026-12-06: the email is asked for here,
+// before Stripe, so an unpaid guide checkout can get its one reminder).
+import CheckoutContact, {
+  EMPTY_CHECKOUT_CONTACT,
+  checkoutContactBody,
+  contactEmailMissing,
+  type CheckoutContactValue,
+} from "../../web/components/islands/CheckoutContact";
 
 const GuideLanding = () => {
   const { constitutionSlug } = useParams<{ constitutionSlug: string }>();
@@ -45,6 +53,9 @@ const GuideLanding = () => {
   const [linkSending, setLinkSending] = useState(false);
   const [linkSent, setLinkSent] = useState(false);
   const [linkError, setLinkError] = useState("");
+  const [contact, setContact] = useState<CheckoutContactValue>(EMPTY_CHECKOUT_CONTACT);
+  const [emailMissing, setEmailMissing] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   // On mount, three ways in, most specific first:
   //   1. ?session_id (post-payment redirect). index.html's first script has already
@@ -179,6 +190,12 @@ const GuideLanding = () => {
 
   // Otherwise show the sales/upsell page
   const handleCheckout = async () => {
+    if (contactEmailMissing(contact)) {
+      setEmailMissing(true);
+      emailRef.current?.focus();
+      return;
+    }
+    setEmailMissing(false);
     setCheckoutLoading(true);
     setError("");
     // Funnel moment (CRO Phase 4): guide checkout-start from the sales page.
@@ -192,6 +209,7 @@ const GuideLanding = () => {
         body: {
           ...getFbAttribution(), attribution: getCheckoutAttribution(),
           lookup_key: "deep_dive_guide",
+          ...checkoutContactBody(contact),
           constitution_type: constitutionType,
           constitution_nickname: profile.nickname,
           success_url: `https://edeninstitute.health/guide/${constitutionSlug}?session_id={CHECKOUT_SESSION_ID}`,
@@ -309,6 +327,18 @@ const GuideLanding = () => {
             <p className="font-body text-sm mb-6" style={{ color: "#C5C0B8" }}>
               Lifestyle protocol • Historical context • Printable PDF
             </p>
+
+            <div className="mx-auto mb-4 max-w-sm rounded-md bg-white p-4">
+              <CheckoutContact
+                value={contact}
+                onChange={(v) => {
+                  setContact(v);
+                  if (emailMissing && !contactEmailMissing(v)) setEmailMissing(false);
+                }}
+                showError={emailMissing}
+                emailRef={emailRef}
+              />
+            </div>
 
             <button
               onClick={handleCheckout}

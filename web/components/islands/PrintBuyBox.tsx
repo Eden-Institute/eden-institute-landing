@@ -42,7 +42,7 @@
 //
 // Copy rule: no em dashes.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getFbAttribution } from "@/lib/fbAttribution";
 import { getCheckoutAttribution } from "@/lib/attribution";
@@ -51,7 +51,7 @@ import { partnerPromoBody, partnerPromoCode } from "../../lib/partnerPromo";
 import { centsToValue, pinTrack } from "@/lib/pinterestTag";
 import { trackCta } from "@/lib/trackCta";
 import PayOverTime from "./PayOverTime";
-import CheckoutContact, { EMPTY_CHECKOUT_CONTACT, checkoutContactBody, type CheckoutContactValue } from "./CheckoutContact";
+import CheckoutContact, { EMPTY_CHECKOUT_CONTACT, ReminderOnlyBox, checkoutContactBody, contactEmailMissing, type CheckoutContactValue } from "./CheckoutContact";
 import ShipToForm, { type ShipToDraft } from "./ShipToForm";
 import { checkShipTo } from "../../../supabase/functions/_shared/ship-address";
 import { likelyNeedsGround, printShippingCents, splitVolumeTierPooled } from "../../../supabase/functions/_shared/print-pricing";
@@ -156,8 +156,10 @@ export default function PrintBuyBox({ cta, band = "sprouts", offer: pageOffer }:
   const [qty, setQty] = useState(1);
   const [nbQty, setNbQty] = useState<Record<string, number>>({});
   const [smsConsent, setSmsConsent] = useState(false);
-  /** Optional email + one-reminder consent (CheckoutContact). Not shown for heavy orders, whose address form asks for an email. */
+  /** Email (required, 2026-12-06) + one-reminder consent (CheckoutContact). Heavy orders use the address form's email and show only the reminder box. */
   const [contact, setContact] = useState<CheckoutContactValue>(EMPTY_CHECKOUT_CONTACT);
+  const [emailMissing, setEmailMissing] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
   /** The number typed next to the SMS box; texts go to it (A2P: same form as the checkbox). */
   const [smsPhone, setSmsPhone] = useState("");
   const [loading, setLoading] = useState(false);
@@ -254,8 +256,18 @@ export default function PrintBuyBox({ cta, band = "sprouts", offer: pageOffer }:
       setError("Please add your 10-digit mobile number for text updates, or untick the text box.");
       return;
     }
+    // The email comes first (2026-12-06), before Stripe, so a cart left unpaid can
+    // get its one reminder. A heavy order's address form asks for it instead.
+    if (!shipsByGround && contactEmailMissing(contact)) {
+      setError(null);
+      setEmailMissing(true);
+      emailRef.current?.focus();
+      return;
+    }
+    setEmailMissing(false);
     // Heavy orders ship by ground: check the street address before anything else.
     let shipToBody: Record<string, unknown> = {};
+    let heavyEmail = "";
     if (shipsByGround) {
       const check = checkShipTo(shipTo);
       if (!check.ok) {
@@ -263,6 +275,7 @@ export default function PrintBuyBox({ cta, band = "sprouts", offer: pageOffer }:
         return;
       }
       shipToBody = { ship_to: check.value };
+      heavyEmail = check.value.email ?? "";
     }
     // Pinterest addtocart, on the click and BEFORE the await: the redirect to
     // Stripe below can cut off anything queued after it. Value is the "Total
@@ -292,8 +305,11 @@ export default function PrintBuyBox({ cta, band = "sprouts", offer: pageOffer }:
         ...(e2eToken ? { headers: { "x-eden-e2e": e2eToken } } : {}),
         body: {
           ...getFbAttribution(), attribution: getCheckoutAttribution(),
-          // Optional email + one-reminder consent; heavy orders send ship_to.email instead.
-          ...(shipsByGround ? {} : checkoutContactBody(contact)),
+          // Email + one-reminder consent. A heavy order's email is its ship-to email
+          // (checkShipTo requires it), so its reminder yes rides with that address.
+          ...(shipsByGround
+            ? checkoutContactBody({ email: heavyEmail, remind: contact.remind })
+            : checkoutContactBody(contact)),
           print_shop: true,
           items: [
             { sku: product.sku, qty },
@@ -498,12 +514,21 @@ export default function PrintBuyBox({ cta, band = "sprouts", offer: pageOffer }:
                 Larger orders ship by ground and need a street address (no PO boxes).
               </p>
               <ShipToForm value={shipTo} onChange={setShipTo} idPrefix={`shipto-${band}`} />
+              <ReminderOnlyBox checked={contact.remind} onChange={(remind) => setContact({ ...contact, remind })} className="mt-2" />
             </>
           )}
 
           <PayOverTime amountCents={subtotal + shipping} className="mt-3" />
 
-          {!shipsByGround && <CheckoutContact value={contact} onChange={setContact} className="mt-4" />}
+          {!shipsByGround && (
+            <CheckoutContact
+              value={contact}
+              onChange={(v) => { setContact(v); if (emailMissing && !contactEmailMissing(v)) setEmailMissing(false); }}
+              showError={emailMissing}
+              emailRef={emailRef}
+              className="mt-4"
+            />
+          )}
 
           <label htmlFor={`sms-phone-${band}`} className="mt-4 block font-body text-sm text-muted-foreground">
             Mobile number for text updates (optional)

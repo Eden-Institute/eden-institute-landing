@@ -7,13 +7,20 @@
  *   print    -> { print_shop: true, items: [...] }   Lulu print rail, band 'bte'
  *   digital  -> { book_digital: true, sku }          PDF, emailed download link
  *
+ * Email step (2026-12-06, lane ROI review): every buy button now opens a small
+ * step before Stripe. A light print or PDF order asks for the email (required,
+ * CheckoutContact) with the default-unticked one-reminder box; a heavy print order
+ * asks for the street address (its form already requires the email) plus the same
+ * box. Why: 12/3 and 12/5 Back to Eden paperback carts reached Stripe with no email
+ * and were left unpaid with no way to remind them (checkout_recoveries no_email).
+ *
  * Launch switch: the page renders the buttons hidden (and "Coming soon" shown)
  * until BUY_LIVE is true. With the E2E token in localStorage ('eden_e2e_token')
  * this reveals them anyway, shows a yellow banner, and routes to
  * create-checkout-e2e (Stripe test mode, fake cards, nothing printed), the same
  * switch the /books buy box uses.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getFbAttribution } from "@/lib/fbAttribution";
 import { getCheckoutAttribution } from "@/lib/attribution";
@@ -23,6 +30,13 @@ import { partnerPromoBody, partnerPromoCode } from "../../lib/partnerPromo";
 import { likelyNeedsGround, printShippingCents } from "../../../supabase/functions/_shared/print-pricing";
 import { checkShipTo, type ShipTo } from "../../../supabase/functions/_shared/ship-address";
 import ShipToForm, { type ShipToDraft } from "./ShipToForm";
+import CheckoutContact, {
+  EMPTY_CHECKOUT_CONTACT,
+  ReminderOnlyBox,
+  checkoutContactBody,
+  contactEmailMissing,
+  type CheckoutContactValue,
+} from "./CheckoutContact";
 
 type Req =
   | { kind: "print"; items: { sku: string; qty: number }[]; value: number }
@@ -74,7 +88,14 @@ type Item = { sku: string; qty: number };
  * order (it ships by ground and needs a checked street address; the server
  * re-checks it and refuses a PO box or APO before any payment).
  */
-async function startCheckout(btn: HTMLButtonElement, action: Req, items: Item[], token: string | null, shipTo?: ShipTo) {
+async function startCheckout(
+  btn: HTMLButtonElement,
+  action: Req,
+  items: Item[],
+  token: string | null,
+  contact: { email?: string; reminder_consent?: boolean },
+  shipTo?: ShipTo,
+) {
   const label = btn.textContent;
   btn.disabled = true;
   btn.textContent = "Opening checkout...";
@@ -86,8 +107,8 @@ async function startCheckout(btn: HTMLButtonElement, action: Req, items: Item[],
     const promo = partnerPromoBody(partnerPromoCode());
     const body =
       action.kind === "print"
-        ? { ...getFbAttribution(), attribution: getCheckoutAttribution(), print_shop: true, items, sms_consent: false, ...(shipTo ? { ship_to: shipTo } : {}), ...promo }
-        : { ...getFbAttribution(), attribution: getCheckoutAttribution(), book_digital: true, sku: action.sku, ...promo };
+        ? { ...getFbAttribution(), attribution: getCheckoutAttribution(), ...contact, print_shop: true, items, sms_consent: false, ...(shipTo ? { ship_to: shipTo } : {}), ...promo }
+        : { ...getFbAttribution(), attribution: getCheckoutAttribution(), ...contact, book_digital: true, sku: action.sku, ...promo };
     const { data, error } = await supabase.functions.invoke(token ? "create-checkout-e2e" : "create-checkout", {
       ...(token ? { headers: { "x-eden-e2e": token } } : {}),
       body,
@@ -119,10 +140,20 @@ async function startCheckout(btn: HTMLButtonElement, action: Req, items: Item[],
 
 export default function BookCheckoutController({ live }: { live: boolean }) {
   const [e2eToken, setE2eToken] = useState<string | null>(null);
-  /** A heavy print order waiting for its street address (see ShipToForm). */
-  const [pending, setPending] = useState<{ btn: HTMLButtonElement; action: Req; items: Item[]; token: string | null } | null>(null);
+  /** An order waiting at the email step (or, heavy, the street address step). */
+  const [pending, setPending] = useState<{
+    btn: HTMLButtonElement;
+    action: Req;
+    items: Item[];
+    token: string | null;
+    pin: { value: number; currency: string; order_quantity: number };
+    heavy: boolean;
+  } | null>(null);
   const [shipTo, setShipTo] = useState<ShipToDraft>({});
   const [shipError, setShipError] = useState<string | null>(null);
+  const [contact, setContact] = useState<CheckoutContactValue>(EMPTY_CHECKOUT_CONTACT);
+  const [emailMissing, setEmailMissing] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let token: string | null = null;
@@ -170,19 +201,19 @@ export default function BookCheckoutController({ live }: { live: boolean }) {
         ? action.items.length === 1 ? [{ ...action.items[0], qty: copies }] : action.items
         : [];
 
-      pinTrack("addtocart", {
+      // Pinterest addtocart fires on "Continue to checkout", not here: opening the
+      // step and pressing Cancel is not an add to cart.
+      const pin = {
         value: action.kind === "print" && action.items.length === 1 ? Math.round(action.value * copies * 100) / 100 : action.value,
         currency: "USD",
         order_quantity: action.kind === "print" ? items.reduce((n, i) => n + i.qty, 0) : 1,
-      });
+      };
 
-      // Heavy print orders ship by ground: ask for the street address first.
-      if (action.kind === "print" && likelyNeedsGround(items)) {
-        setShipError(null);
-        setPending({ btn, action, items, token });
-        return;
-      }
-      void startCheckout(btn, action, items, token);
+      // Every order stops at our own step first: the email (light print and PDF)
+      // or the street address (heavy print ships by ground), never straight to Stripe.
+      setShipError(null);
+      setEmailMissing(false);
+      setPending({ btn, action, items, token, pin, heavy: action.kind === "print" && likelyNeedsGround(items) });
     }
 
     document.addEventListener("click", onClick);
@@ -193,30 +224,80 @@ export default function BookCheckoutController({ live }: { live: boolean }) {
     };
   }, [live]);
 
-  function continueWithAddress() {
+  // Put the cursor in the first field as the step opens; Escape closes it and
+  // hands focus back to the buy button.
+  useEffect(() => {
     if (!pending) return;
-    const check = checkShipTo(shipTo);
-    if (!check.ok) {
-      setShipError((check as { message: string }).message);
+    if (pending.heavy) document.getElementById("bte-shipto-name")?.focus();
+    else emailRef.current?.focus();
+    const btn = pending.btn;
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      setPending(null);
+      btn.focus();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [pending]);
+
+  function cancelStep() {
+    const btn = pending?.btn;
+    setPending(null);
+    btn?.focus();
+  }
+
+  function continueToCheckout() {
+    if (!pending) return;
+    const p = pending;
+    if (p.heavy) {
+      const check = checkShipTo(shipTo);
+      if (!check.ok) {
+        setShipError((check as { message: string }).message);
+        return;
+      }
+      setPending(null);
+      pinTrack("addtocart", p.pin);
+      void startCheckout(p.btn, p.action, p.items, p.token, checkoutContactBody({ email: check.value.email ?? "", remind: contact.remind }), check.value);
       return;
     }
-    const p = pending;
+    if (contactEmailMissing(contact)) {
+      setEmailMissing(true);
+      emailRef.current?.focus();
+      return;
+    }
     setPending(null);
-    void startCheckout(p.btn, p.action, p.items, p.token, check.value);
+    pinTrack("addtocart", p.pin);
+    void startCheckout(p.btn, p.action, p.items, p.token, checkoutContactBody(contact));
   }
 
   return (
     <>
       {pending && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" role="dialog" aria-modal="true" aria-label="Shipping address">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" role="dialog" aria-modal="true" aria-label={pending.heavy ? "Shipping address" : "Your email"}>
           <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
-            <ShipToForm value={shipTo} onChange={setShipTo} idPrefix="bte-shipto" />
-            {shipError && <p className="mt-2 font-body text-sm" style={{ color: "#9b2c2c" }} role="alert">{shipError}</p>}
+            {pending.heavy ? (
+              <>
+                <ShipToForm value={shipTo} onChange={setShipTo} idPrefix="bte-shipto" />
+                {shipError && <p className="mt-2 font-body text-sm" style={{ color: "#9b2c2c" }} role="alert">{shipError}</p>}
+                <ReminderOnlyBox checked={contact.remind} onChange={(remind) => setContact({ ...contact, remind })} className="mt-3" />
+              </>
+            ) : (
+              <CheckoutContact
+                value={contact}
+                onChange={(v) => {
+                  setContact(v);
+                  if (emailMissing && !contactEmailMissing(v)) setEmailMissing(false);
+                }}
+                showError={emailMissing}
+                emailRef={emailRef}
+                idPrefix="bte-contact"
+              />
+            )}
             <div className="mt-4 flex flex-wrap justify-end gap-3">
-              <button type="button" className="font-body text-sm underline underline-offset-4" style={{ color: "hsl(var(--eden-forest))" }} onClick={() => setPending(null)}>
+              <button type="button" className="font-body text-sm underline underline-offset-4" style={{ color: "hsl(var(--eden-forest))" }} onClick={cancelStep}>
                 Cancel
               </button>
-              <button type="button" className="rounded-md px-5 py-2 font-body text-sm font-bold" style={{ backgroundColor: "hsl(var(--eden-forest))", color: "hsl(var(--eden-cream))" }} onClick={continueWithAddress}>
+              <button type="button" className="rounded-md px-5 py-2 font-body text-sm font-bold" style={{ backgroundColor: "hsl(var(--eden-forest))", color: "hsl(var(--eden-cream))" }} onClick={continueToCheckout}>
                 Continue to checkout
               </button>
             </div>
