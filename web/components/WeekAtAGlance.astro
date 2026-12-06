@@ -40,7 +40,7 @@ const WEEK_DAYS = [
     <p class="font-body text-base md:text-lg text-center leading-relaxed mt-10 mb-5" style="color:hsl(var(--eden-bark))">
       There are five lessons a week, Monday to Friday, one plant each week.
     </p>
-    <ol class="grid grid-cols-1 sm:grid-cols-5 gap-3 list-none p-0 m-0">
+    <ol role="list" class="grid grid-cols-1 sm:grid-cols-5 gap-3 list-none p-0 m-0">
       {WEEK_DAYS.map((d) => (
         <li class="rounded-md bg-white border px-3 py-3 text-center" style="border-color:hsl(var(--eden-gold) / 0.35)">
           <span class="block font-accent text-xs tracking-[0.2em] uppercase" style="color:hsl(var(--eden-gold-ink))">{d.day}</span>
