@@ -35,6 +35,10 @@ import CompareLink from "../components/CompareLink.astro";
 import { ONLINE_YEAR_ON_SALE } from "../lib/onlineYearLaunch";
 import { starterCreditLineOnSale } from "../lib/onlineYearCopy";
 import FamilyQuotes from "../components/FamilyQuotes.astro";
+import WeekAtAGlance from "../components/WeekAtAGlance.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { FAMILY_QUOTES } from "../lib/familyQuotes";
 import WaitlistController from "../components/islands/WaitlistController.tsx";
 import { freeWeekButtonHtml } from "../lib/freeWeekOffer";
 // Hero watermark: public domain botanical plate from Koehler's Medizinal-Pflanzen
@@ -50,6 +54,7 @@ import { includedShippingPolicies } from "../lib/merchantOffer";
 import { productDetails } from "../lib/productDetails";
 
 const PRICE = "$39";
+const LYNN = FAMILY_QUOTES.find((q) => q.who.startsWith("Lynn Benson"))!;
 const SET_PRICE = "$249";
 
 const meta = {
@@ -204,44 +209,38 @@ const faqJsonLd = {
         and know whether this is the way your family wants to learn plants.
       </p>
 
-      {/* Was the kit-credit panel until 2026-09-12. Replaced with what the nine
-          weeks actually are, since the credit is no longer advertised. An HTML
-          comment would ship this text to the page source, so it is an Astro
-          expression comment. */}
-      <div
-        class="rounded-lg p-4 md:p-6 mb-5 md:mb-8 text-left md:text-center"
-        style="background-color:hsl(var(--background));border:2px dashed hsl(var(--eden-gold))"
-      >
-        <p class="font-accent text-xs tracking-[0.25em] uppercase mb-2 md:mb-3" style="color:hsl(var(--eden-gold-ink))">
-          The 9-week starter
-        </p>
-        <p class="font-body text-sm md:text-lg leading-relaxed" style="color:hsl(var(--eden-bark))">
-          Weeks 1 to 9 of 36, with everything you need to teach them: forty-five daily lessons,
-          the write-in Notebook pages and four storybook readings. Teach it tonight and decide
-          about the rest of the year later.
-        </p>
-      </div>
-
       <div id="early-access" class="flex justify-center scroll-mt-28 min-[1024px]:scroll-mt-40">
         <StarterBuyBox client:only="react" cta="starter-hero-buy" wide={true} />
       </div>
       <p class="font-body text-sm text-center mt-3" data-starter-credit-line style="color:hsl(var(--eden-bark))">{ONLINE_YEAR_ON_SALE ? starterCreditLineOnSale("Sprouts") : "Comes with a $39 credit toward the printed Sprouts year, so the set is $210 instead of $249, whenever you're ready for the rest."}</p>
-      <p class="font-body text-sm text-muted-foreground text-center mt-4">
-        Using an education savings account or scholarship? <a href="/esa" data-cta="starter-esa" class="underline" style="color:hsl(var(--eden-forest))">See how to buy in your state</a>.
-      </p>
       {/* Not ready to buy: the free Week 1 of this band first (2026-11-16, Lane SEO batch 5,
           b5_week1, the Gather 'Round / Sonlight sample route). */}
       <p class="font-body text-sm text-center mt-3" style="color:hsl(var(--eden-bark))">
         Not sure yet? <Fragment set:html={freeWeekButtonHtml("starter", "sprouts", { label: "Teach Week 1 free first", className: "inline w-auto p-0 font-semibold underline underline-offset-4", style: "color:hsl(var(--eden-forest));background:transparent" })} /> (no card needed), then decide.
       </p>
-      <p class="font-body text-sm text-center mt-3" style="color:hsl(var(--eden-bark))">
-        Children in grades 3-5? Most families still <a href="#older-kids" data-cta="starter-hero-older-kids" class="underline" style="color:hsl(var(--eden-forest))">start here</a>.
-        If yours already know the basics, <a href="/starter/seedlings" data-cta="starter-hero-seedlings" class="underline" style="color:hsl(var(--eden-forest))">the Seedlings Starter Unit</a> is $39 too.
-      </p>
+
+      {/* Lynn right under the buy button (2026-12-06, L2 build item 2): the one quote that answers "can I
+          teach this?", read from FAMILY_QUOTES (never retyped). */}
+      <figure class="max-w-xl mx-auto mt-6 mb-0 text-left" data-starter-hero-quote>
+        <blockquote class="font-serif text-base md:text-lg italic leading-relaxed" style="color:hsl(var(--eden-bark))">&ldquo;{LYNN.quote}&rdquo;</blockquote>
+        <figcaption class="font-body text-sm text-muted-foreground mt-2">{LYNN.who}</figcaption>
+      </figure>
     </div>
   </section>
 
-  <FamilyQuotes />
+  <WeekAtAGlance cta={{ href: "#early-access", label: `Get the Starter Unit · ${PRICE}`, dataCta: "starter-week-buy" }}>
+    <div class="mt-8">
+      <p class="font-body text-sm text-center mt-2" style="color:hsl(var(--eden-bark))">
+        Children in grades 3-5? Most families still <a href="#older-kids" data-cta="starter-hero-older-kids" class="underline" style="color:hsl(var(--eden-forest))">start here</a>.
+        If yours already know the basics, <a href="/starter/seedlings" data-cta="starter-hero-seedlings" class="underline" style="color:hsl(var(--eden-forest))">the Seedlings Starter Unit</a> is $39 too.
+      </p>
+      <p class="font-body text-sm text-muted-foreground text-center mt-2">
+        Using an education savings account or scholarship? <a href="/esa" data-cta="starter-esa" class="underline" style="color:hsl(var(--eden-forest))">See how to buy in your state</a>.
+      </p>
+    </div>
+  </WeekAtAGlance>
+
+  <FamilyQuotes skip={["Lynn Benson"]} />
 
   <!-- WHAT IS INCLUDED -->
   <section class="py-16 px-6 bg-background">
@@ -411,7 +410,7 @@ const faqJsonLd = {
           four dollars a week, and your child will tell you the rest.
         </p>
         <div class="flex justify-center">
-          <StarterBuyBox client:only="react" cta="starter-olderkids-buy" wide={true} />
+          <a href="#early-access" data-cta="starter-olderkids-jump" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>Get the Starter Unit · {PRICE}</a>
         </div>
       </div>
     </div>
@@ -443,7 +442,7 @@ const faqJsonLd = {
         Nine weeks, {PRICE}, in your inbox in a minute.
       </h2>
       <div class="flex justify-center mb-10">
-        <StarterBuyBox client:only="react" cta="starter-bottom-buy" wide={true} />
+        <a href="#early-access" data-cta="starter-bottom-jump" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>Get the Starter Unit · {PRICE}</a>
       </div>
 
       <div class="pt-8" style="border-top:1px solid hsl(var(--eden-gold) / 0.4)">

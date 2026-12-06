@@ -9,9 +9,11 @@ interface Props {
   heading?: string;
   /** How many quotes to show, in list order. */
   limit?: number;
+  /** Leave these out (matched on the start of `who`), e.g. a quote the page already shows. */
+  skip?: string[];
 }
-const { heading = "What families said", limit = 4 } = Astro.props;
-const quotes = FAMILY_QUOTES.slice(0, limit);
+const { heading = "What families said", limit = 4, skip = [] } = Astro.props;
+const quotes = FAMILY_QUOTES.filter((q) => !skip.some((s) => q.who.startsWith(s))).slice(0, limit);
 ---
 
 <section class="py-14 px-6 bg-background">
