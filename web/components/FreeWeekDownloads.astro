@@ -17,11 +17,20 @@
 //
 // Files and order MUST match supabase/functions/_shared/welcome-email-templates.ts
 // and the /freebies "What lands in your inbox" cards. Copy rule: no em dashes.
+import { FAMILY_QUOTES } from "../lib/familyQuotes";
 
 interface Props {
   band: "sprouts" | "seedlings";
 }
 const { band } = Astro.props;
+
+// Two mom quotes above the "Week 2 is ..." box (2026-12-05, Lane NP "Show the Pages" review page card 2, "Use this
+// one"). Read from FAMILY_QUOTES, never retyped, so a permission change happens in one place (familyQuotes.ts carries
+// the permission lines: Kati written 2026-07-12, Lynn written 2026-11-30). Website only: the Week 1 PDFs are untouched.
+const WEEK1_QUOTE_NAMES = ["Kati", "Lynn"];
+const week1Quotes = WEEK1_QUOTE_NAMES.map((name) => FAMILY_QUOTES.find((q) => q.who.startsWith(name))).filter(
+  (q): q is (typeof FAMILY_QUOTES)[number] => !!q,
+);
 
 const BASE = "/lead-magnets/";
 const BANDS = {
@@ -99,6 +108,22 @@ const saveName = (name: string) => `Eden's Table - ${b.name} Week 1 - ${name.rep
     {/* The next step, right under the downloads (2026-11-20, founder pick "Do it" on Lane SEO review page
         FetkLKB83dGn6hyxaEAA7e): in 30 days 0 of 67 visitors clicked the small Starter line that used to sit at the
         bottom of this page. Week 2 plants from web/lib/scopeAndSequence.ts. */}
+    {week1Quotes.length > 0 && (
+      <div class="pt-4">
+        <h2 class="font-serif text-2xl mb-4 text-center" style="color:hsl(var(--eden-bark))">What other families said</h2>
+        <div class="space-y-4">
+          {week1Quotes.map((t) => (
+            <figure class="p-5 rounded-sm border m-0" style="border-color:hsl(var(--eden-gold)/0.25);background-color:hsl(var(--eden-cream)/0.4)">
+              <blockquote class="font-serif text-lg leading-relaxed mb-3" style="color:hsl(var(--eden-bark))">
+                &ldquo;{t.quote}&rdquo;
+              </blockquote>
+              <figcaption class="font-body text-sm text-muted-foreground">{t.who}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    )}
+
     <div class="p-6 rounded-sm text-center" style="background-color:hsl(var(--eden-cream));border:1px solid hsl(var(--eden-gold))">
       <h2 class="font-serif text-2xl mb-2" style="color:hsl(var(--eden-bark))">When you finish Friday</h2>
       <p class="font-body text-base leading-relaxed mb-5" style="color:hsl(var(--eden-bark))">
