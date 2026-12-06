@@ -90,7 +90,9 @@ for (const text of visibleCopy) {
 
 const canonical = `https://edeninstitute.health/esa/${s.slug}`;
 const title = `Use ${s.short} Funds for Eden's Table K-5 Curriculum`;
-const description = `${s.summary} A Bible-based science curriculum in plant science (botany) for grades K-2 (Sprouts) and 3-5 (Seedlings).`;
+// 2026-12-06: a state's own metaDescription (SEO review page 8Nh8kHiWZGNjQmxVWE6A4k item 4) wins; the formula was
+// 215-322 characters, so Google cut it off.
+const description = s.metaDescription ?? `${s.summary} A Bible-based science curriculum in plant science (botany) for grades K-2 (Sprouts) and 3-5 (Seedlings).`;
 
 const mailSubject =
   s.status === "listing_pending"

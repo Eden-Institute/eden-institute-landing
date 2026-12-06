@@ -25,10 +25,10 @@ const stateListOr = `${stateNames.slice(0, -1).join(", ")} or ${stateNames[state
 const title = "Use Your ESA or State Scholarship for Eden's Table K-5 Science Curriculum";
 // 2026-12-05 (L2): the count and the description include the newly approved programs (no state page yet).
 const totalPrograms = ESA_STATES.length + ESA_NEWLY_APPROVED.length;
-const allNames = [...stateNames, ...ESA_NEWLY_APPROVED.map((p) => p.state)];
-const allList = `${allNames.slice(0, -1).join(", ")} and ${allNames[allNames.length - 1]}`;
 const newList = ESA_NEWLY_APPROVED.map((p) => p.state).join(" and ");
-const description = `Eden's Table, a Bible-based K-5 science curriculum in plant science (botany), is an approved or registered vendor in ${totalPrograms} ESA and scholarship programs: ${allList}. See how to buy in your state.`;
+// 2026-12-06, SEO review page 8Nh8kHiWZGNjQmxVWE6A4k item 3 (Camila "Use it"): 267 -> ~150 characters; the program
+// list stays on the page itself.
+const description = `Eden's Table, a Bible-based K-5 plant science (botany) curriculum, is an approved or registered vendor in ${totalPrograms} ESA and scholarship programs. See how to buy.`;
 
 const faq = [
   {

@@ -8,8 +8,9 @@
  *
  * COPY RULES (read before editing):
  *  - Every product fact here is already on a live page (/homeschool, /starter,
- *    /starter/seedlings, /freebies, /books). Nothing new is claimed. If a line is
- *    not on one of those pages, it does not go here.
+ *    /starter/seedlings, /freebies, /books, /online-year/sprouts, /online-year/seedlings).
+ *    Nothing new is claimed. If a line is not on one of those pages, it does not go here.
+ *    (Online Year lines added 2026-12-06, SEO review page 8Nh8kHiWZGNjQmxVWE6A4k item 1.)
  *  - Where a family starts is the founder decision of 2026-09-24, the same rule
  *    BandChooser.astro shows: K-2 Sprouts; 3-5 new to herbs Sprouts; 3-5 who know
  *    the basics Seedlings; children in both, Sprouts together first.
@@ -86,13 +87,18 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "Kindergarten",
     inSentence: "kindergarten",
     band: "sprouts",
-    title: "Christian Kindergarten Homeschool Curriculum, Science and Nature Study",
+    title: "Online Christian Kindergarten Homeschool Science",
     description:
-      "Eden's Table Sprouts is a Bible-based kindergarten homeschool curriculum: one plant a week for 36 weeks, written for readers and pre-readers together. Free Week 1, a $39 nine-week starter, or the printed year for $249.",
-    h1: "A Christian kindergarten curriculum, one plant a week",
+      "Bible-based kindergarten homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
+    h1: "A Christian kindergarten curriculum, online or printed, one plant a week",
     answer:
       "For kindergarten, Eden's Table starts with Sprouts, the K-2 year: 36 plants learned by sight, smell and touch, with kitchen labs, memory songs and Scripture throughout. It is written for readers and pre-readers together, so a child who is not reading yet sits at the same table as an older sibling.",
     faq: [
+      // 2026-12-06, SEO review page 8Nh8kHiWZGNjQmxVWE6A4k item 1 ("Use all of it"); facts from /online-year/sprouts.
+      {
+        q: "Is there an online version for kindergarten?",
+        a: "Yes. The Online Year puts all 36 weeks of Sprouts (K-2) online for $149 a year (each sibling $29 a year): 12 months, no shipping, no automatic renewal. It's read online, doesn't download, and can't be shared. Week 1 is free to try first.",
+      },
       {
         q: "Does my kindergartner need to read?",
         a: "No. Sprouts is written for readers and pre-readers together. The read-aloud is scripted in the Teacher's Guide, and in the Student Notebook your child draws the plant she just held and records its color, smell, taste and texture.",
@@ -117,13 +123,18 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "1st grade",
     inSentence: "first grade",
     band: "sprouts",
-    title: "Christian 1st Grade Homeschool Curriculum, Science and Nature Study",
+    title: "Online Christian 1st Grade Homeschool Science",
     description:
-      "Eden's Table Sprouts is a Bible-based first grade homeschool curriculum: 36 weeks, one plant a week, kitchen labs and memory work, with younger siblings learning at the same table. Free Week 1 or $39 for nine weeks.",
-    h1: "A Christian first grade curriculum, one plant a week",
+      "Bible-based first grade homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
+    h1: "A Christian first grade curriculum, online or printed, one plant a week",
     answer:
       "For first grade, Eden's Table starts with Sprouts, the K-2 year: one plant a week for 36 weeks, taught through a kitchen lab, memory work, Scripture and a family of read-aloud stories. Every lesson is written at two depths, so a first grader and a younger sibling learn the same plant at one table.",
     faq: [
+      // 2026-12-06, SEO review page 8Nh8kHiWZGNjQmxVWE6A4k item 1 ("Use all of it"); facts from /online-year/sprouts.
+      {
+        q: "Is there an online version for first grade?",
+        a: "Yes. The Online Year puts all 36 weeks of Sprouts (K-2) online for $149 a year (each sibling $29 a year): 12 months, no shipping, no automatic renewal. It's read online, doesn't download, and can't be shared. Week 1 is free to try first.",
+      },
       {
         q: "Can my first grader and a younger sibling do it together?",
         a: "Yes. Sprouts covers kindergarten through second grade and every lesson is written at two depths, so you teach one week, once, to both children. Teaching more than one child? Add extra Student Notebooks at checkout, $39.99 each.",
@@ -148,13 +159,18 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "2nd grade",
     inSentence: "second grade",
     band: "sprouts",
-    title: "Christian 2nd Grade Homeschool Curriculum, Science and Nature Study",
+    title: "Online Christian 2nd Grade Homeschool Science",
     description:
-      "Eden's Table Sprouts is a Bible-based second grade homeschool curriculum: 36 plants in 36 weeks, with a scripted Teacher's Guide, a write-in Student Notebook and read-aloud stories. Free Week 1, $39 starter, or $249 printed.",
-    h1: "A Christian second grade curriculum, one plant a week",
+      "Bible-based second grade homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
+    h1: "A Christian second grade curriculum, online or printed, one plant a week",
     answer:
       "For second grade, Eden's Table uses Sprouts, the K-2 year: 36 plants in 36 weeks, each one taught through Scripture, a kitchen lab and a write-in notebook. A second grader is the oldest in the Sprouts band, so she goes further within each week and moves on to Seedlings, a different 36 plants, in third grade.",
     faq: [
+      // 2026-12-06, SEO review page 8Nh8kHiWZGNjQmxVWE6A4k item 1 ("Use all of it"); facts from /online-year/sprouts.
+      {
+        q: "Is there an online version for second grade?",
+        a: "Yes. The Online Year puts all 36 weeks of Sprouts (K-2) online for $149 a year (each sibling $29 a year): 12 months, no shipping, no automatic renewal. It's read online, doesn't download, and can't be shared. Week 1 is free to try first.",
+      },
       {
         q: "Will my second grader be bored?",
         a: "Every lesson is written at two depths. An older child in Sprouts goes further within the same week: longer notebook entries, the botanical drawing done properly, and the harder questions in the Teacher's Guide.",
@@ -179,13 +195,18 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "3rd grade",
     inSentence: "third grade",
     band: "seedlings",
-    title: "Christian 3rd Grade Homeschool Curriculum, Science and Nature Study",
+    title: "Online Christian 3rd Grade Homeschool Science",
     description:
-      "Eden's Table for third grade: Seedlings (grades 3-5) teaches body systems, herb profiles and a weekly hypothesis, all Bible-based. New to herbs? Most families start with Sprouts. Free Week 1 for either.",
-    h1: "A Christian third grade curriculum, one plant a week",
+      "Bible-based third grade homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
+    h1: "A Christian third grade curriculum, online or printed, one plant a week",
     answer:
       "For third grade, Eden's Table has two ways in. If your child already knows the plant basics, Seedlings, the grades 3-5 year, teaches body systems, herb profiles and a hypothesis tracked across a week; if herbs are new to your family, most start with Sprouts, because its 36 plants are the ones Seedlings builds on.",
     faq: [
+      // 2026-12-06, SEO review page 8Nh8kHiWZGNjQmxVWE6A4k item 1 ("Use all of it"); facts from /online-year/seedlings.
+      {
+        q: "Is there an online version for third grade?",
+        a: "Yes. The Online Year puts all 36 weeks of Seedlings (3-5) online for $149 a year (each sibling $29 a year): 12 months, no shipping, no automatic renewal. It's read online, doesn't download, and can't be shared. Week 1 is free to try first.",
+      },
       SPROUTS_OLDER_FAQ,
       {
         q: "What does Seedlings add for a third grader?",
@@ -204,13 +225,18 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "4th grade",
     inSentence: "fourth grade",
     band: "seedlings",
-    title: "Christian 4th Grade Homeschool Curriculum, Science and Nature Study",
+    title: "Online Christian 4th Grade Homeschool Science",
     description:
-      "Eden's Table for fourth grade: Seedlings (grades 3-5) is a Bible-based science and nature study year with body systems, herb profiles and a weekly hypothesis. Free Week 1, a $39 nine-week starter, or $249 printed.",
-    h1: "A Christian fourth grade curriculum, one plant a week",
+      "Bible-based fourth grade homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
+    h1: "A Christian fourth grade curriculum, online or printed, one plant a week",
     answer:
       "For fourth grade, Eden's Table uses Seedlings, the grades 3-5 year: a different 36 plants, with body systems, herb profiles, a hypothesis your child writes and then tests, and Scripture throughout. If herbs are new to your family, most families still start with Sprouts, because Seedlings builds on its 36 plants.",
     faq: [
+      // 2026-12-06, SEO review page 8Nh8kHiWZGNjQmxVWE6A4k item 1 ("Use all of it"); facts from /online-year/seedlings.
+      {
+        q: "Is there an online version for fourth grade?",
+        a: "Yes. The Online Year puts all 36 weeks of Seedlings (3-5) online for $149 a year (each sibling $29 a year): 12 months, no shipping, no automatic renewal. It's read online, doesn't download, and can't be shared. Week 1 is free to try first.",
+      },
       SPROUTS_OLDER_FAQ,
       BABYISH_FAQ,
       {
@@ -229,13 +255,18 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "5th grade",
     inSentence: "fifth grade",
     band: "seedlings",
-    title: "Christian 5th Grade Homeschool Curriculum, Science and Nature Study",
+    title: "Online Christian 5th Grade Homeschool Science",
     description:
-      "Eden's Table for fifth grade: Seedlings (grades 3-5) is a Bible-based science and nature study year, one plant a week, with body systems, herb profiles and a hypothesis your child tests. Free Week 1 or $39 for nine weeks.",
-    h1: "A Christian fifth grade curriculum, one plant a week",
+      "Bible-based fifth grade homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
+    h1: "A Christian fifth grade curriculum, online or printed, one plant a week",
     answer:
       "For fifth grade, Eden's Table uses Seedlings, the grades 3-5 year: 36 plants, one a week, with body systems, herb profiles and dinner-table questions with real reasoning in them, all anchored in Scripture. Cultivators, for grades 6 to 8, is planned for late 2027 and comes back to the same plants at a deeper level.",
     faq: [
+      // 2026-12-06, SEO review page 8Nh8kHiWZGNjQmxVWE6A4k item 1 ("Use all of it"); facts from /online-year/seedlings.
+      {
+        q: "Is there an online version for fifth grade?",
+        a: "Yes. The Online Year puts all 36 weeks of Seedlings (3-5) online for $149 a year (each sibling $29 a year): 12 months, no shipping, no automatic renewal. It's read online, doesn't download, and can't be shared. Week 1 is free to try first.",
+      },
       SPROUTS_OLDER_FAQ,
       {
         q: "What comes after fifth grade?",
