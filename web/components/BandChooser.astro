@@ -198,6 +198,18 @@ const hide = (b: BandKey) => (b === "sprouts" ? "" : " hidden");
               >{o.button}</a>
             ),
           )}
+          {/* 2026-12-06, Camila's review page BPnhw1JBgfzA5ixJDSjqXL card 1: the button above goes straight to
+              checkout, so the Online Year page itself (price, what you get, "A look inside") was linked from no
+              shop chart. 0 clicks on any on-site Online Year link Nov 28 - Dec 6. */}
+          {o.key === "online" && BANDS.map((b) => (
+            <a
+              href={`/online-year/${b.key}`}
+              data-band={b.key}
+              data-cta={`${ctaPrefix}-chooser-${b.key}-online-details`}
+              class={`mt-3 text-center font-body text-sm underline underline-offset-4${hide(b.key)}`}
+              style="color:hsl(var(--eden-forest))"
+            >See what is inside first</a>
+          ))}
         </div>
       ))}
     </div>

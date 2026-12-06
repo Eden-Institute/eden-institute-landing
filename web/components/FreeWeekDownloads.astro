@@ -136,11 +136,15 @@ const saveName = (name: string) => `Eden's Table - ${b.name} Week 1 - ${name.rep
         class="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-sm font-body text-sm tracking-wide"
         style="background-color:#2E3D32;color:#FAF8F3"
       >Get Weeks 1 to 9 for $39</a>
-      {/* 2026-11-30, Online Year in the free-week funnel (her review page VWPzq4dVVrTMfbToeSpXKr, card 1, "Use this one"). */}
-      <p class="font-body text-sm leading-relaxed mt-4" style="color:hsl(var(--eden-bark))">
-        Ready for all 36 weeks now? Start the Online Year tonight, $149 for your first child.
-        <a href={b.onlineYear} data-cta={`freebies-dl-${band}-online-year`} class="underline font-bold" style="color:hsl(var(--eden-forest))">See the Online Year</a>
-      </p>
+      {/* 2026-12-06, review page BPnhw1JBgfzA5ixJDSjqXL card 2: the Online Year gets its own button beside the $39 one
+          (it was a small text link here, 0 clicks Nov 28 - Dec 6). Was: "Ready for all 36 weeks now? Start the Online
+          Year tonight, $149 for your first child. See the Online Year" (review page VWPzq4dVVrTMfbToeSpXKr, card 1). */}
+      <a
+        href={b.onlineYear}
+        data-cta={`freebies-dl-${band}-online-year`}
+        class="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-sm font-body text-sm tracking-wide mt-3 sm:mt-0 sm:ml-3"
+        style="background-color:transparent;color:#2E3D32;border:1px solid #2E3D32"
+      >See the Online Year, $149</a>
     </div>
 
     <div class="p-5 rounded-sm" style="background-color:hsl(var(--eden-cream));border:1px solid hsl(var(--eden-gold))">
