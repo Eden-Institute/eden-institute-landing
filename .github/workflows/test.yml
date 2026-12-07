@@ -17,7 +17,8 @@
 # Do not use bare `tsc --noEmit` at the root: tsconfig.json is `files: []`
 # plus references and exits 0 having checked nothing.
 #
-# The Edge Functions' shared unit tests (supabase/functions/_shared/*.test.ts)
+# The Edge Functions' shared unit tests (supabase/functions/_shared/*.test.ts, and since
+# 2026-12-07 the digest's own tests in supabase/functions/notify-founder-digest/)
 # run under Deno after the Vitest suite. --no-lock keeps deno.lock untouched.
 #
 name: test
@@ -66,4 +67,4 @@ jobs:
           deno-version: v2.x
 
       - name: Edge Function shared tests (Deno)
-        run: deno test --no-lock --allow-env --allow-net --allow-read supabase/functions/_shared/
+        run: deno test --no-lock --allow-env --allow-net --allow-read supabase/functions/_shared/ supabase/functions/notify-founder-digest/

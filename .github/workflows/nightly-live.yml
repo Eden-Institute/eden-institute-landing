@@ -1,0 +1,76 @@
+# Nightly live-data tests (AUDIT CADENCE v2 layer 1, founder tap 2026-12-06 "Yes, switch to it").
+#
+# Why this exists: the PR gate (test.yml) runs without the Supabase keys, so every test that reads
+# LIVE rows skips itself there and the gate stays green. src/test/guidePages.test.ts failed on live
+# data from 11/24 to 12/6 and every gate showed it only as "1 skipped". This job runs the whole
+# suite every night WITH the keys and fails if any test is skipped.
+#
+# How the result reaches the founder: the 8 AM digest (notify-founder-digest) reads this
+# workflow's newest finished run from the GitHub API and shows it in System health ("Nightly
+# live-data tests passed" / "did not pass" with the run's link / "did not run last night").
+# Keep the file name: the digest asks for nightly-live.yml by name.
+#
+# The keys are the site's PUBLIC ones (the publishable key ships in every page's JavaScript),
+# held as repository variables VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY. Never put a
+# service-role or secret key here: this repo is public, and so are its Actions logs.
+
+name: nightly-live
+
+on:
+  schedule:
+    # 09:15 UTC = 3:15 AM Central (4:15 AM in summer), well before the 8 AM digest.
+    - cron: '15 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      # Without the keys every live test would skip and the run would look green: stop here instead.
+      - name: Live keys are set
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Repository variables VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY are not set."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests with live data
+        id: tests
+        run: npx vitest run --reporter=default --reporter=json --outputFile=vitest-live.json
+
+      # Also after failing tests (the report is still written), but not when an earlier step stopped the run.
+      - name: No test skipped
+        if: always() && steps.tests.outcome != 'skipped'
+        run: node scripts/check-no-skipped-tests.mjs vitest-live.json
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Edge Function tests (Deno)
+        run: deno test --no-lock --allow-env --allow-net --allow-read supabase/functions/_shared/ supabase/functions/notify-founder-digest/
