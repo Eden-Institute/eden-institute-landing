@@ -6,8 +6,10 @@
 
 import { assert, assertEquals, assertStringIncludes } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import {
+  centralMidnightIso,
   centralYmd,
   evaluateZeroAlarms,
+  isInternalEmail,
   quietDays,
   ZERO_LOOKBACK_DAYS,
   ZERO_WATCHES,
@@ -151,4 +153,30 @@ Deno.test('pickLiveTestRun takes the newest FINISHED run, skipping one still goi
   assertEquals(pickLiveTestRun([]), 'none');
   assertEquals(pickLiveTestRun(undefined), 'none');
   assertEquals(pickLiveTestRun([{ status: 'queued', created_at: '2026-12-08T09:15:00Z' }]), 'none');
+});
+
+Deno.test('live tests: ONE missed night is caught (the night before is ~29 h old at the 8 AM digest)', () => {
+  // Digest 14:00Z on 12/8; the 12/8 09:15Z run never happened, newest finished = 12/7 09:15Z.
+  const c = live({ conclusion: 'success', createdAt: '2026-12-07T09:15:03Z', url: 'u' });
+  assertEquals(c?.ok, false);
+  assertStringIncludes(c!.detail, 'did not run last night (last run 2026-12-07)');
+  // A manual run late yesterday afternoon (~22 h old) still counts.
+  assertEquals(live({ conclusion: 'success', createdAt: '2026-12-07T16:00:00Z', url: 'u' })?.ok, true);
+});
+
+Deno.test('internal sign-ups never count: same rule as is_internal_person (domains + the testers list)', () => {
+  const testers = new Set(['qa.mom@gmail.com']);
+  assertEquals(isInternalEmail('Camila@EdenInstitute.health', testers), true);
+  assertEquals(isInternalEmail(' e2e+1@example.com ', testers), true);
+  assertEquals(isInternalEmail('QA.Mom@gmail.com', testers), true);
+  assertEquals(isInternalEmail('family@gmail.com', testers), false);
+  assertEquals(isInternalEmail('someone@edeninstitute.health.evil.com', testers), false);
+  assertEquals(isInternalEmail(null, testers), false);
+});
+
+Deno.test('"before today" is the real Central midnight in winter and in summer', () => {
+  assertEquals(centralMidnightIso('2026-12-07'), '2026-12-07T06:00:00.000Z'); // CST, -06:00
+  assertEquals(centralMidnightIso('2026-07-04'), '2026-07-04T05:00:00.000Z'); // CDT, -05:00
+  assertEquals(centralMidnightIso('2027-03-14'), '2027-03-14T06:00:00.000Z'); // DST starts at 2 AM: midnight is still CST
+  assertEquals(centralMidnightIso('2026-11-01'), '2026-11-01T05:00:00.000Z'); // DST ends at 2 AM: midnight is still CDT
 });

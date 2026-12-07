@@ -66,6 +66,8 @@ import {
 } from './system-health.ts';
 import {
   evaluateZeroAlarms,
+  centralMidnightIso,
+  isInternalEmail,
   ZERO_LOOKBACK_DAYS,
   zeroAlarmsHtml,
   zeroAlarmsTextLines,
@@ -354,32 +356,48 @@ async function fetchLiveTestRun(): Promise<SystemHealthInput['liveTests']> {
  * internal testers. A failed read is `unread`, never a pass.
  */
 async function fetchZeroReadings(todayCt: string): Promise<ZeroReading[]> {
-  const before = encodeURIComponent(digestWindow(todayCt).windowStart);
-  const since = encodeURIComponent(digestWindow(addDays(todayCt, -ZERO_LOOKBACK_DAYS)).windowStart);
+  // Real Central midnight (not the fixed -06:00 window), so summer days start at 00:00 CDT.
+  const before = encodeURIComponent(centralMidnightIso(todayCt));
+  const since = encodeURIComponent(centralMidnightIso(addDays(todayCt, -ZERO_LOOKBACK_DAYS)));
+  // Plain reads, no count=exact: only the newest row is needed, not a count over 60 days.
+  const readRows = async (path: string): Promise<any[] | null> => {
+    try {
+      const res = await sbFetch(path);
+      if (!res.ok) {
+        console.error('notify-founder-digest: zero read failed', path.split('?')[0], res.status);
+        return null;
+      }
+      const rows = await res.json();
+      return Array.isArray(rows) ? rows : null;
+    } catch (e) {
+      console.error('notify-founder-digest: zero read error', path.split('?')[0], e instanceof Error ? e.message : String(e));
+      return null;
+    }
+  };
   const newest = async (key: string, table: string, col: string, filter: string): Promise<ZeroReading> => {
-    const r = await countRows(`/rest/v1/${table}?${filter}&${col}=gte.${since}&${col}=lt.${before}&select=${col}&order=${col}.desc&limit=1`);
-    if (!r) return { key, lastSeen: null, unread: true };
-    const v = r.rows[0]?.[col];
+    const rows = await readRows(`/rest/v1/${table}?${filter}&${col}=gte.${since}&${col}=lt.${before}&select=${col}&order=${col}.desc&limit=1`);
+    if (!rows) return { key, lastSeen: null, unread: true };
+    const v = rows[0]?.[col];
     return { key, lastSeen: typeof v === 'string' ? v : null, unread: false };
   };
   const signups = async (): Promise<ZeroReading> => {
     const [rows, testers] = await Promise.all([
-      countRows(`/rest/v1/waitlist_signups?entered_at=gte.${since}&entered_at=lt.${before}&select=email,entered_at&order=entered_at.desc&limit=200`),
-      countRows('/rest/v1/internal_testers?select=email&limit=500'),
+      readRows(`/rest/v1/waitlist_signups?entered_at=gte.${since}&entered_at=lt.${before}&select=email,entered_at&order=entered_at.desc&limit=200`),
+      readRows('/rest/v1/internal_testers?select=email&limit=500'),
     ]);
     if (!rows || !testers) return { key: 'signups', lastSeen: null, unread: true };
-    const internal = new Set(testers.rows.map((t: { email?: string }) => (t.email ?? '').trim().toLowerCase()));
-    const real = rows.rows.find((r: { email?: string }) => !internal.has((r.email ?? '').trim().toLowerCase()));
+    const internal = new Set<string>(testers.map((t: { email?: string }) => (t.email ?? '').trim().toLowerCase()));
+    const real = rows.find((r: { email?: string }) => !isInternalEmail(r.email, internal));
     return { key: 'signups', lastSeen: typeof real?.entered_at === 'string' ? real.entered_at : null, unread: false };
   };
-  // Owner sign-ins on /online-year/sign-in (oy-signin-* clicks) are customers already in, not
-  // buying interest, so they do not count toward the Online Year numbers.
+  // /online-year/sign-in is the reader for families who already bought (sign-in, print notebook,
+  // mark done, portfolio clicks): owners, not buying interest, so it counts toward neither number.
   const human = 'is_bot=not.is.true';
   return await Promise.all([
     signups(),
     newest('free_week_sends', 'magnet_email_queue', 'sent_at', 'status=eq.sent'),
     newest('oy_visits', 'page_views', 'occurred_at', `${human}&path=like./online-year*&path=not.like./online-year/sign-in*`),
-    newest('oy_clicks', 'cta_events', 'occurred_at', `${human}&or=(cta.ilike.*online-year*,and(path.like./online-year*,cta.not.like.oy-signin*))`),
+    newest('oy_clicks', 'cta_events', 'occurred_at', `${human}&or=(cta.ilike.*online-year*,and(path.like./online-year*,path.not.like./online-year/sign-in*))`),
     newest('starter_visits', 'page_views', 'occurred_at', `${human}&path=like./starter*`),
     newest('books_visits', 'page_views', 'occurred_at', `${human}&or=(path.like./books*,path.like./back-to-eden*)`),
     newest('shop_clicks', 'cta_events', 'occurred_at', `${human}&or=(path.like./starter*,path.like./books*,path.like./back-to-eden*)`),

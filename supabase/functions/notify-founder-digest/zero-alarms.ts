@@ -62,6 +62,30 @@ export interface ZeroReading {
   unread: boolean;
 }
 
+/** The digest's own rule for an internal or test address, the same as public.is_internal_person()
+ *  (migration 20261130200504): any @edeninstitute.health or @example.com address, or one on the
+ *  internal_testers list. A QA or E2E sign-up must not keep the sign-ups alarm quiet. */
+export function isInternalEmail(email: string | null | undefined, testers: Set<string>): boolean {
+  const e = (email ?? '').trim().toLowerCase();
+  if (!e) return false;
+  return e.endsWith('@edeninstitute.health') || e.endsWith('@example.com') || testers.has(e);
+}
+
+/** The instant Central-time midnight starts `ymd` (-06:00 in winter, -05:00 in summer), as ISO.
+ *  The rest of the digest uses a fixed -06:00 window; "before today" here must be the real one,
+ *  or a row from 00:00-00:59 CDT today would count as yesterday. */
+export function centralMidnightIso(ymd: string): string {
+  for (const off of ['-06:00', '-05:00']) {
+    const iso = `${ymd}T00:00:00${off}`;
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Chicago', hour: '2-digit', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(new Date(iso));
+    const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+    if (`${get('year')}-${get('month')}-${get('day')}` === ymd && get('hour') === '00') return new Date(iso).toISOString();
+  }
+  return new Date(`${ymd}T00:00:00-06:00`).toISOString();
+}
+
 /** Calendar date in Central time for an instant, as YYYY-MM-DD. */
 export function centralYmd(iso: string): string {
   const parts = new Intl.DateTimeFormat('en-US', {

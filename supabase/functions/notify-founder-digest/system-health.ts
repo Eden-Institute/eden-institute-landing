@@ -83,8 +83,10 @@ export interface LiveTestRun {
   url: string;
 }
 
-/** A run older than this did not run last night (the job is scheduled once a day). */
-export const LIVE_TESTS_MAX_AGE_HOURS = 36;
+/** A run older than this did not run last night. The job runs at 09:15 UTC and the digest at about
+ *  14:00 UTC, so last night's run is ~5 h old and the night before's ~29 h: 26 h tells them apart
+ *  (36 h let one missed night read as "passed"; L2 review of #908). */
+export const LIVE_TESTS_MAX_AGE_HOURS = 26;
 
 /** The newest FINISHED run from the GitHub API's workflow_runs list (newest first). A run still
  *  going is passed over, so a manual run at 7:59 AM does not hide last night's result. */

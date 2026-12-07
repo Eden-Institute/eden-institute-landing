@@ -60,10 +60,12 @@ jobs:
         run: npm run typecheck
 
       - name: Tests with live data
+        id: tests
         run: npx vitest run --reporter=default --reporter=json --outputFile=vitest-live.json
 
+      # Also after failing tests (the report is still written), but not when an earlier step stopped the run.
       - name: No test skipped
-        if: always()
+        if: always() && steps.tests.outcome != 'skipped'
         run: node scripts/check-no-skipped-tests.mjs vitest-live.json
 
       - uses: denoland/setup-deno@v2
