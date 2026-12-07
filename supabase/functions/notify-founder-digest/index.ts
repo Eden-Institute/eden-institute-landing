@@ -56,6 +56,7 @@ import {
   evaluateSystemHealth,
   hasHealthProblem,
   LULU_OVERDUE_DAYS,
+  pickLiveTestRun,
   STATUS_QUEUES,
   summarizeBrowserErrors,
   systemHealthHtml,
@@ -63,6 +64,13 @@ import {
   type HealthCheck,
   type SystemHealthInput,
 } from './system-health.ts';
+import {
+  evaluateZeroAlarms,
+  ZERO_LOOKBACK_DAYS,
+  zeroAlarmsHtml,
+  zeroAlarmsTextLines,
+  type ZeroReading,
+} from './zero-alarms.ts';
 import { findSampleLinkSpikes } from './sample-links.ts';
 import { checkPrintFileUrl, printFileHost } from '../_shared/print-file-check.ts';
 
@@ -309,6 +317,75 @@ async function checkLuluPrintFiles(): Promise<SystemHealthInput['luluFiles']> {
   };
 }
 
+// (L2, 2026-12-07, AUDIT CADENCE v2) The nightly live-data test job. The repo is public, so the
+// runs list needs no token; GITHUB_READ_TOKEN is used when set (higher rate limit). null = GitHub
+// could not be read (a check that cannot see is not a pass).
+const LIVE_TESTS_RUNS_URL =
+  'https://api.github.com/repos/Eden-Institute/eden-institute-landing/actions/workflows/nightly-live.yml/runs?branch=main&per_page=10';
+
+async function fetchLiveTestRun(): Promise<SystemHealthInput['liveTests']> {
+  try {
+    const headers: Record<string, string> = {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'eden-founder-digest',
+      'X-GitHub-Api-Version': '2022-11-28',
+    };
+    const token = Deno.env.get('GITHUB_READ_TOKEN');
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15_000);
+    const res = await fetch(LIVE_TESTS_RUNS_URL, { headers, signal: ctl.signal }).finally(() => clearTimeout(timer));
+    if (!res.ok) {
+      console.error('notify-founder-digest: live tests read failed', res.status);
+      await res.body?.cancel();
+      return null;
+    }
+    const body = await res.json();
+    return pickLiveTestRun(body?.workflow_runs);
+  } catch (e) {
+    console.error('notify-founder-digest: live tests read error', e instanceof Error ? e.message : String(e));
+    return null;
+  }
+}
+
+/**
+ * (L2, 2026-12-07, AUDIT CADENCE v2) The newest row before today (Central time) for each
+ * "should not be zero" number (zero-alarms.ts). Bot rows are left out; sign-ups leave out
+ * internal testers. A failed read is `unread`, never a pass.
+ */
+async function fetchZeroReadings(todayCt: string): Promise<ZeroReading[]> {
+  const before = encodeURIComponent(digestWindow(todayCt).windowStart);
+  const since = encodeURIComponent(digestWindow(addDays(todayCt, -ZERO_LOOKBACK_DAYS)).windowStart);
+  const newest = async (key: string, table: string, col: string, filter: string): Promise<ZeroReading> => {
+    const r = await countRows(`/rest/v1/${table}?${filter}&${col}=gte.${since}&${col}=lt.${before}&select=${col}&order=${col}.desc&limit=1`);
+    if (!r) return { key, lastSeen: null, unread: true };
+    const v = r.rows[0]?.[col];
+    return { key, lastSeen: typeof v === 'string' ? v : null, unread: false };
+  };
+  const signups = async (): Promise<ZeroReading> => {
+    const [rows, testers] = await Promise.all([
+      countRows(`/rest/v1/waitlist_signups?entered_at=gte.${since}&entered_at=lt.${before}&select=email,entered_at&order=entered_at.desc&limit=200`),
+      countRows('/rest/v1/internal_testers?select=email&limit=500'),
+    ]);
+    if (!rows || !testers) return { key: 'signups', lastSeen: null, unread: true };
+    const internal = new Set(testers.rows.map((t: { email?: string }) => (t.email ?? '').trim().toLowerCase()));
+    const real = rows.rows.find((r: { email?: string }) => !internal.has((r.email ?? '').trim().toLowerCase()));
+    return { key: 'signups', lastSeen: typeof real?.entered_at === 'string' ? real.entered_at : null, unread: false };
+  };
+  // Owner sign-ins on /online-year/sign-in (oy-signin-* clicks) are customers already in, not
+  // buying interest, so they do not count toward the Online Year numbers.
+  const human = 'is_bot=not.is.true';
+  return await Promise.all([
+    signups(),
+    newest('free_week_sends', 'magnet_email_queue', 'sent_at', 'status=eq.sent'),
+    newest('oy_visits', 'page_views', 'occurred_at', `${human}&path=like./online-year*&path=not.like./online-year/sign-in*`),
+    newest('oy_clicks', 'cta_events', 'occurred_at', `${human}&or=(cta.ilike.*online-year*,and(path.like./online-year*,cta.not.like.oy-signin*))`),
+    newest('starter_visits', 'page_views', 'occurred_at', `${human}&path=like./starter*`),
+    newest('books_visits', 'page_views', 'occurred_at', `${human}&or=(path.like./books*,path.like./back-to-eden*)`),
+    newest('shop_clicks', 'cta_events', 'occurred_at', `${human}&or=(path.like./starter*,path.like./books*,path.like./back-to-eden*)`),
+  ]);
+}
+
 async function fetchSystemHealthInput(digestDate: string, todayCt: string, now: Date): Promise<SystemHealthInput> {
   const iso = (msAgo: number) => encodeURIComponent(new Date(now.getTime() - msAgo).toISOString());
   const HOUR = 3_600_000;
@@ -408,6 +485,7 @@ async function fetchSystemHealthInput(digestDate: string, todayCt: string, now: 
     sampleLinkSpikes: sampleServes ? findSampleLinkSpikes(sampleServes.rows) : null,
     browserErrors: clientErrors ? summarizeBrowserErrors(clientErrors.rows, clientErrors.n) : null,
     wiredStale: wiredStale ? wiredStale.n : null,
+    liveTests: await fetchLiveTestRun(),
   };
 }
 
@@ -518,6 +596,7 @@ function buildDigestEmail(
   esa: EsaDigest | null = null,
   systemChecks: HealthCheck[] = [],
   wiredDay: FunnelDay | null = null,
+  zeroChecks: HealthCheck[] = [],
 ): {
   subject: string;
   html: string;
@@ -538,7 +617,8 @@ function buildDigestEmail(
   const baseSubject = total > 0
     ? `${total} new lead${total === 1 ? '' : 's'} — ${digestDate} · Eden Institute`
     : `No new leads — ${digestDate} · Eden Institute`;
-  const subject = hasHealthProblem(systemChecks) ? `System check needs you · ${baseSubject}` : baseSubject;
+  // A "should not be zero" alarm flags the subject the same way: silence is the failure it watches for.
+  const subject = hasHealthProblem(systemChecks) || hasHealthProblem(zeroChecks) ? `System check needs you · ${baseSubject}` : baseSubject;
 
   // ── HTML ──
   const summaryRows = magnetSummary.map(([magnet, info]) => `
@@ -692,6 +772,7 @@ ${syncLine}
 <p style="font-family:Georgia,serif;font-size:14px;color:#3D3832;margin:0 0 4px 0;">Digest for <strong>${esc(digestDate)}</strong> (America/Chicago)</p>
 ${capturesBlock}
 ${systemHealthHtml(systemChecks)}
+${zeroAlarmsHtml(zeroChecks)}
 ${salesSection}
 ${wired ? wired.html : ''}
 ${esaSection}
@@ -726,6 +807,7 @@ The Eden Institute · edeninstitute.health · automated daily digest
     lines.push(`No new leads — ${digestDate} (CT)`);
   }
   if (systemChecks.length > 0) lines.push('', ...systemHealthTextLines(systemChecks));
+  if (zeroChecks.length > 0) lines.push('', ...zeroAlarmsTextLines(zeroChecks));
   lines.push('', ...salesTextLines(sales));
   if (wired) lines.push('', wired.text);
   if (esa && (esa.unpaid > 0 || esa.issuedYesterday > 0 || esa.paidYesterday > 0 || esa.awaitingConfirm > 0 || esa.failed > 0)) {
@@ -872,7 +954,10 @@ Deno.serve(async (req) => {
     const sales = await fetchSales(windowStartCt, windowEndCt, weekStartCt, esa);
 
     // ── System health (best-effort; an unreadable check shows as "could not check") ──
-    const systemChecks = evaluateSystemHealth(await fetchSystemHealthInput(digestDate, todayCt, nowUtc), digestDate, todayCt);
+    const systemChecks = evaluateSystemHealth(await fetchSystemHealthInput(digestDate, todayCt, nowUtc), digestDate, todayCt, nowUtc);
+
+    // ── Should not be zero (AUDIT CADENCE v2; best-effort, an unreadable number shows as "could not check") ──
+    const zeroChecks = evaluateZeroAlarms(await fetchZeroReadings(todayCt), todayCt);
 
     // ── Zero path: skip only when there is nothing at all to tell the founder ──
     // The punch list used to keep this email coming every morning. It is gone
@@ -880,7 +965,7 @@ Deno.serve(async (req) => {
     // health checks still sends, and a missing email means the digest itself broke.
     const esaNeedsFounder = !!esa && (esa.awaitingConfirm > 0 || esa.failed > 0 || esa.issuedYesterday > 0 || esa.paidYesterday > 0);
     const salesYesterday = !!sales && salesTotal(sales.yesterday) > 0;
-    if ((!rows || rows.length === 0) && systemChecks.length === 0 && !esaNeedsFounder && !salesYesterday && !hasHealthProblem(systemChecks)) {
+    if ((!rows || rows.length === 0) && systemChecks.length === 0 && !esaNeedsFounder && !salesYesterday && !hasHealthProblem(systemChecks) && !hasHealthProblem(zeroChecks)) {
       await sbFetch(`/rest/v1/digest_runs?id=eq.${digestRunId}`, {
         method: 'PATCH',
         body: JSON.stringify({
@@ -904,7 +989,7 @@ Deno.serve(async (req) => {
     } catch (e) {
       console.error('notify-founder-digest: wired funnel read error', e instanceof Error ? e.message : String(e));
     }
-    const { subject, html, text } = buildDigestEmail(captureRows, digestDate, sales, health, esa, systemChecks, wiredDay);
+    const { subject, html, text } = buildDigestEmail(captureRows, digestDate, sales, health, esa, systemChecks, wiredDay, zeroChecks);
 
     const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',

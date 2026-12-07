@@ -67,6 +67,38 @@ export interface SystemHealthInput {
   /** (Wired W10, 2026-11-20) Approved Wired quiz curricula not verified in 6 months (spec section 12): the count
    *  only, never the list (her 11/5 rule). null when unread; absent = the check is not run. */
   wiredStale?: number | null;
+  /** (L2, 2026-12-07, AUDIT CADENCE v2) The newest finished run of the nightly live-data tests
+   *  (.github/workflows/nightly-live.yml), picked by pickLiveTestRun. 'none' = no finished run
+   *  found; null = GitHub could not be read; absent = the check is not run. */
+  liveTests?: LiveTestRun | 'none' | null;
+}
+
+/** One GitHub Actions run of the nightly live-data tests, as the digest reads it. */
+export interface LiveTestRun {
+  /** 'success', 'failure', 'cancelled', 'timed_out', ... */
+  conclusion: string | null;
+  /** ISO time the run started. */
+  createdAt: string;
+  /** The run's page on GitHub. */
+  url: string;
+}
+
+/** A run older than this did not run last night (the job is scheduled once a day). */
+export const LIVE_TESTS_MAX_AGE_HOURS = 36;
+
+/** The newest FINISHED run from the GitHub API's workflow_runs list (newest first). A run still
+ *  going is passed over, so a manual run at 7:59 AM does not hide last night's result. */
+export function pickLiveTestRun(runs: unknown): LiveTestRun | 'none' {
+  if (!Array.isArray(runs)) return 'none';
+  const done = runs
+    .filter((r) => r && r.status === 'completed' && typeof r.created_at === 'string')
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+  if (!done) return 'none';
+  return {
+    conclusion: typeof done.conclusion === 'string' ? done.conclusion : null,
+    createdAt: done.created_at,
+    url: typeof done.html_url === 'string' ? done.html_url : '',
+  };
 }
 
 /** One client_errors row, as the digest reads it. */
@@ -168,7 +200,7 @@ export const LULU_OVERDUE_DAYS = 14;
 
 /** The checks, in the order the founder reads them. `digestDate` is the Central-time
  *  day the digest covers (yesterday); `todayCt` is today in Central time. */
-export function evaluateSystemHealth(input: SystemHealthInput, digestDate: string, todayCt: string): HealthCheck[] {
+export function evaluateSystemHealth(input: SystemHealthInput, digestDate: string, todayCt: string, now: Date = new Date()): HealthCheck[] {
   const checks: HealthCheck[] = [];
 
   // Evening recap: the 01:00 UTC run writes one row per Central-time day.
@@ -332,6 +364,32 @@ export function evaluateSystemHealth(input: SystemHealthInput, digestDate: strin
     else checks.push({ key: 'wired_stale', ok: false, detail: `${input.wiredStale} ${input.wiredStale === 1 ? 'curriculum' : 'curricula'} past 6 months.` });
   }
 
+  // (L2, 2026-12-07, AUDIT CADENCE v2) The nightly run of every test WITH the live data. The PR gate
+  // runs without the keys, so a test that reads live rows shows there only as "skipped": the guide
+  // pages test failed on live data from 11/24 to 12/6 and every gate stayed green.
+  if (input.liveTests !== undefined) {
+    const r = input.liveTests;
+    if (r === null) {
+      checks.push({ key: 'live_tests', ok: null, detail: 'Nightly live-data tests: could not be checked (GitHub did not answer).' });
+    } else if (r === 'none') {
+      checks.push({ key: 'live_tests', ok: false, detail: 'Nightly live-data tests: no finished run found. Ask Claude to check the nightly-live job on GitHub.' });
+    } else {
+      const ageH = (now.getTime() - Date.parse(r.createdAt)) / 3_600_000;
+      const when = r.createdAt.slice(0, 10);
+      if (!(ageH <= LIVE_TESTS_MAX_AGE_HOURS)) {
+        checks.push({ key: 'live_tests', ok: false, detail: `Nightly live-data tests did not run last night (last run ${when}). Ask Claude to check the nightly-live job on GitHub.` });
+      } else if (r.conclusion === 'success') {
+        checks.push({ key: 'live_tests', ok: true, detail: 'Nightly live-data tests passed.' });
+      } else {
+        checks.push({
+          key: 'live_tests',
+          ok: false,
+          detail: `Nightly live-data tests did not pass (${r.conclusion ?? 'no result'}, ${when})${r.url ? `: ${r.url}` : ''}. Ask Claude to look into it.`,
+        });
+      }
+    }
+  }
+
   return checks;
 }
 
@@ -348,7 +406,7 @@ export function systemHealthHtml(checks: HealthCheck[]): string {
   const label = `<p style="font-family:Georgia,serif;font-size:12px;font-weight:bold;letter-spacing:2px;color:#C9A84C;text-transform:uppercase;margin:16px 0 8px 0;">System health</p>`;
   if (problems.length === 0) {
     return `${label}
-<p style="font-family:Georgia,serif;font-size:13px;color:#1C3A2E;margin:0 0 8px 0;">All ${checks.length} checks passed: scheduled emails, failed and waiting emails, Stripe, Lulu (orders and print files), Starter downloads, sales reaching Google Analytics, partner sample links, and errors in visitors' browsers.</p>`;
+<p style="font-family:Georgia,serif;font-size:13px;color:#1C3A2E;margin:0 0 8px 0;">All ${checks.length} checks passed: scheduled emails, failed and waiting emails, Stripe, Lulu (orders and print files), Starter downloads, sales reaching Google Analytics, partner sample links, errors in visitors' browsers, and the nightly live-data tests.</p>`;
   }
   const items = problems.map((c) =>
     `<li style="margin:0 0 6px 0;">${c.ok === null ? '<strong>Could not check.</strong> ' : ''}${esc(c.detail)}</li>`
