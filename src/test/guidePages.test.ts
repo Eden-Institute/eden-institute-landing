@@ -33,11 +33,11 @@ function rowsFromMd(): FinderCurriculum[] {
 const dashes = /[—–]/;
 
 describe("guide md parse (web/lib/guide/guide-pages.md, a copy of Wired_Quiz_Guide_Pages.md)", () => {
-  it("reads every entry: 147 in batches 1-8 + 10 (3 cut; batch 10 = C038 Horizons, founder tap 2026-11-28), 25 batch 9 family notes mapped to their sheet ids", () => {
+  it("reads every entry: 147 in batches 1-8 + 10 (4 cut: C104 by founder tap 2026-12-01; batch 10 = C038 Horizons, founder tap 2026-11-28), 25 batch 9 family notes mapped to their sheet ids", () => {
     const b18 = GUIDE_ENTRIES.filter((e) => /^C/.test(e.mdId));
     const b9 = GUIDE_ENTRIES.filter((e) => /^c/.test(e.mdId));
     expect(b18).toHaveLength(147);
-    expect(b18.filter((e) => e.cut).map((e) => e.mdId).sort()).toEqual(["C071", "C072", "C077"]);
+    expect(b18.filter((e) => e.cut).map((e) => e.mdId).sort()).toEqual(["C071", "C072", "C077", "C104"]);
     expect(b18.filter((e) => !e.cut).every((e) => e.why && e.kids && e.whoElse.length >= 2 && e.similar.length >= 1)).toBe(true);
     expect(b9).toHaveLength(25);
     expect(b9.map((e) => e.sheetId)).toEqual(Array.from({ length: 25 }, (_, i) => `C${153 + i}`));

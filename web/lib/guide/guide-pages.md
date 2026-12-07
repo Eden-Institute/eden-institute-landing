@@ -1,8 +1,8 @@
 <!--
 COPY, NOT THE SOURCE. Do not edit by hand.
 Source of truth: Eden's Table (Homeschool Curriculum)/Projects/New Projects Lane/Wired_Quiz_Guide_Pages.md
-(Lane NP, OneDrive). Copied unchanged below this comment on 2026-11-28; source sha256 at copy time:
-4a84fa6969287ce6e3e8f64247bbb9bd2de3df6af3af3486cacf70603912c6b4
+(Lane NP, OneDrive). Copied unchanged below this comment on 2026-12-07; source sha256 at copy time:
+45139643d1993d8a45b0c7687ca68cd177632073f8b99f459e0138d634f7bc36
 Batches 1-9 all APPROVED by Camila (see each batch's Status line). The guide pages at
 /curriculum-finder/<slug> parse this file at build time (web/lib/guide/guidePages.ts); the words are
 never retyped. To update: re-copy the whole source file below this comment and update the sha256.
@@ -1886,22 +1886,7 @@ Status: **APPROVED by Camila 2026-11-20 11:00 AM CT** on https://claude.ai/artif
 
 ### C104 Rosetta Stone Homeschool
 
-**Why it's in our guide:** Rosetta Stone Homeschool is language software, a helpful extra. It's secular and neutral, and moms say kids can work through it on their own, even when the parent does not speak the language, with picture lessons taught fully in the new language.
-
-**Kids it tends to suit:** Kids who think deeply and need quiet (our Ponderers), and kids who see the world in pictures and shapes (our Designers), since lessons are picture-based. Short daily sessions of about 10 to 20 minutes fit easily into the day. Not sure how your child is wired? Take the free 8-minute quiz.
-
-**Who may want something else:**
-
-- A family watching the budget. Cost was the most common complaint, and the only price found is $399 for one user's license, from a retailer.
-- A family with more than one learner. A retailer says each subscription can only be tied to one email address.
-- A child whose voice the software may not catch. Speech recognition often failed to pick up children's voices or accents.
-- A family that wants a complete language course. Grammar is light, so many families add a separate grammar resource.
-
-**Similar picks:**
-
-- If you want live speaking practice with a teacher: Homeschool Spanish Academy (60 one-on-one classes, 25 minutes each, for $720).
-- If you want one plan for the whole family: Mango Languages (a yearly family plan, and many public libraries offer it at no cost).
-- If you want grammar explained clearly in a print worktext: Breaking the Barrier Spanish (6 to 12).
+CUT by Camila 2026-12-01 ~15:1x CT on the finder re-check batch 3 tap ('Remove the listing (Recommended)'; Rosetta Stone's homeschool page is gone). No guide page; removed from every similar pick.
 
 ### C107 Supercharged Science
 
