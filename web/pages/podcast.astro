@@ -1,0 +1,107 @@
+---
+// edeninstitute.health/podcast: the ONE address any podcast host can say on air, with the one
+// spoken code (lane ROI review 2026-12-06, L2 build item 3, with Lane 5). Camila's taps in the
+// L2 chat: URL "/podcast", code "PODCAST10" (Stripe promo_1Uk2992NWfYbCZT8tbvIJ9Vi on coupon
+// JIuscQYn "Partner referral 10%": 10% off once, no host commission).
+//
+// Order (Lane 5's input): the free Week 1 of both bands first, Back to Eden Chapter 1 second, then
+// the paid next steps. The per-show pages (web/lib/podcastLinks.ts, e.g. /holy-ground) stay for
+// aired shows; this page serves pitches and any show without its own page.
+//
+// Where PODCAST10 works is read from create-checkout, not assumed: the Starter (main path,
+// NO_PROMO_LOOKUP_KEYS empty), the printed sets (print path) and Back to Eden print + PDF
+// (allow_promotion_codes when no credit is applied). The Online Year order page and the Wired cart
+// take no codes, so the code line names only the three that do.
+//
+// noindex: for listeners, not search (same as the per-show pages). Offer blocks and the Starter and
+// Online Year lines are the site's existing wording; prices come from the checkout constants.
+// Copy rule: no em dashes.
+import MarketingLayout from "../layouts/MarketingLayout.astro";
+import WaitlistController from "../components/islands/WaitlistController.tsx";
+import { freeWeekOfferHtml } from "../lib/freeWeekOffer";
+import { bookChapterOfferHtml } from "../lib/bookChapterOffer";
+import { STARTER_PRICE_CENTS } from "../../supabase/functions/_shared/starter-config";
+import { ONLINE_YEAR_PRICE_CENTS } from "../../supabase/functions/_shared/online-year-checkout";
+
+const PODCAST_CODE = "PODCAST10";
+const dollars = (c: number) => `$${(c / 100).toFixed(0)}`;
+const STARTER = dollars(STARTER_PRICE_CENTS);
+const ONLINE = dollars(ONLINE_YEAR_PRICE_CENTS.first_child);
+const week1 = freeWeekOfferHtml("podcast");
+const ch1 = bookChapterOfferHtml("podcast");
+---
+
+<MarketingLayout
+  title="Welcome, podcast listeners · The Eden Institute"
+  description="Heard Camila on a podcast? Start here: Week 1 of Eden's Table and Chapter 1 of Back to Eden, free, plus your listener code."
+  canonical="https://edeninstitute.health/podcast"
+  noindex={true}
+>
+  <section class="pt-16 md:pt-20 pb-10 px-6" style="background-color:hsl(var(--eden-cream))">
+    <div class="max-w-3xl mx-auto text-center">
+      <p class="font-accent text-sm tracking-[0.3em] uppercase mb-4" style="color:hsl(var(--eden-gold-ink))">
+        For podcast listeners
+      </p>
+      <h1 class="font-serif text-3xl md:text-5xl font-bold leading-tight mb-6" style="color:hsl(var(--eden-bark))">
+        Welcome! So glad you're here.
+      </h1>
+      <p class="font-body text-lg leading-relaxed" style="color:hsl(var(--eden-bark))">
+        You heard Camila on a podcast. Here is where to start: the free pieces first, then the next step when you are ready.
+      </p>
+      <div
+        class="mt-8 mx-auto max-w-md rounded-lg px-6 py-5"
+        data-podcast-code
+        style="background-color:hsl(var(--background));border:2px dashed hsl(var(--eden-gold))"
+      >
+        <p class="font-accent text-xs tracking-[0.25em] uppercase mb-2" style="color:hsl(var(--eden-gold-ink))">Your listener code</p>
+        <p class="font-serif text-3xl font-bold tracking-wider" style="color:hsl(var(--eden-forest))">{PODCAST_CODE}</p>
+        <p class="font-body text-sm text-muted-foreground mt-2 leading-relaxed">
+          10% off the Starter Unit, the printed sets and Back to Eden. Type it on the checkout page.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="py-12 px-6 bg-background">
+    <div class="max-w-2xl mx-auto space-y-6">
+      <Fragment set:html={week1} />
+      <Fragment set:html={ch1} />
+    </div>
+  </section>
+
+  <section class="py-12 px-6" style="background-color:hsl(var(--eden-cream))">
+    <div class="max-w-3xl mx-auto">
+      <h2 class="font-serif text-2xl md:text-3xl font-bold text-center mb-8" style="color:hsl(var(--eden-bark))">
+        When you are ready for more
+      </h2>
+      <div class="grid gap-5 md:grid-cols-2">
+        <div class="rounded-lg border bg-white p-6" style="border-color:hsl(var(--eden-gold) / 0.4)">
+          <p class="font-serif text-xl font-bold mb-2" style="color:hsl(var(--eden-forest))">The Starter Unit, {STARTER}</p>
+          <p class="font-body text-sm text-muted-foreground leading-relaxed mb-4">
+            The first 9 weeks of the year: the Teacher's Guide, the Student Notebook and the Read-Aloud storybook, as an instant download.
+          </p>
+          <p class="font-body text-sm">
+            <a href="/starter" data-cta="podcast-page-starter-sprouts" class="underline underline-offset-4 font-semibold" style="color:hsl(var(--eden-forest))">Sprouts (K-2)</a>
+            <span aria-hidden="true"> · </span>
+            <a href="/starter/seedlings" data-cta="podcast-page-starter-seedlings" class="underline underline-offset-4 font-semibold" style="color:hsl(var(--eden-forest))">Seedlings (3-5)</a>
+          </p>
+        </div>
+        <div class="rounded-lg border bg-white p-6" style="border-color:hsl(var(--eden-gold) / 0.4)">
+          <p class="font-serif text-xl font-bold mb-2" style="color:hsl(var(--eden-forest))">The Online Year, {ONLINE}</p>
+          <p class="font-body text-sm text-muted-foreground leading-relaxed mb-4">
+            Now online too: all 36 weeks in your browser, {ONLINE} a year.
+          </p>
+          <p class="font-body text-sm">
+            <a href="/online-year/sprouts" data-cta="podcast-page-online-sprouts" class="underline underline-offset-4 font-semibold" style="color:hsl(var(--eden-forest))">Sprouts (K-2)</a>
+            <span aria-hidden="true"> · </span>
+            <a href="/online-year/seedlings" data-cta="podcast-page-online-seedlings" class="underline underline-offset-4 font-semibold" style="color:hsl(var(--eden-forest))">Seedlings (3-5)</a>
+          </p>
+        </div>
+      </div>
+      <p class="font-body text-sm text-muted-foreground text-center pt-8">
+        <a href="/as-heard-on" data-cta="podcast-page-as-heard-on" class="underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))">Every show Camila has joined</a>
+      </p>
+    </div>
+  </section>
+  <WaitlistController client:only="react" />
+</MarketingLayout>
