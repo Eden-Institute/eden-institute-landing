@@ -12,8 +12,9 @@
 //     /guide/<slug> upgrade for returning users with a resolved Pattern can be
 //     re-added later as a client:only controller island (mirroring
 //     WaitlistController) if we want that optimization back.
-//   • Adds a newsletter subscribe CTA linking to the Substack (Eden Institute
-//     Letters) — secondary to the quiz, captures organic readers.
+//   • Ends with a free Week 1 CTA (/freebies), secondary to the quiz. Until
+//     2026-12-08 it was a Substack newsletter button; Camila stopped the Substack
+//     on 2026-11-30 and chose to remove every link to it (her tap, Lane 2).
 // Navbar / Footer / analytics come from MarketingLayout.
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import { buttonVariants } from "@/components/ui/button";
@@ -312,19 +313,19 @@ const faqJsonLd = {
     </div>
   </section>
 
-  {/* NEWSLETTER SUBSCRIBE (Substack — Eden Institute Letters) */}
+  {/* FREE WEEK 1 (replaced the Substack newsletter button 2026-12-08, Camila's tap) */}
   <section class="section-padding-lg parchment-texture text-center">
     <div class="eden-container max-w-2xl mx-auto px-6">
       <p class="font-accent text-sm tracking-[0.3em] uppercase mb-4" style="color:hsl(var(--eden-gold-ink))">
-        Eden Institute Letters
+        Free Sample Week
       </p>
       <h2 class="font-serif text-2xl sm:text-3xl md:text-4xl font-bold mb-4" style="color:hsl(var(--eden-bark))">
-        Learn the body God designed, one letter at a time.
+        Teach it at your own table.
       </h2>
       <p class="text-base md:text-lg leading-relaxed mb-8" style="color:hsl(var(--eden-bark) / 0.75);font-family:'EB Garamond', 'Crimson Text', Georgia, serif">
-        Terrain-based herbalism, body stewardship, and the recovery of a Christian framework for health, delivered to your inbox. No spam, no woo-woo. Just rooted, practical teaching.
+        Eden's Table is a Christ-centered homeschool herbalism curriculum. Week 1 is free: one complete week, five full lessons, the same pages families teach from all year.
       </p>
-      <a href="https://edeninstituteletters.substack.com/subscribe" target="_blank" rel="noopener" class={cn(buttonVariants({ variant: "eden-outline", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>Subscribe to the Newsletter</a>
+      <a href="/freebies" data-cta="constitutional-freebies" class={cn(buttonVariants({ variant: "eden-outline", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>Get Week 1 free</a>
     </div>
   </section>
 
