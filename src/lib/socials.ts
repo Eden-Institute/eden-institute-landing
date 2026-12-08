@@ -16,7 +16,6 @@ export const SOCIALS = [
   { label: "Instagram", href: "https://www.instagram.com/edenstablehomeschoolcurriculum/" },
   { label: "Facebook", href: "https://www.facebook.com/EdensTableHomeschoolCurriculum" },
   { label: "Pinterest", href: "https://www.pinterest.com/TheEdenInstituteBoards/" },
-  // Camila's weekly letters, "Letters from Eden's Table". Added 2026-09-25; the
-  // publication URL, not the @camilajohnson1 profile, is what readers subscribe to.
-  { label: "Substack", href: "https://edeninstituteletters.substack.com/" },
+  // Substack ("Letters from Eden's Table") removed 2026-12-08: Camila stopped it on
+  // 2026-11-30 and chose to take every link to it off the site (her tap, Lane 2).
 ] as const;
