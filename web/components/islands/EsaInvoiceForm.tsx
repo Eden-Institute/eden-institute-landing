@@ -1,7 +1,8 @@
 // web/components/islands/EsaInvoiceForm.tsx
 //
 // The instant-invoice form on /esa/<state> for the programs that pay by invoice today
-// (Arizona, Arkansas, Alabama, New Hampshire). Added 2026-09-14.
+// (Arizona, Arkansas, Alabama, New Hampshire, South Carolina; the list is ESA_INVOICE_STATE_BY_SLUG in
+// web/lib/esaInvoice.ts). Added 2026-09-14.
 //
 // A family enters the account holder, each student and what that student needs, and the
 // shipping address. The esa-invoice edge function issues one invoice per student, returns the
