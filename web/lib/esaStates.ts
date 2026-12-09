@@ -173,6 +173,23 @@ const SDL_NOTEBOOK: EsaItem = {
   note: "Shipping included. A second write-in notebook for another child using the Seedlings set.",
   image: `${PHOTO}/ET_Seedlings_NB_Cover.webp`,
 };
+// Missouri only (2026-12-09, Lane 4 portal read 14:25): Odyssey denied the "Extra" notebooks on 12/8 for being "for
+// more than one child", then approved them retitled "Student Notebook", one notebook for one child. Never "extra",
+// "second", "another child" or "sibling" on the MO page.
+const MO_NOTEBOOK: EsaItem = {
+  name: "Sprouts (grades K-2) Student Notebook",
+  price: "$39.99",
+  priceValue: 39.99,
+  note: "Shipping included. One write-in notebook for one child.",
+  image: `${PHOTO}/ET_NB_Cover.webp`,
+};
+const MO_SDL_NOTEBOOK: EsaItem = {
+  name: "Seedlings (grades 3-5) Student Notebook",
+  price: "$39.99",
+  priceValue: 39.99,
+  note: "Shipping included. One write-in notebook for one child.",
+  image: `${PHOTO}/ET_Seedlings_NB_Cover.webp`,
+};
 
 /** Odyssey marketplace open (Utah + Wyoming, offerings approved 2026-11-20, Odyssey email msg 1a1fa90aee063cfb).
     Listing names in these two portals were not read, so the steps name no listing (Lane 4, 15:15). */
@@ -1158,30 +1175,32 @@ export const ESA_STATES: EsaState[] = [
     // 2026-12-09 Camila (COORD chat ~08:1x, tap "Go, build it"; production go for the merge typed in L2's chat).
     // Lane 4's portal read 12/8 ~19:4x (Session_Log_2026-12-08_lane4_esa.md item 9, tracker MO row): vendor approved
     // 11/25, bank connected 11/25; offerings APPROVED = both Printed Sets ($261) and both Starters ($39), stock 100.
-    // Both Extra Student Notebooks were DENIED ("for more than one child"), edited 12/8 and waiting on Odyssey's
-    // re-review, so items list only the four approved offerings (the Product JSON-LD never offers a notebook here).
+    // Both Extra Student Notebooks were DENIED ("for more than one child"), edited 12/8, and APPROVED on re-review:
+    // Sumaiya (Odyssey) 12/9 08:46 CT; Lane 4 read the vendor portal 12/9 14:25 (her sign-in): all 6 offerings
+    // Approved, notebooks ET-SPR-K2-005 + ET-SDL-35-005 at $39.99 titled "Student Notebook", one child, qty 100.
+    // Same "buyable" standard as UT/WY: portal Approved, not checked from a family account.
     // Starters on Odyssey: the download link is emailed by hand (tracker item 18), never "instantly".
     status: "open",
-    statusLabel: "Approved · printed sets and Starter Units in the marketplace",
+    statusLabel: "Approved · printed sets, notebooks and Starter Units in the marketplace",
     metaDescription:
-      "Yes. Eden's Table is an approved MOScholars vendor. Printed sets and Starter Units are orderable in the marketplace now. Bible-based K-5 plant science.",
+      "Yes. Eden's Table is an approved MOScholars vendor. Printed sets, notebooks and Starter Units are orderable in the marketplace now. Bible-based K-5 science.",
     summary:
-      "Yes. Eden's Table is an approved MOScholars vendor. Our printed sets and 9-Week Starter Units can be ordered in the MOScholars marketplace now, and our Extra Student Notebooks are not orderable there yet.",
+      "Yes. Eden's Table is an approved MOScholars vendor. Our printed sets, Student Notebooks and 9-Week Starter Units can all be ordered in the MOScholars marketplace now.",
     howToBuy: [
       {
         heading: "1. Order in the marketplace",
-        body: "Sign in to the MOScholars marketplace on Odyssey and search for Eden's Table or Rooted in Faith Ventures (the company that publishes Eden's Table). The Sprouts (grades K-2) and Seedlings (grades 3-5) printed sets and 9-Week Starter Units are listed there now, and you order them the way you order anything else in the marketplace.",
+        body: "Sign in to the MOScholars marketplace on Odyssey and search for Eden's Table or Rooted in Faith Ventures (the company that publishes Eden's Table). The Sprouts (grades K-2) and Seedlings (grades 3-5) printed sets, Student Notebooks and 9-Week Starter Units are listed there now, and you order them the way you order anything else in the marketplace.",
       },
       {
         heading: "2. We print and ship, or send the download",
         body: "Printed books are printed to order and arrive in about two to three weeks. The Starter Unit is a download: we email you the link after your order comes in.",
       },
       {
-        heading: "3. Extra Student Notebooks",
-        body: "Our Extra Student Notebooks are not orderable in the marketplace yet. Email us and we will write back the day they open.",
+        heading: "3. Student Notebooks",
+        body: "Each printed set already includes one Student Notebook. A Student Notebook is a write-in book for one child, so order one Student Notebook for each child who needs their own.",
       },
     ],
-    items: [SET, STARTER, SDL_SET, SDL_STARTER],
+    items: [SET, STARTER, MO_NOTEBOOK, SDL_SET, SDL_STARTER, MO_SDL_NOTEBOOK],
     // Read live 2026-12-09 (both load, HTTP 200).
     links: [
       { label: "Missouri State Treasurer, MOScholars", href: "https://treasurer.mo.gov/MOScholars/" },
@@ -1231,7 +1250,7 @@ export const ESA_STATES: EsaState[] = [
           q: "How does Eden's Table fit Missouri's rules?",
           a: [
             "Eden's Table is a Bible-based science curriculum in plant science (botany): a printed set of a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year, and a 9-Week Starter Unit as a download.",
-            "Rooted in Faith Ventures LLC, which publishes Eden's Table, was approved as a MOScholars vendor in November 2026. Our printed sets and Starter Units are approved in the marketplace, and a printed set's price there includes shipping, as the marketplace requires.",
+            "Rooted in Faith Ventures LLC, which publishes Eden's Table, was approved as a MOScholars vendor in November 2026. Our printed sets, Student Notebooks and Starter Units are approved in the marketplace, and the price of a printed set or a notebook there includes shipping, as the marketplace requires.",
           ],
         },
       ],

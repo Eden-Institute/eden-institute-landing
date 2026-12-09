@@ -41,7 +41,7 @@ Program rules and marketplace listings change, so check the [ESA page](/esa) the
 - **Utah**, Utah Fits All Scholarship: approved. You can also order on our store and request reimbursement. [Utah page](/esa/utah)
 - **Wyoming**, Steamboat Legacy Scholarship (ESA): approved. [Wyoming page](/esa/wyoming)
 - **Louisiana**, Louisiana GATOR Scholarship: approved. The 9-Week Starter Units and Extra Student Notebooks are in the marketplace; the printed sets are not listed yet. [Louisiana page](/esa/louisiana)
-- **Missouri**, MOScholars: approved. The printed sets and 9-Week Starter Units are in the marketplace; the Extra Student Notebooks are not orderable there yet. [Missouri page](/esa/missouri)
+- **Missouri**, MOScholars: approved. The printed sets, Student Notebooks and 9-Week Starter Units are in the marketplace. [Missouri page](/esa/missouri)
 
 **Applied and waiting:** Florida (Step Up For Students scholarships; families can already buy and request reimbursement, see the [Florida page](/esa/florida)) and West Virginia (Hope Scholarship).
 
@@ -89,7 +89,7 @@ In Arizona, Arkansas, New Hampshire and Utah, yes. You can order on our store ($
 
 - **Your program's handbook.** It's the final word on what your program will pay for. Arizona, for example, lists curricula and supplementary materials as a qualified expense, but being a registered vendor doesn't by itself make a purchase allowable, and the program reviews every purchase.
 - **How refunds work.** Refunds on orders paid with program money go back to the program, never to the parent personally.
-- **Whether your listing is live.** In Louisiana the printed sets are not listed in the marketplace yet, and in Missouri the Extra Student Notebooks are not orderable yet. Email us and we'll write back the day they open.
+- **Whether your listing is live.** In Louisiana the printed sets are not listed in the marketplace yet. Email us and we'll write back the day they open.
 
 ## What if my state isn't listed?
 

@@ -1,10 +1,12 @@
 /**
  * 2026-12-09, Lane 2: /esa/missouri (Camila's "Go, build it", 12/9).
  *
- * Odyssey approved 4 of our 6 MOScholars offerings on 12/8 (both printed sets, both Starter Units); the two Extra
- * Student Notebooks were denied and wait on re-review. The page must offer exactly the approved four (its Product
- * JSON-LD is built from `items`), must not tell families a notebook is orderable, and Missouri must leave the
- * "newly approved, cannot be ordered yet" list, whose wording went stale the day the listings were approved.
+ * Odyssey approved 4 of our 6 MOScholars offerings on 12/8 (both printed sets, both Starter Units). Missouri must
+ * leave the "newly approved, cannot be ordered yet" list, whose wording went stale the day the listings were approved.
+ *
+ * 2026-12-09 14:25 (Lane 4 portal read): the two notebooks were approved on re-review, retitled "Student Notebook"
+ * for ONE child, after being denied 12/8 as "for more than one child". The page offers all six (its Product JSON-LD
+ * is built from `items`) and never words a notebook as extra, second, or for another child or a sibling.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -19,24 +21,27 @@ describe("/esa/missouri", () => {
     expect(mo!.platform).toBe("Odyssey");
   });
 
-  it("offers exactly the four approved offerings, never a notebook", () => {
+  it("offers exactly the six approved offerings, notebooks at $39.99 for one child", () => {
     expect(mo!.items.map((i) => i.name)).toEqual([
       "Sprouts (grades K-2) Printed Curriculum Set",
       "Sprouts (grades K-2) 9-Week Starter Unit",
+      "Sprouts (grades K-2) Student Notebook",
       "Seedlings (grades 3-5) Printed Curriculum Set",
       "Seedlings (grades 3-5) 9-Week Starter Unit",
+      "Seedlings (grades 3-5) Student Notebook",
     ]);
+    for (const nb of mo!.items.filter((i) => /Notebook/.test(i.name))) {
+      expect(nb.priceValue).toBe(39.99);
+      expect(nb.note).toMatch(/one child/);
+    }
   });
 
-  it("says the notebooks are not orderable yet wherever it names them", () => {
-    const strings = JSON.stringify(mo).match(/"(?:[^"\\]|\\.)*"/g)!.map((s) => JSON.parse(s) as string);
-    // Every sentence naming the notebooks (headings like "3. Extra Student Notebooks" are not sentences).
-    const sentences = strings
-      .filter((s) => !/^\d+\. /.test(s))
-      .flatMap((s) => s.split(/(?<=\.)\s+/))
-      .filter((s) => /notebooks?\b/i.test(s) && !/Student Notebook and (a )?Read-Aloud/.test(s)); // the set's own contents
-    expect(sentences.length).toBeGreaterThanOrEqual(2);
-    for (const s of sentences) expect(s).toMatch(/not orderable/);
+  it("never words a notebook the way Odyssey denied it (extra, second, another child, sibling)", () => {
+    // The eligibility answer quotes the Treasurer ("the sibling of a past recipient"): that is not about notebooks.
+    const { guide, ...rest } = mo!;
+    const text = JSON.stringify(rest) + JSON.stringify(guide.sections.filter((s) => !/^Who can use/.test(s.q)));
+    expect(text).not.toMatch(/\bextra\b|\bsecond\b|another child|sibling|more than one child/i);
+    expect(text).not.toMatch(/not orderable/);
   });
 
   it("never promises an instant download (on Odyssey the link is emailed by hand)", () => {
