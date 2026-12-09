@@ -27,7 +27,7 @@ describe("area 13 P2: ESA source links", () => {
 
   it("uses Odyssey's new article addresses, full slug, for every Odyssey guide", () => {
     const odyssey = hrefs.filter((h) => h.includes("withodyssey.com"));
-    expect(odyssey).toHaveLength(11);
+    expect(odyssey).toHaveLength(15); // +4 /esa/missouri guide sources (2026-12-09)
     for (const h of odyssey) expect(h).toMatch(/^https:\/\/support\.withodyssey\.com\/en\/articles\/\d+-[a-z0-9-]+$/);
   });
 });
