@@ -26,9 +26,20 @@ describe("area 13 P2: ESA source links", () => {
   });
 
   it("uses Odyssey's new article addresses, full slug, for every Odyssey guide", () => {
-    const odyssey = hrefs.filter((h) => h.includes("withodyssey.com"));
-    expect(odyssey).toHaveLength(15); // +4 /esa/missouri guide sources (2026-12-09)
+    const odyssey = hrefs.filter((h) => h.includes("support.withodyssey.com"));
+    // +4 /esa/missouri guide sources (2026-12-09); +4 "How to Shop in the Odyssey Marketplace", one per Odyssey state (2026-12-09)
+    expect(odyssey).toHaveLength(19);
     for (const h of odyssey) expect(h).toMatch(/^https:\/\/support\.withodyssey\.com\/en\/articles\/\d+-[a-z0-9-]+$/);
+  });
+
+  it("links each Odyssey state's first step to the Odyssey family sign-in, never a guessed listing URL", () => {
+    // Odyssey gives no public link to one listing (its family guide, article 17219553): the marketplace opens only
+    // inside the signed-in Parent Portal. The only other withodyssey.com address allowed is its home page.
+    const other = hrefs.filter((h) => h.includes("withodyssey.com") && !h.includes("support.withodyssey.com"));
+    expect(other).toEqual(Array(4).fill("https://www.withodyssey.com/en"));
+    for (const st of ESA_STATES.filter((s) => s.platform === "Odyssey")) {
+      expect(st.howToBuy[0].link?.href, st.slug).toBe("https://www.withodyssey.com/en");
+    }
   });
 });
 

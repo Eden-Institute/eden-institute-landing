@@ -191,12 +191,21 @@ const MO_SDL_NOTEBOOK: EsaItem = {
   image: `${PHOTO}/ET_Seedlings_NB_Cover.webp`,
 };
 
+/** 2026-12-09 (Camila's yes in Lane 4, 16:5x; L2 research): Odyssey gives no public link to one listing. Its own
+    family guide (article 17219553, read 12/9) says the marketplace opens only inside the signed-in Parent Portal:
+    Wallet, then Shop Marketplace, then the Search bar. So step 1 links the family sign-in instead: Odyssey's home page,
+    which carries the "Parent login" link and is where Utah Fits All's official site sends families
+    (utaheducationfitsall.org, read 12/9). Never a guessed listing or storefront URL. */
+const ODYSSEY_SIGNIN_LINK = { label: "Sign in to Odyssey (then open your student's Wallet and choose Shop Marketplace)", href: "https://www.withodyssey.com/en" };
+const ODYSSEY_SHOP_GUIDE = { label: "Odyssey, How to Shop in the Odyssey Marketplace", href: "https://support.withodyssey.com/en/articles/17219553-how-to-shop-in-the-odyssey-marketplace" };
+
 /** Odyssey marketplace open (Utah + Wyoming, offerings approved 2026-11-20, Odyssey email msg 1a1fa90aee063cfb).
     Listing names in these two portals were not read, so the steps name no listing (Lane 4, 15:15). */
 const OPEN_ODYSSEY_STEPS = (short: string) => [
   {
     heading: "1. Order in the marketplace",
     body: `Sign in to your ${short} marketplace and search for Eden's Table or Rooted in Faith Ventures (the company that publishes Eden's Table). Our Sprouts (grades K-2) and Seedlings (grades 3-5) listings are there, and you order them the way you order anything else in the marketplace.`,
+    link: ODYSSEY_SIGNIN_LINK,
   },
   {
     heading: "2. We print and ship",
@@ -448,6 +457,7 @@ export const ESA_STATES: EsaState[] = [
     links: [
       { label: "Utah State Board of Education, Utah Fits All Scholarship", href: "https://schools.utah.gov/utahfitsallscholarship" },
       { label: "Utah Fits All Handbook (Odyssey, the program manager)", href: "https://support.withodyssey.com/en/articles/17011001-ufa-scholarship-program-handbook" },
+      ODYSSEY_SHOP_GUIDE,
     ],
     // 2026-12-05 Camila (Lane 0 chat ~09:20, relayed to L2): "accept Zack's comp". My Learning Source comps
     // our $30/mo 5-state tier in exchange for this link on /esa/utah, /esa/louisiana and /esa/wyoming (Gmail
@@ -554,6 +564,7 @@ export const ESA_STATES: EsaState[] = [
       {
         heading: "1. Order in the marketplace",
         body: "Sign in to your LA GATOR marketplace and search for Eden's Table or Rooted in Faith Ventures (the company that publishes Eden's Table). The Sprouts (grades K-2) and Seedlings (grades 3-5) 9-Week Starter Units and Extra Student Notebooks are listed there now, and you order them the way you order anything else in the marketplace.",
+        link: ODYSSEY_SIGNIN_LINK,
       },
       {
         heading: "2. The printed sets",
@@ -564,6 +575,7 @@ export const ESA_STATES: EsaState[] = [
     // 2026-10-18: the LDOE program page, the official home of the program (checked live).
     links: [
       { label: "Louisiana Department of Education, LA GATOR Scholarship Program", href: "https://doe.louisiana.gov/topic-pages/louisiana-school-choice/la-gator" },
+      ODYSSEY_SHOP_GUIDE,
     ],
     // 2026-12-05 Camila (Lane 0 chat ~09:20, relayed to L2): "accept Zack's comp". My Learning Source comps
     // our $30/mo 5-state tier in exchange for this link on /esa/utah, /esa/louisiana and /esa/wyoming (Gmail
@@ -660,6 +672,7 @@ export const ESA_STATES: EsaState[] = [
     items: [SET, STARTER, NOTEBOOK, SDL_SET, SDL_STARTER, SDL_NOTEBOOK],
     links: [
       { label: "Wyoming ESA Family Handbook", href: "https://edu.wyoming.gov/wp-content/uploads/2025/04/ESA-Family-Handbook.pdf" },
+      ODYSSEY_SHOP_GUIDE,
     ],
     // 2026-12-05 Camila (Lane 0 chat ~09:20, relayed to L2): "accept Zack's comp". My Learning Source comps
     // our $30/mo 5-state tier in exchange for this link on /esa/utah, /esa/louisiana and /esa/wyoming (Gmail
@@ -1190,6 +1203,7 @@ export const ESA_STATES: EsaState[] = [
       {
         heading: "1. Order in the marketplace",
         body: "Sign in to the MOScholars marketplace on Odyssey and search for Eden's Table or Rooted in Faith Ventures (the company that publishes Eden's Table). The Sprouts (grades K-2) and Seedlings (grades 3-5) printed sets, Student Notebooks and 9-Week Starter Units are listed there now, and you order them the way you order anything else in the marketplace.",
+        link: ODYSSEY_SIGNIN_LINK,
       },
       {
         heading: "2. We print and ship, or send the download",
@@ -1205,6 +1219,7 @@ export const ESA_STATES: EsaState[] = [
     links: [
       { label: "Missouri State Treasurer, MOScholars", href: "https://treasurer.mo.gov/MOScholars/" },
       { label: "MOScholars: Parents and Students", href: "https://treasurer.mo.gov/MOScholars/ParentsStudents" },
+      ODYSSEY_SHOP_GUIDE,
     ],
     faq: [],
     // Sources read live 2026-12-09 (all HTTP 200): the Treasurer's MOScholars home + Parents and Students pages, and
