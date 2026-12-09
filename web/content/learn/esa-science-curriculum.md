@@ -3,7 +3,7 @@ title: "Using Your ESA or Scholarship for a Christian Science and Nature Study C
 seoTitle: "Using Your ESA for Christian Homeschool Science"
 description: "Where Eden's Table is an approved or registered ESA and scholarship vendor, how ordering works in each state, and what to check before you order."
 published: "2026-10-13"
-updated: "2026-12-05"
+updated: "2026-12-09"
 draft: false
 related:
   - what-do-i-need-to-homeschool
@@ -22,7 +22,7 @@ faq:
     a: "Email hello@edeninstitute.health with your state and program. Where we apply next depends on where families ask. Florida and West Virginia applications are already in and waiting on review."
 ---
 
-If you have ESA or scholarship money set aside for curriculum, Eden's Table is an approved or registered vendor in nine programs. In five of them you can order by invoice today, and in Utah and Wyoming you can order in the program's marketplace. Below is where it's approved, how ordering works in each state, and what to check first.
+If you have ESA or scholarship money set aside for curriculum, Eden's Table is an approved or registered vendor in nine programs. In five of them you can order by invoice today, and in Utah, Wyoming and Missouri you can order in the program's marketplace. Below is where it's approved, how ordering works in each state, and what to check first.
 
 Program rules and marketplace listings change, so check the [ESA page](/esa) the day you order. Everything here comes from those pages.
 
@@ -41,10 +41,7 @@ Program rules and marketplace listings change, so check the [ESA page](/esa) the
 - **Utah**, Utah Fits All Scholarship: approved. You can also order on our store and request reimbursement. [Utah page](/esa/utah)
 - **Wyoming**, Steamboat Legacy Scholarship (ESA): approved. [Wyoming page](/esa/wyoming)
 - **Louisiana**, Louisiana GATOR Scholarship: approved. The 9-Week Starter Units and Extra Student Notebooks are in the marketplace; the printed sets are not listed yet. [Louisiana page](/esa/louisiana)
-
-**Newly approved:**
-
-- **Missouri**, MOScholars: approved vendor. Our listings are waiting on the marketplace's review, so they can't be ordered there yet.
+- **Missouri**, MOScholars: approved. The printed sets and 9-Week Starter Units are in the marketplace; the Extra Student Notebooks are not orderable there yet. [Missouri page](/esa/missouri)
 
 **Applied and waiting:** Florida (Step Up For Students scholarships; families can already buy and request reimbursement, see the [Florida page](/esa/florida)) and West Virginia (Hope Scholarship).
 
@@ -76,7 +73,7 @@ In Arizona, Arkansas, Alabama and New Hampshire it's three steps.
 
 - **Printed set, Sprouts or Seedlings:** $261 total ($249 plus $12 shipping).
 - **Extra Student Notebook for a sibling:** $39.99, shipping included.
-- **9-Week Starter Unit (a download of weeks 1 to 9):** $39, listed on the Alabama, Utah, Louisiana and Wyoming pages.
+- **9-Week Starter Unit (a download of weeks 1 to 9):** $39, listed on the Alabama, Utah, Louisiana, Wyoming and Missouri pages.
 - **Arizona:** ClassWallet deducts 2%, so Arizona invoices add 2.0408% to cover it, shown as its own line. A printed set comes to $266.33 and an extra notebook to $40.81. Arkansas, Alabama and New Hampshire invoices have no fee.
 
 ## Can I pay first and get reimbursed?
@@ -92,7 +89,7 @@ In Arizona, Arkansas, New Hampshire and Utah, yes. You can order on our store ($
 
 - **Your program's handbook.** It's the final word on what your program will pay for. Arizona, for example, lists curricula and supplementary materials as a qualified expense, but being a registered vendor doesn't by itself make a purchase allowable, and the program reviews every purchase.
 - **How refunds work.** Refunds on orders paid with program money go back to the program, never to the parent personally.
-- **Whether your listing is live.** In Louisiana the printed sets are not listed in the marketplace yet, and in Missouri our listings are waiting on review. Email us and we'll write back the day they open.
+- **Whether your listing is live.** In Louisiana the printed sets are not listed in the marketplace yet, and in Missouri the Extra Student Notebooks are not orderable yet. Email us and we'll write back the day they open.
 
 ## What if my state isn't listed?
 

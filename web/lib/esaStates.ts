@@ -1148,6 +1148,104 @@ export const ESA_STATES: EsaState[] = [
       checked: "December 5, 2026",
     },
   },
+  {
+    slug: "missouri",
+    state: "Missouri",
+    program: "Missouri Empowerment Scholarship Account (MOScholars)",
+    short: "MOScholars",
+    platform: "Odyssey",
+    approved: "November 2026",
+    // 2026-12-09 Camila (COORD chat ~08:1x, tap "Go, build it"; production go for the merge typed in L2's chat).
+    // Lane 4's portal read 12/8 ~19:4x (Session_Log_2026-12-08_lane4_esa.md item 9, tracker MO row): vendor approved
+    // 11/25, bank connected 11/25; offerings APPROVED = both Printed Sets ($261) and both Starters ($39), stock 100.
+    // Both Extra Student Notebooks were DENIED ("for more than one child"), edited 12/8 and waiting on Odyssey's
+    // re-review, so items list only the four approved offerings (the Product JSON-LD never offers a notebook here).
+    // Starters on Odyssey: the download link is emailed by hand (tracker item 18), never "instantly".
+    status: "open",
+    statusLabel: "Approved · printed sets and Starter Units in the marketplace",
+    metaDescription:
+      "Yes. Eden's Table is an approved MOScholars vendor. Printed sets and Starter Units are orderable in the marketplace now. Bible-based K-5 plant science.",
+    summary:
+      "Yes. Eden's Table is an approved MOScholars vendor. Our printed sets and 9-Week Starter Units can be ordered in the MOScholars marketplace now, and our Extra Student Notebooks are not orderable there yet.",
+    howToBuy: [
+      {
+        heading: "1. Order in the marketplace",
+        body: "Sign in to the MOScholars marketplace on Odyssey and search for Eden's Table or Rooted in Faith Ventures (the company that publishes Eden's Table). The Sprouts (grades K-2) and Seedlings (grades 3-5) printed sets and 9-Week Starter Units are listed there now, and you order them the way you order anything else in the marketplace.",
+      },
+      {
+        heading: "2. We print and ship, or send the download",
+        body: "Printed books are printed to order and arrive in about two to three weeks. The Starter Unit is a download: we email you the link after your order comes in.",
+      },
+      {
+        heading: "3. Extra Student Notebooks",
+        body: "Our Extra Student Notebooks are not orderable in the marketplace yet. Email us and we will write back the day they open.",
+      },
+    ],
+    items: [SET, STARTER, SDL_SET, SDL_STARTER],
+    // Read live 2026-12-09 (both load, HTTP 200).
+    links: [
+      { label: "Missouri State Treasurer, MOScholars", href: "https://treasurer.mo.gov/MOScholars/" },
+      { label: "MOScholars: Parents and Students", href: "https://treasurer.mo.gov/MOScholars/ParentsStudents" },
+    ],
+    faq: [],
+    // Sources read live 2026-12-09 (all HTTP 200): the Treasurer's MOScholars home + Parents and Students pages, and
+    // Odyssey Help Center articles 17011400 (eligible expenses), 17011395 (marketplace categories), 17011415 (vendors
+    // with approved offerings, "last published August 31", updated periodically) and 17649584 (shipping: price must
+    // include shipping). Homeschool status is not addressed on any of these pages, so the page says nothing about it.
+    guide: {
+      heading: "MOScholars approved curriculum: what the program pays for",
+      intro:
+        "MOScholars is run by the Missouri State Treasurer's Office, and families spend their scholarship in the MOScholars marketplace on Odyssey. Here is how curriculum works there, with Eden's Table as the example.",
+      sections: [
+        {
+          q: "Is there a MOScholars approved curriculum list?",
+          a: [
+            "Not a list of curricula. Odyssey publishes a list of the vendors and service providers with approved offerings in the MOScholars marketplace and updates it from time to time, so a recent approval may not show on it yet. The marketplace itself shows what you can order today.",
+          ],
+        },
+        {
+          q: "What does MOScholars count as a curriculum expense?",
+          a: [
+            "The program lists curriculum, and textbooks required by a qualified school, among the ways a scholarship may be used. Odyssey's guide to eligible expenses also names required course materials, educational workbooks and instructional resources.",
+            "The Missouri State Treasurer has the final say on what MOScholars money can be used for, and all purchases are subject to review.",
+          ],
+        },
+        {
+          q: "Who can use a MOScholars scholarship?",
+          a: [
+            "The Treasurer's Parents and Students page gives two routes. A student can qualify with an approved individualized education plan (IEP) under the federal Individuals with Disabilities Education Act. Or a student can qualify through household income, up to 300% of the free and reduced lunch standard, together with one more condition: having attended a public school full-time for at least one semester in the previous 12 months, being eligible to begin kindergarten or first grade, or being the sibling of a past recipient.",
+            "Check that page for the current rules before you plan on the money.",
+          ],
+        },
+        {
+          q: "What gets a MOScholars purchase turned down?",
+          a: ["The program and the marketplace rules leave out purchases like these:"],
+          list: [
+            "Consumable educational supplies, such as pens, pencils, paper and markers.",
+            "Smartphones.",
+            "Payments or reimbursements to anyone related to you within the third degree.",
+            "Tuition at a private school outside Missouri.",
+          ],
+        },
+        {
+          q: "How does Eden's Table fit Missouri's rules?",
+          a: [
+            "Eden's Table is a Bible-based science curriculum in plant science (botany): a printed set of a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year, and a 9-Week Starter Unit as a download.",
+            "Rooted in Faith Ventures LLC, which publishes Eden's Table, was approved as a MOScholars vendor in November 2026. Our printed sets and Starter Units are approved in the marketplace, and a printed set's price there includes shipping, as the marketplace requires.",
+          ],
+        },
+      ],
+      sources: [
+        { label: "Missouri State Treasurer, MOScholars", href: "https://treasurer.mo.gov/MOScholars/" },
+        { label: "Missouri State Treasurer, MOScholars: Parents and Students", href: "https://treasurer.mo.gov/MOScholars/ParentsStudents" },
+        { label: "Odyssey, What Are Eligible Educational Expenses for the MOScholars Program?", href: "https://support.withodyssey.com/en/articles/17011400-what-are-eligible-educational-expenses-for-the-moscholars-program" },
+        { label: "Odyssey, Missouri Marketplace: Categories for Offerings", href: "https://support.withodyssey.com/en/articles/17011395-missouri-marketplace-categories-for-offerings-for-vendors" },
+        { label: "Odyssey, Vendors/Service Providers with Approved Offerings on the MOScholars Marketplace", href: "https://support.withodyssey.com/en/articles/17011415-vendors-service-providers-with-approved-offerings-on-the-moscholars-marketplace" },
+        { label: "Odyssey, Marketplace Shipping, Fulfillment, and Sales Tax Guidelines", href: "https://support.withodyssey.com/en/articles/17649584-marketplace-shipping-fulfillment-and-sales-tax-guidelines" },
+      ],
+      checked: "December 9, 2026",
+    },
+  },
 ];
 
 /** Programs we have applied to and are waiting on. Plain facts only. `href`, where set, is that
@@ -1171,11 +1269,10 @@ export const ESA_PENDING: { state: string; program: string; note: string; href?:
 
 /** Approved, but no full state page here yet (no ESA_STATES entry, so not in the state cards or the count).
     Plain facts only, and never "order now" where nothing can be ordered. Source: Lane 4's
-    ESA_All_States_Approval_Tracker.md (SC + MO rows) and its 12/4 log, read 2026-12-05. */
+    ESA_All_States_Approval_Tracker.md (SC + MO rows) and its 12/4 log, read 2026-12-05. Empty since 2026-12-09. */
 export const ESA_NEWLY_APPROVED: { state: string; program: string; note: string }[] = [
   // South Carolina left this list 2026-12-05: it has its own page and invoice route now (ESA_STATES "south-carolina").
-  // MO vendor approved 11/25 11:24 CT, bank connected; 6 offerings submitted 11/25, all Pending Approval at Odyssey.
-  { state: "Missouri", program: "MOScholars", note: "Approved vendor since November 25, 2026. Our listings are waiting on the marketplace's review, so they cannot be ordered there yet." },
+  // Missouri left this list 2026-12-09: 4 of 6 offerings approved 12/8, it has its own page now (ESA_STATES "missouri").
 ];
 
 /** Programs where Eden's Table has NOT applied, with how they work for us. Never shown as "applied". */
@@ -1209,7 +1306,8 @@ export const ESA_ALSO_LISTED = [
 // 2026-11-24: South Carolina resubmitted (the ESA_PENDING line changed in #836; this bump was missed there).
 // 2026-12-05: SC + MO approved, GA closed, WV call rescheduling, LA printed sets wording, My Learning Source links.
 // 2026-12-05 PM: /esa/south-carolina + SC invoice route; "science and nature study" -> plant science (botany).
-export const ESA_UPDATED_ISO = "2026-12-05";
+// 2026-12-09: /esa/missouri (printed sets + Starters approved in the MOScholars marketplace 12/8).
+export const ESA_UPDATED_ISO = "2026-12-09";
 
 /** The same date as shown on the pages, e.g. "September 2026". */
 export const ESA_UPDATED = new Date(`${ESA_UPDATED_ISO}T12:00:00Z`).toLocaleDateString("en-US", {

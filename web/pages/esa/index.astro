@@ -38,10 +38,13 @@ const faq = [
       ...ESA_NEWLY_APPROVED.map((p) => `${p.state} ${p.program} (newly approved; ${p.note.charAt(0).toLowerCase()}${p.note.slice(1).replace(/\.$/, "")})`),
     ].join("; ") + ".",
   },
-  {
-    q: "Which programs approved Eden's Table most recently?",
-    a: ESA_NEWLY_APPROVED.map((p) => `${p.state}, ${p.program}: ${p.note}`).join(" "),
-  },
+  // 2026-12-09 (L2): only while a program waits for its own page (none since Missouri got /esa/missouri).
+  ...(ESA_NEWLY_APPROVED.length
+    ? [{
+        q: "Which programs approved Eden's Table most recently?",
+        a: ESA_NEWLY_APPROVED.map((p) => `${p.state}, ${p.program}: ${p.note}`).join(" "),
+      }]
+    : []),
   {
     q: "Which programs has Eden's Table applied to?",
     a: ESA_PENDING.map((p) => `${p.state}, ${p.program}: ${p.note}`).join(" "),
@@ -97,7 +100,7 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
       </h1>
       <p class="font-body text-lg text-muted-foreground leading-relaxed">
         If you live in {stateListOr}, yes. Eden's Table is an approved or registered vendor in {totalPrograms} education
-        savings account and scholarship programs, including {newList}, newly approved. Pick your state to see how buying works there right now.
+        savings account and scholarship programs{newList ? `, including ${newList}, newly approved` : ""}. Pick your state to see how buying works there right now.
       </p>
       <p class="font-body text-xs text-muted-foreground mt-4">Updated {ESA_UPDATED}</p>
     </div>
@@ -116,7 +119,7 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
     <div class="max-w-2xl mx-auto mt-8">
       <div class={card} style={cardStyle}>
         <h2 class="font-serif text-lg font-bold mb-2" style="color:hsl(var(--eden-forest))">Not in one of these states?</h2>
-        {/* 2026-12-05 (L2): approved programs that have no state page yet (SC, MO). */}
+        {/* 2026-12-05 (L2): approved programs that have no state page yet (none since 2026-12-09: SC and MO have pages). */}
         {ESA_NEWLY_APPROVED.map((p) => (
           <p class="font-body text-sm text-muted-foreground leading-relaxed mb-2">Newly approved, {p.state} ({p.program}): {p.note}</p>
         ))}
