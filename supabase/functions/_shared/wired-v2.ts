@@ -14,8 +14,8 @@
 // name are shown after her tap (portraitReveal). Method approved on review page 2, 2026-12-09 19:12 CT.
 
 import {
-  type Bank, closeWirings, type Domain, DOMAINS, PORTRAIT_BLEND, PORTRAIT_NONE, portraitCode, type RaterAnswers,
-  rankWithTies, scoreRater, tieQuestions,
+  type Bank, closeWirings, type Domain, DOMAINS, type Home, homeWiring, PORTRAIT_BLEND, PORTRAIT_NONE, portraitCode, type RaterAnswers,
+  rankWithTies, type Scores, scoreRater, tieQuestions,
 } from './wired-engine.ts';
 import { WIRED_PDF_COPY } from './wired-pdf-content.ts';
 
@@ -113,6 +113,32 @@ export function cleanPortraitPick(bank: Bank, answers: RaterAnswers): string | u
 }
 
 const fill = (s: string, name: string) => s.replace(/\{name\}/g, name);
+
+// ── The results page's headline block (PR 2; spec item 7) ──
+
+export const DEFAULT_LINE = 10;
+
+/**
+ * The home wiring a results page shows. A v2 quiz: homeWiring with her portrait pick and the bank's line. A v1 quiz
+ * (no portrait step was asked): the top score is home and the 2nd its side, as Camila chose for the 3 v1 families
+ * (review page 2, 12/9 19:12: "the new results page built from their v1 scores, home = top score").
+ */
+export function resultsHome(input: { top3: Domain[]; scores: Scores; renaissance: boolean; v2: boolean; portraitPick?: string | null; line?: number }): Home {
+  if (input.renaissance) return { kind: 'renaissance' };
+  if (!input.v2) return { kind: 'home', wiring: input.top3[0], side: input.top3[1], by: 'lead' };
+  return homeWiring(input.top3, input.scores, false, input.portraitPick, input.line ?? DEFAULT_LINE);
+}
+
+/** The approved pair blurb (Wired_Quiz_Pair_Blurbs.md, Nov 19) for two wirings, any order; [Nickname] left in place. */
+export function pairBlurb(a: Domain, b: Domain): string | null {
+  const [x, y] = [a, b].sort((p, q) => DOMAINS.indexOf(p) - DOMAINS.indexOf(q));
+  return WIRED_PDF_COPY.pairs[`${x}+${y}`] ?? null;
+}
+
+/** The two wirings the side / blend line pairs: home + side, or the blend's two. Null for Renaissance. */
+export function homePair(h: Home): [Domain, Domain] | null {
+  return h.kind === 'home' ? [h.wiring, h.side] : h.kind === 'blend' ? h.wirings : null;
+}
 
 // Re-exported for the tests and the results layer.
 export { closeWirings, DOMAINS, rankWithTies };

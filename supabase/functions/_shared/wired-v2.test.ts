@@ -6,7 +6,7 @@ import {
   isRenaissance, PORTRAIT_BLEND, PORTRAIT_NONE, portraitCode, portraitDomain, publicBank, rankDomains, rankWithTies,
   type RaterAnswers, type Scores, scoreRater, tieQuestions, validateBank,
 } from "./wired-engine.ts";
-import { cleanPortraitPick, missingTieAnswers, nextStep, portraitText } from "./wired-v2.ts";
+import { cleanPortraitPick, homePair, missingTieAnswers, nextStep, pairBlurb, portraitText, resultsHome } from "./wired-v2.ts";
 import { cleanAnswers, cleanStartedAt } from "./wired-submit-core.ts";
 import { v2Answers } from "./wired-submit-flow.ts";
 import { WIRED_PDF_COPY } from "./wired-pdf-content.ts";
@@ -319,4 +319,23 @@ Deno.test("started_at: kept when plausible (up to 6 hours before), dropped other
   assertEquals(cleanStartedAt("2026-12-10T02:05:00Z", now), null);
   assertEquals(cleanStartedAt("yesterday", now), null);
   assertEquals(cleanStartedAt(undefined, now), null);
+});
+
+Deno.test("results home: v2 follows her pick; a v1 quiz shows the top score as home (her 12/9 19:12 tap)", () => {
+  const sc = S({ maker: 80, designer: 76, seeker: 70 });
+  const top3: Domain[] = ["maker", "designer", "seeker"];
+  assertEquals(resultsHome({ top3, scores: sc, renaissance: false, v2: false }), { kind: "home", wiring: "maker", side: "designer", by: "lead" });
+  assertEquals(resultsHome({ top3, scores: sc, renaissance: false, v2: true, portraitPick: portraitCode("seeker") }), { kind: "home", wiring: "seeker", side: "maker", by: "portrait" });
+  assertEquals(resultsHome({ top3, scores: sc, renaissance: false, v2: true, portraitPick: null }), { kind: "blend", wirings: ["maker", "designer"] });
+  assertEquals(resultsHome({ top3, scores: sc, renaissance: true, v2: true }), { kind: "renaissance" });
+  assertEquals(homePair({ kind: "home", wiring: "seeker", side: "maker", by: "portrait" }), ["seeker", "maker"]);
+  assertEquals(homePair({ kind: "renaissance" }), null);
+});
+
+Deno.test("pair blurb: the approved blurb for any order of the two wirings", () => {
+  assertEquals(pairBlurb("designer", "maker"), WIRED_PDF_COPY.pairs["designer+maker"]);
+  assertEquals(pairBlurb("maker", "designer"), WIRED_PDF_COPY.pairs["designer+maker"]);
+  let n = 0;
+  for (const a of DOMAINS) for (const b of DOMAINS) if (a !== b) { assert(pairBlurb(a, b), `${a}+${b}`); n++; }
+  assertEquals(n, 72);
 });

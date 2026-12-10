@@ -12,8 +12,9 @@ export interface Moment { id: string; prompt: string; options: { id: string; tex
 
 const choice = "w-full text-left font-body text-base rounded-md border px-4 py-3 mt-3 transition-colors";
 const plain = (on: boolean) => ({ borderColor: "hsl(var(--eden-gold) / 0.6)", backgroundColor: on ? "hsl(var(--eden-cream))" : "transparent" });
-const MOST = { borderColor: "hsl(var(--eden-forest))", backgroundColor: "hsl(var(--eden-forest) / 0.12)" };
-const LEAST = { borderColor: "hsl(var(--muted-foreground) / 0.6)", backgroundColor: "hsl(var(--muted) / 0.6)" };
+// MOST = the site's forest green (cream text); LEAST = gray (the spec's "green" and "gray").
+const MOST = { borderColor: "hsl(var(--eden-forest))", backgroundColor: "hsl(var(--eden-forest))", color: "hsl(var(--eden-cream))" };
+const LEAST = { borderColor: "hsl(var(--eden-bark-light) / 0.5)", backgroundColor: "hsl(var(--eden-parchment-dark))", color: "hsl(var(--eden-bark-light))" };
 
 /** Remount per moment (key={moment.id}) so a half-answered moment never carries over. */
 export default function WiredMoment({ moment, value, mostLeast, name, self = false, onAnswer }: {
@@ -34,7 +35,7 @@ export default function WiredMoment({ moment, value, mostLeast, name, self = fal
   }
   const hint = most ? (self ? V2.leastHintSelf : V2.leastHint) : (self ? V2.mostHintSelf : V2.mostHint);
   return <>
-    <p className="font-body text-sm mt-2" aria-live="polite">{fill(hint, { name })}</p>
+    <p className="font-body text-base font-semibold mt-3" aria-live="polite">{fill(hint, { name })}</p>
     {moment.options.map((o) => {
       const isMost = most ? o.id === most : !!prev && o.id === prev.most;
       const isLeast = !most && !!prev && o.id === prev.least;
