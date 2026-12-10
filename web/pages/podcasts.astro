@@ -1,0 +1,248 @@
+---
+// /podcasts: Camila's two sister podcasts, side by side and equally weighted (2026-12-10, Camila in Lane 2: "the
+// /tales-and-table-talk page should be a side by side. Maybe the page should be /podcasts instead and they should be
+// equally highlighted and explain how they are sister podcasts - all of it!"; her taps: "/podcasts, old one forwards",
+// "One form, tick one or both", "YouTube everywhere").
+//
+// /tales-and-table-talk now forwards here (vercel.json), so every old link (emails, posts, the network's own launch
+// link) still lands. Each show: its trailer (self-hosted, preload="none"), what it is, when it airs, and two ways to
+// follow it: its page on the Ultimate Homeschool Podcast Network and its playlist on the Garden & Table YouTube
+// channel. No cover art: the Tales & Table Talk cover is AI-made and her rule keeps AI images out of marketing.
+//
+// Facts and where they come from (never invented):
+//   - Crunchy Christian Podcast: every Monday from January 4, 2027 (the network's CCP page; L6 12/9 per Gina 12/2 +
+//     Felice 12/9). "Back to Eden. Back to Truth." and "You were not made one-size-fits-all." are her words on that page.
+//   - Tales & Table Talk: every other week from January 4 (L6 12/9, same sources), Eden family stories only (her
+//     11/30 pivot); the description is the approved TTT page copy.
+//   - YouTube: youtube.com/@TheCrunchyTable (Garden & Table with Camila Johnson) and the two show playlists, opened
+//     in a browser 2026-12-10.
+//
+// The sign-up posts to resend-waitlist on the 'podcast' funnel with podcast_shows ['ccp' | 'ttt'], source
+// 'podcasts_page'; the server stores the choice and adds each show's Resend segment (_shared/podcast-shows.ts).
+// External links carry no UTM tags: they go to other sites, where tags cannot reach our orders.
+import MarketingLayout from "../layouts/MarketingLayout.astro";
+
+const canonical = "https://edeninstitute.health/podcasts";
+const description =
+  "Two sister podcasts from Camila Johnson on the Ultimate Homeschool Podcast Network: Tales & Table Talk, read-alouds for moms and their littles, and the Crunchy Christian Podcast, for moms.";
+
+const YOUTUBE_CHANNEL = "https://www.youtube.com/@TheCrunchyTable";
+
+const shows = [
+  {
+    key: "ttt",
+    name: "Tales & Table Talk",
+    tagline: "Read-alouds for moms and their littles",
+    when: "Every other Monday from January 4",
+    body: [
+      "Every episode is a story, and every episode ends at the table. Camila reads a brand new Eden Family story, and then she and her daughters talk about what they just heard, unscripted, the way it actually happens in a kitchen.",
+      "Each story teaches one plant from God's creation and one simple idea about how He made our bodies, so your kids learn something real while they listen.",
+    ],
+    video: "/podcast/ttt-what-to-expect.mp4",
+    poster: "/podcast/ttt-what-to-expect-poster.jpg",
+    network: "https://ultimateradioshow.com/tales-and-table-talk/",
+    youtube: "https://www.youtube.com/playlist?list=PLKtijD8FHn7U",
+  },
+  {
+    key: "ccp",
+    name: "Crunchy Christian Podcast",
+    tagline: "Back to Eden. Back to Truth.",
+    when: "Every Monday from January 4",
+    body: [
+      "You were not made one-size-fits-all. This is Camila's show for Christian moms: one clear idea each week about the body God made, the plants He gave, and what Scripture says, so you can care for your family with confidence.",
+      "No take-this-for-that lists. A simple way of thinking you can use at your own kitchen table.",
+    ],
+    video: "/podcast/ccp-trailer.mp4",
+    poster: "/podcast/ccp-trailer-poster.jpg",
+    network: "https://ultimateradioshow.com/crunchy-christian-podcast/",
+    youtube: "https://www.youtube.com/playlist?list=PLQOFILBkmKho",
+  },
+] as const;
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "PodcastSeries",
+      name: "Tales & Table Talk",
+      alternateName: "Tales and Table Talk",
+      description: "A read-aloud podcast for moms and their littles. Every other week, a brand new Eden family story, and every episode ends at the table.",
+      url: `${canonical}#ttt`,
+      inLanguage: "en",
+      author: { "@type": "Person", name: "Camila Johnson" },
+      publisher: { "@type": "Organization", name: "Rooted in Faith Ventures" },
+      sameAs: ["https://ultimateradioshow.com/tales-and-table-talk/"],
+    },
+    {
+      "@type": "PodcastSeries",
+      name: "Crunchy Christian Podcast",
+      description: "Camila Johnson's weekly show for Christian moms: the body God made, the plants He gave, and what Scripture says.",
+      url: `${canonical}#ccp`,
+      inLanguage: "en",
+      author: { "@type": "Person", name: "Camila Johnson" },
+      sameAs: ["https://ultimateradioshow.com/crunchy-christian-podcast/"],
+    },
+  ],
+};
+
+const btn = "inline-flex items-center justify-center font-accent text-xs md:text-sm tracking-[0.15em] uppercase font-bold px-5 py-3 rounded-md transition-opacity hover:opacity-90 text-center";
+---
+
+<MarketingLayout
+  title="Camila's Podcasts | Tales & Table Talk and the Crunchy Christian Podcast"
+  description={description}
+  canonical={canonical}
+  jsonLd={jsonLd}
+>
+  <header class="text-center px-4 py-14 md:py-20" style="background:hsl(var(--eden-forest));color:hsl(var(--eden-cream))">
+    <p class="font-accent text-xs md:text-sm tracking-[0.3em] uppercase mb-4" style="color:hsl(var(--eden-gold))">On the Ultimate Homeschool Podcast Network</p>
+    <h1 class="font-serif text-4xl md:text-6xl font-bold leading-tight">Two sister podcasts</h1>
+    <p class="font-body text-lg md:text-xl mt-5 max-w-2xl mx-auto" style="color:hsl(var(--eden-cream) / 0.9)">
+      One for you and your littles. One just for you, mama. Both start in January.
+    </p>
+    <div class="flex flex-wrap justify-center gap-3 mt-8">
+      <a href="#join" class={btn} style="background:hsl(var(--eden-gold));color:hsl(var(--eden-bark))" data-cta="podcasts-hero-join">Hear the day they launch</a>
+      <a href={YOUTUBE_CHANNEL} target="_blank" rel="noopener noreferrer" class={btn} style="border:1px solid hsl(var(--eden-cream) / 0.6);color:hsl(var(--eden-cream))" data-cta="podcasts-hero-youtube">Follow on YouTube</a>
+    </div>
+  </header>
+
+  <main id="main" style="background:hsl(var(--eden-cream))">
+    {/* How they fit together: the sister-show explanation, above the two equal columns. */}
+    <section class="max-w-3xl mx-auto px-4 pt-12 md:pt-16 text-center" aria-labelledby="sisters-heading">
+      <h2 id="sisters-heading" class="font-serif text-2xl md:text-3xl font-bold" style="color:hsl(var(--eden-bark))">How they fit together</h2>
+      <p class="font-body text-base md:text-lg leading-relaxed mt-4 text-muted-foreground">
+        Tales &amp; Table Talk is for the whole table: a story your children will ask to hear again, and the conversation
+        that follows it. The Crunchy Christian Podcast is for you: the why behind it all, so you can teach it with
+        confidence. Your kids meet a plant in the story. You learn how God made it and how it serves the body He made.
+        Listen to one, or to both.
+      </p>
+    </section>
+
+    <section class="max-w-6xl mx-auto px-4 py-10 md:py-14 grid md:grid-cols-2 gap-6 md:gap-8 items-stretch" aria-label="The two podcasts">
+      {shows.map((s) => (
+        <article id={s.key} class="rounded-lg bg-white shadow-sm flex flex-col overflow-hidden" style="border:1px solid hsl(var(--eden-gold) / 0.35)" aria-labelledby={`${s.key}-heading`}>
+          <video controls playsinline preload="none" poster={s.poster} width="1280" height="720" class="w-full h-auto block" style="aspect-ratio:16/9;background:hsl(var(--eden-bark))">
+            <source src={s.video} type="video/mp4" />
+          </video>
+          <div class="p-6 md:p-8 flex flex-col flex-1">
+            <h2 id={`${s.key}-heading`} class="font-serif text-2xl md:text-3xl font-bold" style="color:hsl(var(--eden-bark))">{s.name}</h2>
+            <p class="font-accent text-xs md:text-sm tracking-[0.2em] uppercase mt-2" style="color:hsl(var(--eden-gold-ink))">{s.tagline}</p>
+            <p class="font-body text-sm font-semibold mt-3" style="color:hsl(var(--eden-forest))">{s.when}</p>
+            <div class="font-body text-base leading-relaxed text-muted-foreground space-y-3 mt-4 flex-1">
+              {s.body.map((p) => <p>{p}</p>)}
+            </div>
+            <div class="flex flex-wrap gap-3 mt-6">
+              <a href={s.network} target="_blank" rel="noopener noreferrer" class={btn} style="background:hsl(var(--eden-forest));color:hsl(var(--eden-cream))" data-cta={`podcasts-${s.key}-network`}>Listen on the network</a>
+              <a href={s.youtube} target="_blank" rel="noopener noreferrer" class={btn} style="border:1px solid hsl(var(--eden-forest));color:hsl(var(--eden-forest))" data-cta={`podcasts-${s.key}-youtube`}>Watch on YouTube</a>
+            </div>
+          </div>
+        </article>
+      ))}
+    </section>
+
+    <section id="join" class="px-4 py-14 md:py-16" style="background:hsl(var(--eden-forest));color:hsl(var(--eden-cream))" aria-labelledby="join-heading">
+      <div class="max-w-xl mx-auto">
+        <h2 id="join-heading" class="font-serif text-3xl md:text-4xl font-bold text-center">Be the first to hear</h2>
+        <p class="font-body text-base md:text-lg mt-3 text-center" style="color:hsl(var(--eden-cream) / 0.9)">
+          Pick one show or both. We'll email you the day new episodes go live.
+        </p>
+        <form id="podcasts-signup" class="mt-8 space-y-4" method="post" novalidate>
+          <fieldset class="space-y-3">
+            <legend class="font-body text-sm mb-2">Which shows?</legend>
+            <label class="flex items-center gap-3 font-body text-base cursor-pointer">
+              <input type="checkbox" name="show" value="ttt" checked class="h-5 w-5" /> Tales &amp; Table Talk
+            </label>
+            <label class="flex items-center gap-3 font-body text-base cursor-pointer">
+              <input type="checkbox" name="show" value="ccp" checked class="h-5 w-5" /> Crunchy Christian Podcast
+            </label>
+          </fieldset>
+          <label class="block">
+            <span class="font-body text-sm">First name <em>(optional)</em></span>
+            <input type="text" name="firstName" autocomplete="given-name" maxlength="100" class="mt-1 w-full rounded-md px-3 py-3 text-base" style="color:hsl(var(--eden-bark));background:hsl(var(--eden-cream))" />
+          </label>
+          <label class="block">
+            <span class="font-body text-sm">Email</span>
+            <input type="email" name="email" autocomplete="email" required maxlength="254" class="mt-1 w-full rounded-md px-3 py-3 text-base" style="color:hsl(var(--eden-bark));background:hsl(var(--eden-cream))" />
+          </label>
+          <button type="submit" class={`${btn} w-full`} style="background:hsl(var(--eden-gold));color:hsl(var(--eden-bark))">Join the list</button>
+        </form>
+        <p id="podcasts-signup-status" class="font-body text-base mt-4 text-center" role="status" aria-live="polite"></p>
+        <p class="font-body text-sm mt-8 text-center" style="color:hsl(var(--eden-cream) / 0.85)">
+          Both shows are on YouTube too, on Garden &amp; Table with Camila Johnson.
+          <a href={YOUTUBE_CHANNEL} target="_blank" rel="noopener noreferrer" class="underline underline-offset-4" style="color:hsl(var(--eden-gold))" data-cta="podcasts-join-youtube">Follow on YouTube</a>
+        </p>
+      </div>
+    </section>
+  </main>
+</MarketingLayout>
+
+<script>
+  import { trackEmailSubmit } from "@/lib/emailSubmit";
+
+  // resend-waitlist on the 'podcast' funnel (its own list and unsubscribe, no Eden's Table sequences), source
+  // 'podcasts_page', podcast_shows = the ticked boxes. The server keeps each show's Resend segment
+  // (_shared/podcast-shows.ts). The key is Supabase's public publishable key, already shipped in the site.
+  const ENDPOINT = "https://noeqztssupewjidpvhar.supabase.co/functions/v1/resend-waitlist";
+  const PUBLISHABLE_KEY = "sb_publishable_svo3MUI6VhdrYnbBqCAFVA_Xik2_yU9";
+
+  const form = document.getElementById("podcasts-signup") as HTMLFormElement | null;
+  const status = document.getElementById("podcasts-signup-status");
+
+  function say(text: string) {
+    if (status) status.textContent = text;
+  }
+
+  form?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const email = String(data.get("email") || "").trim();
+    const firstName = String(data.get("firstName") || "").trim();
+    const shows = data.getAll("show").map(String);
+    if (!shows.length) {
+      say("Please pick at least one show.");
+      return;
+    }
+    if (!email || !email.includes("@")) {
+      say("Please enter your email address.");
+      return;
+    }
+    const button = form.querySelector("button");
+    if (button) button.disabled = true;
+    say("Adding you to the list...");
+
+    const params = new URLSearchParams(location.search);
+    try {
+      const res = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: PUBLISHABLE_KEY },
+        body: JSON.stringify({
+          email,
+          firstName,
+          entry_funnel: "podcast",
+          source: "podcasts_page",
+          podcast_shows: shows,
+          source_url: location.href,
+          referrer: document.referrer || undefined,
+          utm_source: params.get("utm_source") || undefined,
+          utm_medium: params.get("utm_medium") || undefined,
+          utm_campaign: params.get("utm_campaign") || undefined,
+          utm_term: params.get("utm_term") || undefined,
+          utm_content: params.get("utm_content") || undefined,
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        say(body.error || "Something went wrong. Please try again in a moment.");
+        if (button) button.disabled = false;
+        return;
+      }
+      trackEmailSubmit("podcasts_page");
+      form.reset();
+      form.hidden = true;
+      say("You're on the list. We'll email you the day new episodes go live.");
+    } catch {
+      say("Something went wrong. Please try again in a moment.");
+      if (button) button.disabled = false;
+    }
+  });
+</script>

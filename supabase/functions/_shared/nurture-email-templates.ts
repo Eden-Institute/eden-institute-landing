@@ -140,6 +140,8 @@ function standardFooterRows(provenance: EmailProvenance, unsubscribe: boolean): 
 <a href="https://instagram.com/edenstablehomeschoolcurriculum" style="font-family:Georgia,serif;font-size:12px;color:#FFFFFF;text-decoration:underline;">Instagram</a>
 &nbsp;|&nbsp;
 <a href="https://www.pinterest.com/TheEdenInstituteBoards/" style="font-family:Georgia,serif;font-size:12px;color:#FFFFFF;text-decoration:underline;">Pinterest</a>
+&nbsp;|&nbsp;
+<a href="https://www.youtube.com/@TheCrunchyTable" style="font-family:Georgia,serif;font-size:12px;color:#FFFFFF;text-decoration:underline;">YouTube</a>
 </td></tr>
 <tr><td style="text-align:center;padding-top:14px;font-family:Georgia,serif;font-size:13px;color:${BRAND.gold};font-style:italic;">Back to Eden. Back to Truth.</td></tr>
 <tr><td style="font-family:Georgia,serif;font-size:11px;color:${BRAND.footerOnForest};text-align:center;padding-top:16px;">${PROVENANCE_LINE[provenance]}</td></tr>

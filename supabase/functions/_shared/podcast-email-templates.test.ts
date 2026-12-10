@@ -81,3 +81,19 @@ Deno.test('the validator blocks every rule break, and an invalid campaign cannot
   }
   assertThrows(() => buildPodcastBroadcastEmail('Ruth', bad), Error, 'invalid podcast campaign');
 });
+
+// 2026-12-10: the Crunchy Christian Podcast welcome DRAFT (not wired until Camila approves the inbox proof) and the
+// per-show masthead / list line; the Tales & Table Talk welcome keeps its own.
+Deno.test("CCP welcome draft: its own masthead and list line, the trailer link, no em dash; TTT keeps its own", async () => {
+  const { buildCcpWelcomeEmail, buildPodcastWelcomeEmail, CCP_TRAILER_URL } = await import("./podcast-email-templates.ts");
+  const ccp = buildCcpWelcomeEmail("Sarah");
+  if (!ccp.html.includes("Crunchy Christian Podcast</p>")) throw new Error("CCP masthead");
+  if (!ccp.html.includes("you joined the Crunchy Christian Podcast list.")) throw new Error("CCP list line");
+  if (ccp.html.includes("Tales &amp; Table Talk")) throw new Error("CCP email names TTT");
+  if (!ccp.html.includes(CCP_TRAILER_URL)) throw new Error("trailer link");
+  if (ccp.html.includes("—") || ccp.subject.includes("—")) throw new Error("em dash");
+  if (!ccp.html.includes("{{UNSUB_URL}}")) throw new Error("unsubscribe");
+  const ttt = buildPodcastWelcomeEmail("Sarah");
+  if (!ttt.html.includes("you joined the Tales &amp; Table Talk list.")) throw new Error("TTT list line");
+  if (!ttt.html.includes("https://www.youtube.com/@TheCrunchyTable")) throw new Error("YouTube in footer");
+});

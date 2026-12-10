@@ -27,7 +27,15 @@ function para(text: string): string {
   return `<p style="font-family:Georgia,serif;font-size:16px;line-height:1.65;color:${ESPRESSO};margin:0 0 18px 0;">${text}</p>`;
 }
 
-export function podcastShell(body: string, preheaderText = ''): string {
+/** The masthead and list line per show. Tales & Table Talk is the original; the CCP one is a DRAFT (2026-12-10). */
+export const PODCAST_SHELLS = {
+  ttt: { title: 'Tales &amp; Table Talk', tagline: 'Read-alouds for moms and their littles', list: 'the Tales &amp; Table Talk list' },
+  ccp: { title: 'Crunchy Christian Podcast', tagline: 'Back to Eden. Back to Truth.', list: 'the Crunchy Christian Podcast list' },
+} as const;
+export type PodcastShellKey = keyof typeof PODCAST_SHELLS;
+
+export function podcastShell(body: string, preheaderText = '', show: PodcastShellKey = 'ttt'): string {
+  const head = PODCAST_SHELLS[show];
   const pre = preheaderText
     ? `<div style="display:none;font-size:1px;color:${LINEN};line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${escapeHtml(preheaderText)}</div>`
     : '';
@@ -39,15 +47,16 @@ ${pre}
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
 <tr><td style="background:${ESPRESSO};padding:28px 24px;text-align:center;">
-<p style="font-family:Georgia,serif;font-size:24px;color:${LINEN};margin:0;">Tales &amp; Table Talk</p>
-<p style="font-family:Georgia,serif;font-size:15px;color:${SOFT_GOLD};margin:8px 0 0 0;">Read-alouds for moms and their littles</p>
+<p style="font-family:Georgia,serif;font-size:24px;color:${LINEN};margin:0;">${head.title}</p>
+<p style="font-family:Georgia,serif;font-size:15px;color:${SOFT_GOLD};margin:8px 0 0 0;">${head.tagline}</p>
 </td></tr>
 <tr><td style="background:${PARCHMENT};padding:32px 28px 16px 28px;">
 ${body}
 </td></tr>
 <tr><td style="background:${ESPRESSO};padding:20px 24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td style="font-family:Georgia,serif;font-size:11px;color:${LINEN};text-align:center;">You're receiving this because you joined the Tales &amp; Table Talk list.</td></tr>
+<tr><td style="text-align:center;padding-bottom:10px;"><a href="https://www.youtube.com/@TheCrunchyTable" style="font-family:Georgia,serif;font-size:12px;color:${LINEN};text-decoration:underline;">Watch on YouTube</a></td></tr>
+<tr><td style="font-family:Georgia,serif;font-size:11px;color:${LINEN};text-align:center;">You're receiving this because you joined ${head.list}.</td></tr>
 <tr><td style="font-family:Georgia,serif;font-size:11px;color:${LINEN};text-align:center;padding-top:6px;">Rooted in Faith Ventures LLC &middot; ${SELLER_ADDRESS}</td></tr>
 <tr><td style="text-align:center;padding-top:8px;"><a href="{{UNSUB_URL}}" style="font-family:Georgia,serif;font-size:11px;color:${LINEN};text-decoration:underline;">Unsubscribe</a></td></tr>
 </table>
@@ -72,6 +81,29 @@ export function buildPodcastWelcomeEmail(firstName: string): { subject: string; 
   return {
     subject: "You're on the list for Tales & Table Talk",
     html: podcastShell(body),
+  };
+}
+
+/**
+ * DRAFT, NOT WIRED (2026-12-10): the Crunchy Christian Podcast welcome, for sign-ups that ask for CCP. Camila's tap:
+ * "I draft one, you test it first". It goes to her inbox through email-proof (sender 'ccp') and is only switched on
+ * in resend-waitlist after her Approve. Facts: every Monday from January 4 on the Ultimate Homeschool Podcast Network
+ * (the network's CCP page); the trailer is on YouTube (youtu.be/EGCYEFuqzbk, L6 12/9). Voice rule: no em dashes.
+ * firstName must already be HTML-escaped by the caller.
+ */
+export const CCP_TRAILER_URL = 'https://youtu.be/EGCYEFuqzbk';
+export function buildCcpWelcomeEmail(firstName: string): { subject: string; html: string } {
+  const body = [
+    para(`Hi ${firstName},`),
+    para("Thank you for joining the Crunchy Christian Podcast list. I'm so glad you're here."),
+    para('The Crunchy Christian Podcast is for Christian moms. Each week I share one clear idea about the body God made, the plants He gave, and what Scripture says, so you can care for your family with confidence.'),
+    para("New episodes start Monday, January 4, on the Ultimate Homeschool Podcast Network, with a new one every Monday after that. You'll hear from me the day the first episode goes live."),
+    para(`Until then, you can watch the trailer on YouTube: <a href="${CCP_TRAILER_URL}" style="color:${ESPRESSO};text-decoration:underline;">watch the trailer</a>.`),
+    `<p style="font-family:Georgia,serif;font-size:16px;color:${ESPRESSO};margin:8px 0 16px 0;">Camila</p>`,
+  ].join(String.fromCharCode(10));
+  return {
+    subject: "You're on the list for the Crunchy Christian Podcast",
+    html: podcastShell(body, '', 'ccp'),
   };
 }
 

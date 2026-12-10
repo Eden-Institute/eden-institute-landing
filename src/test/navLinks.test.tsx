@@ -43,7 +43,7 @@ describe("src/lib/navLinks.ts", () => {
   it("holds the podcast link (founder, 2026-09-18)", () => {
     expect([NAV_PODCAST.label, NAV_PODCAST.href, NAV_PODCAST.cta]).toEqual([
       "Listen to the Podcasts",
-      "/tales-and-table-talk",
+      "/podcasts",
       "nav-podcast",
     ]);
   });
