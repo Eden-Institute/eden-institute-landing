@@ -212,6 +212,10 @@ verify_jwt = false
 [functions.wired-submit]
 verify_jwt = false
 
+# Wired quiz v2 (12/9): the tie-breaker round and the portrait step; stores nothing, same tester gate as wired-bank.
+[functions.wired-next]
+verify_jwt = false
+
 [functions.wired-results]
 verify_jwt = false
 

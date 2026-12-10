@@ -12,7 +12,7 @@
 // decide a reward. The chapters are delivered from private storage by _shared/wired-pilot-chapters.ts (a button
 // on the tester page + a chapter-ready email), each once its file is uploaded; until then the step is recorded.
 
-import { type Db, loadBank, pg, rpc } from "./wired-submit-flow.ts";
+import { type Db, loadBank, pg, rpc, v2Answers } from "./wired-submit-flow.ts";
 import { quizYear, scoreRater, setKindForGrade, type RaterAnswers } from "./wired-engine.ts";
 
 export type SurveyKind = "ux" | "accuracy" | "family_map" | "retake";
@@ -198,7 +198,7 @@ export async function submitSurvey(db: Db, familyId: string, childId: string, ki
  * never moves the results or the one-quiz-a-year rule, spec section 5). Only for a selected tester, only once the
  * retake has opened (30 days after her first quiz for that child), only once.
  */
-export async function submitRetake(db: Db, familyId: string, childId: string, bankVersion: string, answers: RaterAnswers, now: Date = new Date()): Promise<{ status: "ok" | "not_yet" | "already" | "bad_request"; message?: string; opens_at?: string }> {
+export async function submitRetake(db: Db, familyId: string, childId: string, bankVersion: string, answers: RaterAnswers, now: Date = new Date(), startedAt: string | null = null): Promise<{ status: "ok" | "not_yet" | "already" | "bad_request"; message?: string; opens_at?: string }> {
   const fam = (await pg<{ email: string }[]>(db, `wired_families?id=eq.${familyId}&select=email&limit=1`))?.[0];
   const kid = (await pg<{ nickname: string; grade: number }[]>(db, `wired_children?id=eq.${childId}&family_id=eq.${familyId}&removed_at=is.null&select=nickname,grade&limit=1`))?.[0];
   if (!fam || !kid) return { status: "bad_request", message: "unknown child" };
@@ -211,11 +211,11 @@ export async function submitRetake(db: Db, familyId: string, childId: string, ba
   const bank = await loadBank(db, bankVersion);
   if (!bank || bank.set_kind !== setKindForGrade(kid.grade)) return { status: "bad_request", message: "this child needs the " + setKindForGrade(kid.grade) + " questions" };
   let r;
-  try { r = scoreRater(bank, answers); } catch (e) { return { status: "bad_request", message: e instanceof Error ? e.message : String(e) }; }
+  try { v2Answers(bank, { answers, bank_version: bankVersion }); r = scoreRater(bank, answers); } catch (e) { return { status: "bad_request", message: e instanceof Error ? e.message : String(e) }; }
   const out = await rpc(db, {
     email: fam.email, first_name: null, email_hash: "", quiz_year: quizYear(now), bank_version: bankVersion,
     raw_answers: answers, scores: r.scores, top3: r.top3, renaissance: r.renaissance, engine_version: r.engine_version,
-    attribution: { utm_campaign: "learner_quiz_pilot", placement: "pilot_retake" },
+    attribution: { utm_campaign: "learner_quiz_pilot", placement: "pilot_retake" }, started_at: startedAt ?? "",
     child: { nickname: kid.nickname, grade: kid.grade }, child_id: childId, rater_role: "mom", is_pilot_retake: true,
     family_answers: null, results: {},
   });

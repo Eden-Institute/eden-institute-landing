@@ -8,10 +8,12 @@
 import { useEffect, useState } from "react";
 import { getBank, rater, raterPass, WiredDark, wiredIsDark } from "../../lib/wiredApi";
 import WiredNotOpen from "./WiredNotOpen";
+import WiredMoment, { type MomentAnswer } from "./WiredMoment";
 import { W9, w9fill } from "../../lib/wiredCopyW9";
 
 interface PublicBank {
   version: string;
+  answering?: "most_least";
   instructions: string;
   frequency_stem: string;
   scale: { points: number; labels: string[] };
@@ -46,7 +48,8 @@ export default function WiredRater({ kind }: { kind: "teen" | "observer" }) {
   const [ctx, setCtx] = useState<{ nickname: string; mom: string } | null>(null);
   const [bank, setBank] = useState<PublicBank | null>(null);
   const [i, setI] = useState(0);
-  const [scenarios, setScenarios] = useState<Record<string, string>>({});
+  const [scenarios, setScenarios] = useState<Record<string, MomentAnswer>>({});
+  const [startedAt, setStartedAt] = useState<string | null>(null);
   const [frequency, setFrequency] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
 
@@ -76,7 +79,7 @@ export default function WiredRater({ kind }: { kind: "teen" | "observer" }) {
     setStep("saving");
     setError(null);
     try {
-      const { status, data } = await rater({ kind, code, action: "submit", bank_version: bank.version, answers: { scenarios, frequency: freq } });
+      const { status, data } = await rater({ kind, code, action: "submit", bank_version: bank.version, answers: { scenarios, frequency: freq }, started_at: startedAt });
       if (status === 200) {
         try { window.sessionStorage.removeItem(`eden_wired_${kind}_code`); } catch { /* nothing kept */ }
         return setStep("done");
@@ -108,7 +111,7 @@ export default function WiredRater({ kind }: { kind: "teen" | "observer" }) {
     return card(<>
       <p className="mb-4">{kind === "teen" ? W9.teenIntro : w9fill(W9.obsIntro, v)}</p>
       <p className="mb-6">{bank.instructions}</p>
-      <button type="button" className={btn} style={forest} onClick={() => { setI(0); setStep("scenario"); }}>{W9.start}</button>
+      <button type="button" className={btn} style={forest} onClick={() => { setI(0); setStartedAt(new Date().toISOString()); setStep("scenario"); }}>{W9.start}</button>
     </>);
   }
 
@@ -117,14 +120,13 @@ export default function WiredRater({ kind }: { kind: "teen" | "observer" }) {
     return card(<>
       {progress(i + 1, bank.scenarios.length)}
       <h2 className="font-display text-xl">{s.prompt}</h2>
-      {s.options.map((o) => (
-        <button key={o.id} type="button" className={choice} style={choiceStyle(scenarios[s.id] === o.id)}
-          onClick={() => {
-            setScenarios({ ...scenarios, [s.id]: o.id });
-            if (i + 1 < bank.scenarios.length) setI(i + 1);
-            else { setI(0); setStep("frequency"); }
-          }}>{o.text}</button>
-      ))}
+      <WiredMoment key={s.id} moment={s} value={scenarios[s.id]} mostLeast={bank.answering === "most_least"}
+        name={v.name} self={kind === "teen"}
+        onAnswer={(a) => {
+          setScenarios({ ...scenarios, [s.id]: a });
+          if (i + 1 < bank.scenarios.length) setI(i + 1);
+          else { setI(0); setStep("frequency"); }
+        }} />
       {i > 0 && <button type="button" className="text-sm underline mt-4" onClick={() => setI(i - 1)}>Back</button>}
     </>);
   }

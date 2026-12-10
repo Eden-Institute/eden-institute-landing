@@ -1,6 +1,11 @@
 // Fearfully & Wonderfully Wired: the quiz itself on /wired (W4; spec 7.1).
 // welcome -> child (nickname + grade + which school year) -> 12 moments -> 9 how-often items -> 6 family questions
-// -> ranking (tap in order, skippable) -> email -> wired-submit -> /wired/results.
+// -> ranking (tap in order, skippable) -> [v2: tie-breaker round + "Which one sounds most like ...?"] -> email
+// -> wired-submit -> /wired/results.
+//
+// v2 (2026-12-09, Wired_Quiz_v2_Redesign.md): a bank with answering 'most_least' takes two taps per moment
+// (WiredMoment), then WiredV2Steps asks wired-next for the tie-breaker and portrait steps. started_at (when she
+// pressed the welcome button) goes with the submit so quiz length can be measured.
 //
 // "Which school year are you choosing curriculum for?" (approved 2026-11-22) sits right under the grade. It is
 // optional: a choice is sent as family_answers.plan_year ('this' | 'next'); skipped sends nothing (= this school
@@ -26,11 +31,14 @@ import { trackCta } from "@/lib/trackCta";
 import { getBank, getRetake, submitQuiz, WiredDark, writeStore, RESULTS_KEY } from "../../lib/wiredApi";
 import { FAMILY_INTRO, FAMILY_QUESTIONS, RANKING, RESULTS, SCREENS, fill } from "../../lib/wiredCopy";
 import WiredNotOpen from "./WiredNotOpen";
+import WiredMoment, { type MomentAnswer } from "./WiredMoment";
+import WiredV2Steps, { type V2Extra } from "./WiredV2Steps";
 
-type Step = "checking" | "welcome" | "child" | "scenario" | "frequency" | "family" | "ranking" | "email" | "saving" | "saved_later" | "dark" | "error";
+type Step = "checking" | "welcome" | "child" | "scenario" | "frequency" | "family" | "ranking" | "v2" | "email" | "saving" | "saved_later" | "dark" | "error";
 
 interface PublicBank {
   version: string;
+  answering?: "most_least";
   instructions: string;
   frequency_stem: string;
   scale: { points: number; labels: string[] };
@@ -87,7 +95,9 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
   const [planYear, setPlanYear] = useState<"this" | "next" | null>(null);
   const [bank, setBank] = useState<PublicBank | null>(null);
   const [i, setI] = useState(0);
-  const [scenarios, setScenarios] = useState<Record<string, string>>({});
+  const [scenarios, setScenarios] = useState<Record<string, MomentAnswer>>({});
+  const [extra, setExtra] = useState<V2Extra>({});
+  const [startedAt, setStartedAt] = useState<string | null>(null);
   const [frequency, setFrequency] = useState<Record<string, number>>({});
   const [family, setFamily] = useState<Record<string, string>>({});
   const [ranking, setRanking] = useState<string[]>([]);
@@ -124,6 +134,7 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
 
   async function start() {
     trackCta("wired_start");
+    setStartedAt(new Date().toISOString());
     setStep("child");
   }
 
@@ -153,7 +164,8 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
         first_name: firstName.trim() || null,
         child: { nickname: nickname.trim(), grade },
         bank_version: bank.version,
-        answers: { scenarios, frequency },
+        answers: { scenarios, frequency, ...extra },
+        started_at: startedAt,
         family_answers: planYear ? { ...family, plan_year: planYear } : family,
         ranking: rank,
         attribution: attribution(),
@@ -185,6 +197,9 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
       setStep("email");
     }
   }
+
+  // v2: the tie-breaker + portrait steps come last, before the email step (spec item 5: "last screen").
+  const afterRanking: Step = bank?.answering === "most_least" ? "v2" : "email";
 
   const card = (children: React.ReactNode) => (
     <div className="max-w-xl mx-auto px-4 py-8 font-body" style={{ color: "hsl(var(--eden-bark))" }}>{children}</div>
@@ -240,14 +255,12 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
       {i === 0 && <p className="mb-4">{bank.instructions}</p>}
       {progress(i + 1, bank.scenarios.length)}
       <h2 className="font-display text-xl">{s.prompt}</h2>
-      {s.options.map((o) => (
-        <button key={o.id} type="button" className={choice} style={choiceStyle(scenarios[s.id] === o.id)}
-          onClick={() => {
-            setScenarios({ ...scenarios, [s.id]: o.id });
-            if (i + 1 < bank.scenarios.length) setI(i + 1);
-            else { setI(0); setStep("frequency"); }
-          }}>{o.text}</button>
-      ))}
+      <WiredMoment key={s.id} moment={s} value={scenarios[s.id]} mostLeast={bank.answering === "most_least"} name={name}
+        onAnswer={(v) => {
+          setScenarios({ ...scenarios, [s.id]: v });
+          if (i + 1 < bank.scenarios.length) setI(i + 1);
+          else { setI(0); setStep("frequency"); }
+        }} />
       {i > 0 && <button type="button" className="text-sm underline mt-4" onClick={() => setI(i - 1)}>Back</button>}
     </>);
   }
@@ -307,12 +320,17 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
       })}
       {done && <p className="text-sm mt-3">{RANKING.after}</p>}
       <div className="flex flex-wrap gap-3 mt-5">
-        {done && <button type="button" className={btn} style={forest} onClick={() => { setSkippedRanking(false); setStep("email"); }}>{SCREENS.next}</button>}
+        {done && <button type="button" className={btn} style={forest} onClick={() => { setSkippedRanking(false); setStep(afterRanking); }}>{SCREENS.next}</button>}
         <button type="button" className="text-sm underline" onClick={() => setRanking([])}>{RANKING.startOver}</button>
-        <button type="button" className="text-sm underline" onClick={() => { setSkippedRanking(true); setRanking([]); setStep("email"); }}>{RANKING.skip}</button>
+        <button type="button" className="text-sm underline" onClick={() => { setSkippedRanking(true); setRanking([]); setStep(afterRanking); }}>{RANKING.skip}</button>
       </div>
       {!done && <p className="text-xs text-muted-foreground mt-3">{fill(RANKING.skipNote, { name })}</p>}
     </>);
+  }
+
+  if (step === "v2" && bank) {
+    return card(<WiredV2Steps bankVersion={bank.version} answers={{ scenarios, frequency }} name={name}
+      onDone={(x) => { setExtra(x); setStep("email"); }} onDark={() => setStep("dark")} />);
   }
 
   if (step === "email" || step === "saving") {

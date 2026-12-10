@@ -15,7 +15,7 @@
 
 import { bumpRateBucket, clientIp } from "../_shared/rate-bucket.ts";
 import { nextStep, parseApplication, selectedPilot, submitRetake, submitSurvey, SURVEY_ORDER, type SurveyKind } from "../_shared/wired-pilot.ts";
-import { cleanAnswers, cleanAttribution } from "../_shared/wired-submit-core.ts";
+import { cleanAnswers, cleanAttribution, cleanStartedAt } from "../_shared/wired-submit-core.ts";
 import { type Db, pg } from "../_shared/wired-submit-flow.ts";
 import { availableChapters, signChapter, type ChapterNo } from "../_shared/wired-pilot-chapters.ts";
 import { verifyWiredToken } from "../_shared/wired-token.ts";
@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
     if (body.action === "retake") {
       const answers = cleanAnswers(body.answers);
       if (!answers || typeof body.bank_version !== "string") return wiredJson(400, { error: "answers and bank_version are required" });
-      const out = await submitRetake(db, grant.familyId, kid.id, body.bank_version, answers);
+      const out = await submitRetake(db, grant.familyId, kid.id, body.bank_version, answers, new Date(), cleanStartedAt(body.started_at));
       return wiredJson(out.status === "ok" || out.status === "already" ? 200 : out.status === "not_yet" ? 409 : 400, out);
     }
     return wiredJson(400, { error: "action must be apply, status, survey or retake" });

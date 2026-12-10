@@ -21,10 +21,11 @@ describe("wired bank seed migration", () => {
 
   it("holds every bank JSON exactly, active, idempotent", () => {
     const files = readdirSync(banksDir).filter((f) => f.endsWith(".json")).sort();
-    expect(files).toEqual(["adult-v1.json", "g35-v1.json", "g68-v1.json", "g912-v1.json", "k2-v1.json", "teen-v1.json"]);
+    const v1 = files.filter((f) => f.endsWith("-v1.json"));
+    expect(v1).toEqual(["adult-v1.json", "g35-v1.json", "g68-v1.json", "g912-v1.json", "k2-v1.json", "teen-v1.json"]);
     const blocks = [...seed.matchAll(/values \('([a-z0-9-]+)', '([a-z0-9_]+)', \$bank\$([\s\S]*?)\$bank\$::jsonb, true, '[^']+'\)\non conflict \(version\) do nothing;/g)];
     expect(blocks).toHaveLength(6);
-    for (const f of files) {
+    for (const f of v1) {
       const want = JSON.parse(readFileSync(join(banksDir, f), "utf8"));
       const got = blocks.find((b) => b[1] === want.version);
       expect(got, want.version).toBeTruthy();

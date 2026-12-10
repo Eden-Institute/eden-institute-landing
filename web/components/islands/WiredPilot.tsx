@@ -11,6 +11,8 @@ import { FAMILY_QUESTIONS } from "../../lib/wiredCopy";
 import { CHAPTERS_COPY, PILOT, pilotThanks, SURVEYS, type Q } from "../../lib/wiredPilotCopy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import WiredNotOpen from "./WiredNotOpen";
+import WiredMoment, { type MomentAnswer } from "./WiredMoment";
+import WiredV2Steps from "./WiredV2Steps";
 
 const STATES = "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ");
 const GRADES: [number, string][] = [[0, "K"], ...Array.from({ length: 12 }, (_, i) => [i + 1, String(i + 1)] as [number, string])];
@@ -24,7 +26,7 @@ const choiceStyle = (on: boolean) => ({ borderColor: "hsl(var(--eden-gold) / 0.6
 const APPROACH = FAMILY_QUESTIONS.find((q) => q.key === "approach")!;
 
 interface Status { selected: boolean; child?: { id: string; nickname: string; grade: number } | null; next?: string; opens_at?: string | null; retake_needed?: boolean; chapters?: (1 | 4)[] }
-interface PublicBank { version: string; instructions: string; frequency_stem: string; scale: { labels: string[] }; scenarios: { id: string; prompt: string; options: { id: string; text: string }[] }[]; frequency: { id: string; text: string }[] }
+interface PublicBank { version: string; answering?: "most_least"; instructions: string; frequency_stem: string; scale: { labels: string[] }; scenarios: { id: string; prompt: string; options: { id: string; text: string }[] }[]; frequency: { id: string; text: string }[] }
 
 function Apply() {
   const [f, setF] = useState<Record<string, string>>({ kids: "1" });
@@ -122,22 +124,29 @@ function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SUR
   );
 }
 
-function Retake({ grade, onSubmit }: { grade: number; onSubmit: (bank: string, answers: unknown) => Promise<void> }) {
+// v2 (12/9): a v2 bank takes two taps per moment, then the tie-breaker + portrait steps (WiredV2Steps), like the quiz.
+function Retake({ grade, nickname, onSubmit }: { grade: number; nickname: string; onSubmit: (bank: string, answers: unknown, startedAt: string) => Promise<void> }) {
   const [bank, setBank] = useState<PublicBank | null>(null);
   const [i, setI] = useState(0);
-  const [part, setPart] = useState<"s" | "f">("s");
-  const [sc, setSc] = useState<Record<string, string>>({});
+  const [part, setPart] = useState<"s" | "f" | "v2">("s");
+  const [sc, setSc] = useState<Record<string, MomentAnswer>>({});
   const [fq, setFq] = useState<Record<string, number>>({});
+  const [startedAt] = useState(() => new Date().toISOString());
   useEffect(() => { getBank(setForGrade(grade)).then(({ data }) => setBank(data as unknown as PublicBank)).catch(() => {}); }, [grade]);
   if (!bank) return <p>Loading...</p>;
+  const v2 = bank.answering === "most_least";
   if (part === "s") {
     const s = bank.scenarios[i];
     return <>{i === 0 && <p className="mb-4">{bank.instructions}</p>}<p className="text-xs mb-2">{i + 1} of {bank.scenarios.length}</p><h2 className="font-display text-xl">{s.prompt}</h2>
-      {s.options.map((o) => <button key={o.id} type="button" className={choice} style={choiceStyle(sc[s.id] === o.id)} onClick={() => { setSc({ ...sc, [s.id]: o.id }); if (i + 1 < bank.scenarios.length) setI(i + 1); else { setI(0); setPart("f"); } }}>{o.text}</button>)}</>;
+      <WiredMoment key={s.id} moment={s} value={sc[s.id]} mostLeast={v2} name={nickname} onAnswer={(a) => { setSc({ ...sc, [s.id]: a }); if (i + 1 < bank.scenarios.length) setI(i + 1); else { setI(0); setPart("f"); } }} /></>;
+  }
+  if (part === "v2") {
+    return <WiredV2Steps bankVersion={bank.version} answers={{ scenarios: sc, frequency: fq }} name={nickname}
+      onDone={(x) => void onSubmit(bank.version, { scenarios: sc, frequency: fq, ...x }, startedAt)} />;
   }
   const f = bank.frequency[i];
   return <><p className="text-xs mb-2">{i + 1} of {bank.frequency.length}</p><p className="text-sm">{bank.frequency_stem}</p><h2 className="font-display text-xl">{f.text}</h2>
-    {bank.scale.labels.map((l, k) => <button key={l} type="button" className={choice} style={choiceStyle(fq[f.id] === k + 1)} onClick={() => { const next = { ...fq, [f.id]: k + 1 }; setFq(next); if (i + 1 < bank.frequency.length) setI(i + 1); else void onSubmit(bank.version, { scenarios: sc, frequency: next }); }}>{l}</button>)}</>;
+    {bank.scale.labels.map((l, k) => <button key={l} type="button" className={choice} style={choiceStyle(fq[f.id] === k + 1)} onClick={() => { const next = { ...fq, [f.id]: k + 1 }; setFq(next); if (i + 1 < bank.frequency.length) setI(i + 1); else if (v2) setPart("v2"); else void onSubmit(bank.version, { scenarios: sc, frequency: next }, startedAt); }}>{l}</button>)}</>;
 }
 
 /** The chapter-ready email links here as ?t=<her results token>: kept on this device like the results page does,
@@ -232,8 +241,8 @@ export default function WiredPilot() {
   if (opens) return card(<>{gifts}<p>Your next step opens on {opens}.</p></>);
   const next = status!.next as keyof typeof SURVEYS;
   if (next === "retake" && status?.retake_needed) {
-    return card(<>{gifts}<Retake grade={child.grade} onSubmit={async (bank, answers) => {
-      const { status: st } = await pilot({ action: "retake", token, child_id: child.id, bank_version: bank, answers });
+    return card(<>{gifts}<Retake grade={child.grade} nickname={child.nickname} onSubmit={async (bank, answers, startedAt) => {
+      const { status: st } = await pilot({ action: "retake", token, child_id: child.id, bank_version: bank, answers, started_at: startedAt });
       if (st === 200) await load(); else setMsg("We could not save your answers. Please try again.");
     }} /></>);
   }

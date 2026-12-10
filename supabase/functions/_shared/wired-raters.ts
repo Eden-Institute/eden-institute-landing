@@ -100,7 +100,7 @@ export type RaterOutcome =
  * Score one teen/observer submission and recompute the child's blend through the ONE writer (wired_submit
  * RPC, rater_role teen/observer). Then mark the link used and queue mom's email.
  */
-export async function processRaterSubmission(db: Db, ctx: RaterContext, bankVersion: string, answers: RaterAnswers, now: Date = new Date()): Promise<RaterOutcome> {
+export async function processRaterSubmission(db: Db, ctx: RaterContext, bankVersion: string, answers: RaterAnswers, now: Date = new Date(), startedAt: string | null = null): Promise<RaterOutcome> {
   const bank = await loadBank(db, bankVersion);
   if (!bank) return { status: "bad_request", message: `unknown bank_version ${bankVersion}` };
   if (bank.set_kind !== ctx.setKind) return { status: "bad_request", message: `this link needs the ${ctx.setKind} questions` };
@@ -137,7 +137,7 @@ export async function processRaterSubmission(db: Db, ctx: RaterContext, bankVers
     const r = await rpc(db, {
       email: fam.email, first_name: null, email_hash: "", quiz_year: ctx.quizYear, bank_version: bankVersion,
       raw_answers: answers, scores: result.scores, top3: result.top3, renaissance: result.renaissance,
-      engine_version: result.engine_version, attribution: {},
+      engine_version: result.engine_version, attribution: {}, started_at: startedAt ?? "",
       child: { nickname: ctx.nickname, grade: ctx.grade }, child_id: ctx.childId,
       rater_role: ctx.kind, observer_id: ctx.kind === "observer" ? ctx.linkId : null, family_answers: null,
       results: {

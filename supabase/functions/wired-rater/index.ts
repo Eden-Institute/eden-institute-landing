@@ -9,7 +9,7 @@
 
 import { bumpRateBucket, clientIp } from "../_shared/rate-bucket.ts";
 import { processRaterSubmission, type RaterKind, resolveRaterLink } from "../_shared/wired-raters.ts";
-import { cleanAnswers } from "../_shared/wired-submit-core.ts";
+import { cleanAnswers, cleanStartedAt } from "../_shared/wired-submit-core.ts";
 import { type Db } from "../_shared/wired-submit-flow.ts";
 import { wiredJson } from "../_shared/wired-gate.ts";
 import { wiredTesterGate } from "../_shared/wired-pilot-pass.ts";
@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     if (body.action === "submit") {
       const answers = cleanAnswers(body.answers);
       if (!answers || typeof body.bank_version !== "string") return wiredJson(400, { error: "answers and bank_version are required" });
-      const out = await processRaterSubmission(db, ctx, body.bank_version, answers);
+      const out = await processRaterSubmission(db, ctx, body.bank_version, answers, new Date(), cleanStartedAt(body.started_at));
       if (out.status === "ok" || out.status === "already_completed") return wiredJson(200, { status: out.status });
       if (out.status === "no_mom_quiz") return wiredJson(409, { error: "no_mom_quiz" });
       return wiredJson(400, { error: "invalid", message: out.message });
