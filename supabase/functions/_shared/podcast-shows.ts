@@ -44,3 +44,12 @@ export const podcastSegments = (shows: PodcastShow[]): string[] => shows.map((s)
 
 /** The existing welcome is the Tales & Table Talk one; it goes only to sign-ups that asked for that show. */
 export const sendsTttWelcome = (shows: PodcastShow[] | null): boolean => !!shows && shows.includes('ttt');
+
+/**
+ * The Crunchy Christian Podcast welcome (approved by Camila from the inbox proof, 2026-12-10) goes to sign-ups that
+ * asked for CCP ONLY; a sign-up for both shows gets the Tales & Table Talk welcome, one email either way.
+ */
+export const sendsCcpWelcome = (shows: PodcastShow[] | null): boolean => !!shows && shows.length === 1 && shows[0] === 'ccp';
+
+/** The CCP welcome's sender line, the same one email-proof uses for 'ccp'. */
+export const CCP_SENDER = 'Crunchy Christian Podcast <hello@edeninstitute.health>';

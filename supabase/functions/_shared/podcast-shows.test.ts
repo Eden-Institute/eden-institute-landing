@@ -29,3 +29,12 @@ Deno.test("one Resend segment per show; the TTT welcome only when TTT was asked 
   assertEquals(sendsTttWelcome(["ttt"]), true);
   assertEquals(sendsTttWelcome(null), false);
 });
+
+Deno.test("the CCP welcome goes to CCP-only sign-ups, as 'Crunchy Christian Podcast'; both = the TTT welcome only", async () => {
+  const { sendsCcpWelcome, CCP_SENDER } = await import("./podcast-shows.ts");
+  assertEquals(sendsCcpWelcome(["ccp"]), true);
+  assertEquals(sendsCcpWelcome(["ccp", "ttt"]), false);
+  assertEquals(sendsCcpWelcome(["ttt"]), false);
+  assertEquals(sendsCcpWelcome(null), false);
+  assertEquals(CCP_SENDER, "Crunchy Christian Podcast <hello@edeninstitute.health>");
+});

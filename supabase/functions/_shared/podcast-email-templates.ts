@@ -85,9 +85,8 @@ export function buildPodcastWelcomeEmail(firstName: string): { subject: string; 
 }
 
 /**
- * DRAFT, NOT WIRED (2026-12-10): the Crunchy Christian Podcast welcome, for sign-ups that ask for CCP. Camila's tap:
- * "I draft one, you test it first". It goes to her inbox through email-proof (sender 'ccp') and is only switched on
- * in resend-waitlist after her Approve. Facts: every Monday from January 4 on the Ultimate Homeschool Podcast Network
+ * APPROVED 2026-12-10 (Camila, from the inbox proof: "Approve, switch it on"): the Crunchy Christian Podcast welcome,
+ * sent by resend-waitlist to sign-ups that ask for CCP only (sender 'Crunchy Christian Podcast'). Facts: every Monday from January 4 on the Ultimate Homeschool Podcast Network
  * (the network's CCP page); the trailer is on YouTube (youtu.be/EGCYEFuqzbk, L6 12/9). Voice rule: no em dashes.
  * firstName must already be HTML-escaped by the caller.
  */

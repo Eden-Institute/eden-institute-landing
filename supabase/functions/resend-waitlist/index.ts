@@ -6,11 +6,11 @@ import { buildQuizEmail1 } from '../_shared/lead-track-templates.ts';
 import { buildBackToEdenChapter1Email, buildBandWaitlistEmail, buildUnschooledIntroEmail, buildHomeschoolEmail, buildSeedlingsMagnetEmail, buildSproutsMagnetEmail } from '../_shared/welcome-email-templates.ts';
 import { ADVENT_SOURCE, buildAdventConfirmEmail } from '../_shared/advent-email.ts';
 import { bandFromSource, buildBandWaitlistRow } from '../_shared/band-waitlist.ts';
-import { buildPodcastWelcomeEmail } from '../_shared/podcast-email-templates.ts';
+import { buildCcpWelcomeEmail, buildPodcastWelcomeEmail } from '../_shared/podcast-email-templates.ts';
 import { applyUnsub, type EmailList } from '../_shared/email-unsubscribe.ts';
 import { tagEmailHtml, type EmailTag } from '../_shared/email-utm.ts';
 import { addContactToSegment, ensureSegments, setContactProperties, type ContactProperties } from '../_shared/resend-contacts.ts';
-import { cleanPodcastShows, podcastSegments, podcastSource, sendsTttWelcome } from '../_shared/podcast-shows.ts';
+import { CCP_SENDER, cleanPodcastShows, podcastSegments, podcastSource, sendsCcpWelcome, sendsTttWelcome } from '../_shared/podcast-shows.ts';
 import { escapeHtml } from '../_shared/html-escape.ts';
 import { bumpRateBucket, clientIp } from '../_shared/rate-bucket.ts';
 import { pgrstFetch } from '../_shared/pgrst-retry.ts';
@@ -182,15 +182,16 @@ async function resendContactSubscribedAgain(email: string): Promise<boolean> {
 // Returns what Resend really did (2026-11-12, area 5 F1): a refusal used to be
 // logged and then counted as sent. One retry for a 429 / 5xx / network failure,
 // one Idempotency-Key per sign-up request across both tries (_shared/signup-safety.ts).
-async function sendEmail(to: string, subject: string, html: string, list: EmailList, utm: EmailTag): Promise<WelcomeSendResult> {
+async function sendEmail(to: string, subject: string, html: string, list: EmailList, utm: EmailTag, fromOverride?: string): Promise<WelcomeSendResult> {
   const { html: unsubHtml, headers: unsubHeaders } = await applyUnsub(html, to, list);
   // UTM tags on every edeninstitute.health link (founder rule 2026-10-08, _shared/email-utm.ts).
   const finalHtml = tagEmailHtml(unsubHtml, utm);
   const payload = {
     // The podcast list is its own brand; everything else stays The Eden Institute.
-    from: list === 'podcast'
+    // 2026-12-10: a Crunchy Christian Podcast welcome passes its own sender (fromOverride).
+    from: fromOverride ?? (list === 'podcast'
       ? 'Tales & Table Talk <hello@edeninstitute.health>'
-      : 'Camila at The Eden Institute <hello@edeninstitute.health>',
+      : 'Camila at The Eden Institute <hello@edeninstitute.health>'),
     reply_to: 'hello@edeninstitute.health',
     to: [to],
     subject,
@@ -919,6 +920,11 @@ Deno.serve(async (req) => {
       // Camila approves a CCP welcome (her tap: "I draft one, you test it first").
       emailContent = buildPodcastWelcomeEmail(firstNameHtml);
       welcomeKey = 'podcast';
+    } else if (entry_funnel === 'podcast' && sendsCcpWelcome(podcastShows)) {
+      // Crunchy Christian Podcast only: its own welcome, approved by Camila from the inbox proof 2026-12-10
+      // ("Approve, switch it on"), sent as "Crunchy Christian Podcast". A sign-up for both keeps the TTT one above.
+      emailContent = buildCcpWelcomeEmail(firstNameHtml);
+      welcomeKey = 'podcast_ccp';
     }
     // quiz_funnel is handled by the nurture sequence above.
 
@@ -955,7 +961,8 @@ Deno.serve(async (req) => {
         // funnels), except the podcast welcome, which has its own list so a podcast
         // unsubscribe never touches Eden's Table mail and vice versa.
         const welcomeList: EmailList = entry_funnel === 'podcast' ? 'podcast' : 'homeschool';
-        const sent = await sendEmail(normalizedEmail, emailContent.subject, emailContent.html, welcomeList, { medium: 'welcome', campaign: welcomeKey, content: 'welcome' });
+        const sent = await sendEmail(normalizedEmail, emailContent.subject, emailContent.html, welcomeList, { medium: 'welcome', campaign: welcomeKey, content: 'welcome' },
+          welcomeKey === 'podcast_ccp' ? CCP_SENDER : undefined);
         welcomeSent = sent.ok;
         if (!sent.ok) failure = sent;
       } catch (emailErr) {
