@@ -41,6 +41,8 @@ export interface Submission {
   family_answers: FamilyAnswers | null;   // the mom child quiz only
   ranking: string[] | null;
   attribution: Record<string, string>;
+  /** v2 (12/9): when the page opened the questions, so quiz length can be measured. Null = not sent / not plausible. */
+  started_at: string | null;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -76,10 +78,18 @@ export function cleanAnswers(v: unknown): RaterAnswers | null {
   const sc = o.scenarios;
   const fq = o.frequency;
   if (!sc || typeof sc !== 'object' || !fq || typeof fq !== 'object') return null;
-  const scenarios: Record<string, string> = {};
+  const scenarios: RaterAnswers['scenarios'] = {};
   for (const [k, val] of Object.entries(sc as Record<string, unknown>)) {
-    if (typeof val !== 'string' || k.length > 40 || val.length > 40) return null;
-    scenarios[k] = val;
+    if (k.length > 40) return null;
+    if (typeof val === 'string') {
+      if (val.length > 40) return null;
+      scenarios[k] = val;
+    } else if (val && typeof val === 'object') {
+      // v2 most / least (two taps): exactly {most, least}, two short option ids.
+      const { most, least, ...extra } = val as Record<string, unknown>;
+      if (Object.keys(extra).length || typeof most !== 'string' || typeof least !== 'string' || most.length > 40 || least.length > 40) return null;
+      scenarios[k] = { most, least };
+    } else return null;
   }
   const frequency: Record<string, number> = {};
   for (const [k, val] of Object.entries(fq as Record<string, unknown>)) {
@@ -94,6 +104,20 @@ export function cleanAnswers(v: unknown): RaterAnswers | null {
       teaching[k] = val;
     }
     out.teaching = teaching;
+  }
+  if (o.tiebreak !== undefined && o.tiebreak !== null) {
+    if (typeof o.tiebreak !== 'object') return null;
+    const tiebreak: Record<string, string> = {};
+    for (const [k, val] of Object.entries(o.tiebreak as Record<string, unknown>)) {
+      if (typeof val !== 'string' || k.length > 10 || val.length > 40) return null;
+      tiebreak[k] = val;
+    }
+    if (Object.keys(tiebreak).length > 3) return null;
+    if (Object.keys(tiebreak).length) out.tiebreak = tiebreak;
+  }
+  if (o.portrait_pick !== undefined && o.portrait_pick !== null) {
+    if (typeof o.portrait_pick !== 'string' || o.portrait_pick.length > 10) return null;
+    out.portrait_pick = o.portrait_pick;
   }
   if (Object.keys(scenarios).length > 50 || Object.keys(frequency).length > 50) return null;
   return out;
@@ -116,6 +140,20 @@ function cleanFamilyAnswers(v: unknown): FamilyAnswers | null | 'invalid' {
     out.plan_year = py;
   }
   return out as FamilyAnswers;
+}
+
+/**
+ * When the page opened the questions (v2, 12/9: started_at was NULL on every session before). Kept only when it is a
+ * real ISO time no more than 6 hours before `now` and not in the future (a minute of clock skew allowed); anything
+ * else is dropped, never refused: a bad clock must not cost a family their answers.
+ */
+export function cleanStartedAt(v: unknown, now: Date = new Date()): string | null {
+  if (typeof v !== 'string' || v.length > 40) return null;
+  const t = Date.parse(v);
+  if (!Number.isFinite(t)) return null;
+  const age = now.getTime() - t;
+  if (age < -60_000 || age > 6 * 3_600_000) return null;
+  return new Date(t).toISOString();
 }
 
 /** A tap-in-order ranking of known codes, no repeats; anything else = null (the default order applies). */
@@ -181,6 +219,7 @@ export function parseSubmission(body: unknown): { ok: true; value: Submission } 
       family_answers: fa === 'invalid' ? null : fa,
       ranking: cleanRanking(b.ranking),
       attribution: cleanAttribution(b.attribution),
+      started_at: cleanStartedAt(b.started_at),
     },
   };
 }

@@ -7,11 +7,12 @@
 
 import { DRIP_DAYS } from './wired-email-learner.ts';
 import { centralMorning } from './send-day-guard.ts';
-import { type Bank, blend, type BlendInput, quizYear, scoreRater, scoreTeachingStyle, AnswerError } from './wired-engine.ts';
+import { type Bank, blend, portraitDomain, type BlendInput, quizYear, scoreRater, scoreTeachingStyle, AnswerError } from './wired-engine.ts';
 import { type EsaRow, rankCurricula, toMatchCurriculum } from './wired-match.ts';
 import { buildResultsPayload, type FamilyAnswers, prefsFromAnswers, type ResultsPayload, type Submission } from './wired-submit-core.ts';
 import { type BuyerRow, DISPLAY_COLUMNS, type DisplayRow, EXTRAS_COLUMNS, FAMILY_MAP_PRODUCTS, familyMapUpgrade, type UnlockRow } from './wired-display.ts';
 import { verifyWiredToken } from './wired-token.ts';
+import { cleanPortraitPick, missingTieAnswers } from './wired-v2.ts';
 
 export interface Db { url: string; key: string }
 
@@ -188,6 +189,7 @@ export async function processSubmission(db: Db, sub: Submission, opts: { pepper:
   let rater;
   let teaching = null;
   try {
+    v2Answers(bank, sub);
     rater = scoreRater(bank, sub.answers);
     if (bank.set_kind === 'adult') teaching = scoreTeachingStyle(bank, sub.answers.teaching ?? {});
   } catch (err) {
@@ -199,7 +201,7 @@ export async function processSubmission(db: Db, sub: Submission, opts: { pepper:
   const common = {
     email: sub.email, first_name: sub.first_name, email_hash, quiz_year: year, bank_version: sub.bank_version,
     raw_answers: sub.answers, scores: rater.scores, top3: rater.top3, renaissance: rater.renaissance,
-    engine_version: rater.engine_version, attribution: sub.attribution,
+    engine_version: rater.engine_version, attribution: sub.attribution, started_at: sub.started_at ?? '',
   };
 
   if (!sub.child) {
@@ -271,6 +273,32 @@ export async function processSubmission(db: Db, sub: Submission, opts: { pepper:
 }
 
 /**
+ * v2 (12/9): the tie-breaker and portrait answers are checked against the answers themselves, never trusted.
+ * Incomplete tie-breaker answers (the page lost its connection mid-round) are dropped, not refused, so a family
+ * never loses a finished quiz: the plain score order applies. A portrait pick that is not blend / none / one of
+ * the top 3 is dropped the same way. A pick other than the top score is logged (the spec's quality check).
+ * Mutates sub.answers. AnswerError for answers that are wrong in themselves (scoreRater).
+ */
+export function v2Answers(bank: Bank, sub: Pick<Submission, 'answers' | 'bank_version'>): void {
+  const a = sub.answers;
+  if (a.tiebreak && missingTieAnswers(bank, a).length) {
+    console.warn(`wired-submit: ${sub.bank_version} tie-breaker incomplete, scored without it`);
+    delete a.tiebreak;
+  }
+  if (a.portrait_pick !== undefined) {
+    const keep = cleanPortraitPick(bank, a);
+    if (keep === undefined) {
+      console.warn(`wired-submit: ${sub.bank_version} portrait pick not in the top 3, dropped`);
+      delete a.portrait_pick;
+    } else {
+      a.portrait_pick = keep;
+      const top = scoreRater(bank, a).top3[0];
+      if (portraitDomain(keep) !== top) console.log(`wired-submit: portrait pick differs from the top score (${sub.bank_version}: ${keep} vs ${top})`);
+    }
+  }
+}
+
+/**
  * Who has already rated this child this year. The RPC re-checks the same set under the
  * family lock (blend guard), so a rater finishing in between turns into a retry, never a
  * wrong blend. A session whose bank cannot be loaded is a server fault (it was valid when
@@ -289,7 +317,8 @@ async function raterRecord(db: Db, sub: Submission, year: number): Promise<{ fam
   if (!childId) return { ...none, familyId };
   const sessions = await pg<{ id: string; rater_role: 'mom' | 'teen' | 'observer'; bank_version: string; raw_answers: Submission['answers'] }[]>(
     db,
-    `wired_sessions?child_id=eq.${childId}&family_id=eq.${familyId}&quiz_year=eq.${year}&completed_at=not.is.null&is_pilot_retake=eq.false&select=id,rater_role,bank_version,raw_answers&order=id.asc`,
+    // v2: the child's turn (child_via_parent) is never blended (and the RPC's blend guard leaves it out too).
+    `wired_sessions?child_id=eq.${childId}&family_id=eq.${familyId}&quiz_year=eq.${year}&completed_at=not.is.null&is_pilot_retake=eq.false&rater_role=neq.child_via_parent&select=id,rater_role,bank_version,raw_answers&order=id.asc`,
   );
   const raters: BlendInput[] = [];
   let momDone = false;

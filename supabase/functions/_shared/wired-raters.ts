@@ -100,7 +100,7 @@ export type RaterOutcome =
  * Score one teen/observer submission and recompute the child's blend through the ONE writer (wired_submit
  * RPC, rater_role teen/observer). Then mark the link used and queue mom's email.
  */
-export async function processRaterSubmission(db: Db, ctx: RaterContext, bankVersion: string, answers: RaterAnswers, now: Date = new Date()): Promise<RaterOutcome> {
+export async function processRaterSubmission(db: Db, ctx: RaterContext, bankVersion: string, answers: RaterAnswers, now: Date = new Date(), startedAt: string | null = null): Promise<RaterOutcome> {
   const bank = await loadBank(db, bankVersion);
   if (!bank) return { status: "bad_request", message: `unknown bank_version ${bankVersion}` };
   if (bank.set_kind !== ctx.setKind) return { status: "bad_request", message: `this link needs the ${ctx.setKind} questions` };
@@ -115,7 +115,8 @@ export async function processRaterSubmission(db: Db, ctx: RaterContext, bankVers
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const sessions = await pg<{ id: string; rater_role: "mom" | "teen" | "observer"; bank_version: string; raw_answers: RaterAnswers; family_answers: FamilyAnswers | null }[]>(db,
-      `wired_sessions?child_id=eq.${ctx.childId}&quiz_year=eq.${ctx.quizYear}&completed_at=not.is.null&is_pilot_retake=eq.false&select=id,rater_role,bank_version,raw_answers,family_answers&order=id.asc`);
+      // v2: the child's turn (child_via_parent) is never blended.
+      `wired_sessions?child_id=eq.${ctx.childId}&quiz_year=eq.${ctx.quizYear}&completed_at=not.is.null&is_pilot_retake=eq.false&rater_role=neq.child_via_parent&select=id,rater_role,bank_version,raw_answers,family_answers&order=id.asc`);
     const mom = (sessions ?? []).find((s) => s.rater_role === "mom");
     if (!mom?.family_answers) return { status: "no_mom_quiz" };
     const raters: BlendInput[] = [];
@@ -137,7 +138,7 @@ export async function processRaterSubmission(db: Db, ctx: RaterContext, bankVers
     const r = await rpc(db, {
       email: fam.email, first_name: null, email_hash: "", quiz_year: ctx.quizYear, bank_version: bankVersion,
       raw_answers: answers, scores: result.scores, top3: result.top3, renaissance: result.renaissance,
-      engine_version: result.engine_version, attribution: {},
+      engine_version: result.engine_version, attribution: {}, started_at: startedAt ?? "",
       child: { nickname: ctx.nickname, grade: ctx.grade }, child_id: ctx.childId,
       rater_role: ctx.kind, observer_id: ctx.kind === "observer" ? ctx.linkId : null, family_answers: null,
       results: {

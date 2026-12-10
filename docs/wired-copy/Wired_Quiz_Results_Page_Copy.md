@@ -215,7 +215,7 @@ A parent takes the quiz. For each child we ask a nickname (not a full name) and 
 About you: your email, your first name if you give it, and your state only if you tick the ESA box.
 Teens: from 9th grade you can send your teen a link after you confirm they are 13 or older. We don't ask for your teen's email, and the teen page has no tracking or ad tools. Your teen's answers are saved with your family's results.
 Other people you invite (a dad, grandparent, co-op teacher or tutor): we use their email only to send the invite and one reminder, and we keep it so next year's quiz can invite them again. We never add them to any email list. We delete their email when you remove them, when you ask us to delete your data, or after two Julys in a row with no retake.
-We never collect information from children under 13: you answer for your younger children yourself.
+We never ask children for personal information. For grades 3 to 5 you can add your child's own picks: you read the choices aloud and tap them in yourself, and we save only those picks with your family's results.
 No child's nickname, grade, wiring or score is ever sent to analytics or ad tools, and the results, teen and observer pages carry no third-party tracking.
 Deleting: tap 'Delete my quiz data' on the results page or in any learner email, confirm by email, and we delete your family's children, answers, results, invited people and teen links. Two things stay: purchase records (we keep those for taxes, with the children taken off them), and a scrambled one-way code made from your email (not your email itself) that remembers how many free results you've used and your last quiz year, so the 2-free-children promise stays fair.
 

@@ -71,6 +71,12 @@ async function call<T>(fn: string, init: CallInit): Promise<WiredResponse<T>> {
 }
 
 export const getBank = (set: string, cred?: string) => call<Record<string, unknown>>("wired-bank", { method: "GET", query: `?set=${encodeURIComponent(set)}`, cred });
+/** v2 (12/9): what to ask after the how-often answers (tie-breaker round, then the portrait step). Stores nothing. */
+export const nextQuizStep = (body: { bank_version: string; answers: unknown; portrait?: boolean }, cred?: string) =>
+  call<Record<string, unknown>>("wired-next", { method: "POST", body, cred });
+/** v2 (12/9): [Nickname]'s turn (grades 3-5), by her results token: the 9 rounds, then her child's picks. */
+export const kidTurn = (body: { action: "bank" | "submit"; token: string; child_id: string; picks?: Record<string, string>; started_at?: string | null }) =>
+  call<Record<string, unknown>>("wired-kid", { method: "POST", body, cred: body.token });
 export const submitQuiz = (body: unknown) => call<Record<string, unknown>>("wired-submit", { method: "POST", body, cred: (body as { token?: unknown })?.token });
 export const getResults = (token: string, childId?: string) =>
   call<Record<string, unknown>>("wired-results", { method: "POST", body: { token, ...(childId ? { child_id: childId } : {}) }, cred: token });
@@ -100,7 +106,7 @@ export interface ObserverRow { id: string; label: string | null; email: string; 
 export const observers = (body: { token: string; child_id: string; action: "list" | "add" | "remove"; email?: string; label?: string; observer_id?: string }) =>
   call<{ observers?: ObserverRow[]; max?: number; error?: string }>("wired-observers", { method: "POST", body, cred: body.token });
 /** W9: the teen / observer side of the quiz (their private link code, never a family token). */
-export const rater = (body: { kind: "teen" | "observer"; code: string; action: "context" | "submit"; bank_version?: string; answers?: unknown }) =>
+export const rater = (body: { kind: "teen" | "observer"; code: string; action: "context" | "submit"; bank_version?: string; answers?: unknown; started_at?: string | null }) =>
   call<{ nickname?: string; mom?: string; set_kind?: string; label?: string | null; status?: string; error?: string }>("wired-rater", { method: "POST", body, cred: raterPass(body.kind, body.code) });
 /** A rater page's pass (its own private link, which wired-pilot-pass.ts traces to the family). */
 export const raterPass = (kind: "teen" | "observer", code: string) => `rater:${kind}:${code}`;

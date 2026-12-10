@@ -13,9 +13,11 @@ import { useState } from "react";
 import { getBank, submitQuiz } from "../../lib/wiredApi";
 import { OWN_QUESTIONS } from "../../lib/wiredCopy";
 import { W9 } from "../../lib/wiredCopyW9";
+import WiredMoment, { type MomentAnswer } from "./WiredMoment";
 
 export interface AdultBank {
   version: string;
+  answering?: "most_least";
   instructions: string;
   frequency_stem: string;
   scale: { points: number; labels: string[] };
@@ -38,7 +40,8 @@ export default function WiredOwnQuestions({ token }: { token: string }) {
   const [step, setStep] = useState<Step>("box");
   const [bank, setBank] = useState<AdultBank | null>(null);
   const [i, setI] = useState(0);
-  const [scenarios, setScenarios] = useState<Record<string, string>>({});
+  const [scenarios, setScenarios] = useState<Record<string, MomentAnswer>>({});
+  const [startedAt, setStartedAt] = useState<string | null>(null);
   const [frequency, setFrequency] = useState<Record<string, number>>({});
   const [teaching, setTeaching] = useState<Record<string, number>>({});
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +55,7 @@ export default function WiredOwnQuestions({ token }: { token: string }) {
       if (status !== 200 || !b.teaching_style?.items?.length) throw new Error("bank");
       setBank(b);
       setI(0);
+      setStartedAt(new Date().toISOString());
       setStep("scenario");
     } catch {
       setError(W9.tryAgain);
@@ -64,7 +68,7 @@ export default function WiredOwnQuestions({ token }: { token: string }) {
     setStep("saving");
     setError(null);
     try {
-      const { status, data } = await submitQuiz({ set: "adult", token, bank_version: bank.version, answers: { scenarios, frequency, teaching: t } });
+      const { status, data } = await submitQuiz({ set: "adult", token, bank_version: bank.version, answers: { scenarios, frequency, teaching: t }, started_at: startedAt });
       const d = data as { saved?: boolean; message?: string };
       // 409 = her answers for this year are already in (a second tab); 502 + saved = kept and finished by the replay.
       if (status === 200 || status === 409 || (status === 502 && d.saved === true)) return setStep("done");
@@ -98,14 +102,12 @@ export default function WiredOwnQuestions({ token }: { token: string }) {
       {i === 0 && <p className="mb-4">{bank.instructions}</p>}
       {progress(i + 1)}
       <h3 className="font-display text-xl">{s.prompt}</h3>
-      {s.options.map((o) => (
-        <button key={o.id} type="button" className={choice} style={choiceStyle(scenarios[s.id] === o.id)}
-          onClick={() => {
-            setScenarios({ ...scenarios, [s.id]: o.id });
-            if (i + 1 < bank.scenarios.length) setI(i + 1);
-            else { setI(0); setStep("frequency"); }
-          }}>{o.text}</button>
-      ))}
+      <WiredMoment key={s.id} moment={s} value={scenarios[s.id]} mostLeast={bank.answering === "most_least"} name="you" self
+        onAnswer={(a) => {
+          setScenarios({ ...scenarios, [s.id]: a });
+          if (i + 1 < bank.scenarios.length) setI(i + 1);
+          else { setI(0); setStep("frequency"); }
+        }} />
       {i > 0 && back(() => setI(i - 1))}
     </>);
   }

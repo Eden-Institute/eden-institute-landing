@@ -131,7 +131,8 @@ describe("the 'Your own questions' box", () => {
     await waitFor(() => expect(screen.getByText("Thank you! Your complete Family Map is on its way to your inbox.")).toBeTruthy());
     const call = fetchMock.mock.calls.find(([u]) => String(u).includes("wired-submit"))!;
     const sent = JSON.parse(((call as unknown as [string, RequestInit])[1]).body as string);
-    expect(Object.keys(sent).sort()).toEqual(["answers", "bank_version", "set", "token"]);
+    expect(Object.keys(sent).sort()).toEqual(["answers", "bank_version", "set", "started_at", "token"]);
+    expect(Date.parse(sent.started_at)).toBeGreaterThan(0);
     expect(sent.set).toBe("adult");
     expect(sent.token).toBe("TOKEN123");
     expect(sent.bank_version).toBe("adult-v1");

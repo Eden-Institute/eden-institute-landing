@@ -6,11 +6,13 @@
 // page uses; affiliate fields are read only AFTER ranking, for the links, rule 3).
 
 import { PDFDocument } from "https://esm.sh/pdf-lib@1.17.1";
-import { DOMAINS, type Domain, type Scores } from "./wired-engine.ts";
+import { DOMAINS, type Domain, ENGINE_VERSION_V2, type Scores } from "./wired-engine.ts";
 import { normalizeCode, rankCurricula } from "./wired-match.ts";
 import { bestFitApproach, type FamilyAnswers, prefsFromAnswers, tipFirst } from "./wired-submit-core.ts";
 import { approvedCurricula, type Db, esaRows, pg } from "./wired-submit-flow.ts";
-import { bandOfSetKind, buildBlueprintPdf, buildFamilyMapPdf, buildFreeResultsPdf, type MomData, type MomTeachingSide, type PriorYear, type QuestionBand, reasonLines, SUBJECT_MAP, type FreeResultsData, type PdfMatch, type PdfSubject, type RaterView } from "./wired-pdf.ts";
+import { resultsHome } from "./wired-v2.ts";
+import { headlineText, homeDots } from "./wired-v2-copy.ts";
+import { bandOfSetKind, buildBlueprintPdf, buildFamilyMapPdf, buildFreeResultsPdf, type MomData, type MomTeachingSide, type PriorYear, type QuestionBand, reasonLines, SUBJECT_MAP, wiringName, type FreeResultsData, type PdfMatch, type PdfSubject, type RaterView } from "./wired-pdf.ts";
 
 export interface PdfJob {
   id: string; family_id: string; child_id: string | null; order_id: string | null; buyer_id: string | null;
@@ -90,8 +92,9 @@ export async function loadBlueprintData(db: Db, job: PdfJob): Promise<LoadedJob>
     const res = (await pg<{ quiz_year: number; blended_scores: Scores; top3: Domain[]; computed_at: string; renaissance: boolean; matches_snapshot: { ranking?: string[] } | null }[]>(db,
       `wired_results?child_id=eq.${k.id}&select=quiz_year,blended_scores,top3,computed_at,renaissance,matches_snapshot&order=quiz_year.desc&limit=1`))?.[0];
     if (!res) throw new Error(`no results for child ${k.id}`);
-    const ses = await pg<{ family_answers: FamilyAnswers | null; completed_at: string | null; rater_role: string; observer_id: string | null; scores: Scores | null; top3: Domain[] | null; bank_version: string | null }[]>(db,
-      `wired_sessions?child_id=eq.${k.id}&family_id=eq.${job.family_id}&quiz_year=eq.${res.quiz_year}&completed_at=not.is.null&is_pilot_retake=eq.false&select=family_answers,completed_at,rater_role,observer_id,scores,top3,bank_version&order=completed_at.asc`);
+    const ses = await pg<{ family_answers: FamilyAnswers | null; completed_at: string | null; rater_role: string; observer_id: string | null; scores: Scores | null; top3: Domain[] | null; bank_version: string | null; engine_version: string | null; portrait_pick: string | null }[]>(db,
+      // v2: the child's turn is not a rater (never blended, never counted as another person who answered).
+      `wired_sessions?child_id=eq.${k.id}&family_id=eq.${job.family_id}&quiz_year=eq.${res.quiz_year}&completed_at=not.is.null&is_pilot_retake=eq.false&rater_role=neq.child_via_parent&select=family_answers,completed_at,rater_role,observer_id,scores,top3,bank_version,engine_version,portrait_pick:raw_answers->>portrait_pick&order=completed_at.asc`);
     const mom = (ses ?? []).find((s) => s.rater_role === "mom");
     const fa = mom?.family_answers ?? (ses ?? []).find((s) => s.family_answers)?.family_answers;
     if (!fa) throw new Error(`no family answers for child ${k.id}`);
@@ -128,7 +131,14 @@ export async function loadBlueprintData(db: Db, job: PdfJob): Promise<LoadedJob>
         because: reasonLines({ because: m.because, served_top3: m.served_top3, components: m.components, price_cents: d?.price_cents ?? null, prep_load: normalizeCode(d?.prep_load), esa_state: m.esa_state }, k.nickname, res.top3),
       };
     });
+    // Wired v2 (12/9): the same home wiring and headline as the results page (wired-v2.ts resultsHome). A v2 quiz is
+    // known by its engine version (no extra bank read); the line is the banks' 10 (resultsHome's default).
+    const home = resultsHome({
+      top3: res.top3, scores: res.blended_scores, renaissance: res.renaissance === true,
+      v2: mom?.engine_version === ENGINE_VERSION_V2, portraitPick: mom?.portrait_pick ?? null,
+    });
     children.push({
+      headline: headlineText(home, k.nickname, wiringName), homeDots: homeDots(home, res.top3),
       nickname: k.nickname, grade: k.grade, scores: res.blended_scores, top3: res.top3,
       answeredOn: new Date(mom?.completed_at ?? res.computed_at), observerCount: others, raters,
       // Same rule as the results page: the line shows only when the planning grade's OWN Eden's Table set is coming soon.
@@ -153,7 +163,7 @@ export async function loadPriorYear(db: Db, familyId: string, childId: string, q
     `wired_results?child_id=eq.${childId}&quiz_year=lt.${quizYear}&select=quiz_year,blended_scores,top3&order=quiz_year.desc&limit=1`))?.[0];
   if (!prev || !(prev.quiz_year < quizYear) || !prev.blended_scores || !Array.isArray(prev.top3)) return null;
   const prevSes = (await pg<{ rater_role: string; bank_version: string | null }[]>(db,
-    `wired_sessions?child_id=eq.${childId}&family_id=eq.${familyId}&quiz_year=eq.${prev.quiz_year}&completed_at=not.is.null&is_pilot_retake=eq.false&select=rater_role,bank_version`)) ?? [];
+    `wired_sessions?child_id=eq.${childId}&family_id=eq.${familyId}&quiz_year=eq.${prev.quiz_year}&completed_at=not.is.null&is_pilot_retake=eq.false&rater_role=neq.child_via_parent&select=rater_role,bank_version`)) ?? [];
   const momBankThen = prevSes.find((s) => s.rater_role === "mom")?.bank_version ?? null;
   const versions = [...new Set([momBankNow, momBankThen].filter((x): x is string => !!x))];
   const kinds = new Map(versions.length

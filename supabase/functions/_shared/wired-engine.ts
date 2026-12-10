@@ -13,6 +13,13 @@
 // and the copy layer (W4/W7) words every result that way (spec rule 1).
 
 export const ENGINE_VERSION = 'wired-engine-1';
+/**
+ * v2 (2026-12-09, Wired_Quiz_v2_Redesign.md "Build spec for Lane 2"): banks with `answering: 'most_least'` take two
+ * taps per moment (MOST like = 2 points, the middle answer = 1, LEAST like = 0), so a wiring's scenario part is
+ * points / (2 x appearances): round(100 x (0.5 x moments/8 + 0.5 x (how-often - 1)/4)) for the 4-appearance grid.
+ * A v1 bank still scores exactly as before (one pick, picks / appearances) and reports ENGINE_VERSION.
+ */
+export const ENGINE_VERSION_V2 = 'wired-engine-2';
 
 /** The 9 wirings, in the fixed order used for the last tie-break (spec section 5). */
 export const DOMAINS = [
@@ -30,9 +37,24 @@ export interface BankFrequencyItem { id: string; domain: Domain; text: string }
 export interface TeachingItem { id: string; stem: string; left: string; right: string }
 export interface TeachingDimension { key: string; left: string; right: string; items: TeachingItem[] }
 
+/** One "Would [Nickname] rather...?" round: one statement per wiring, 3 wirings (the question grid). */
+export interface StatementRound { id: string; options: BankOption[] }
+
+/**
+ * The v2 tie-breaker (spec item 4) and, for grades 3-5, the child's turn (item 6) share one statement bank:
+ * 9 rounds x 3 statements, each wiring 3 times. `line` is the clear-lead line in points (proposed 10, on her review
+ * page); `prompt` carries {name} ("Would {name} rather..." / teen "Would you rather...").
+ */
+export interface TieBreak { line: number; max_questions: number; prompt: string; rounds: StatementRound[] }
+
 export interface Bank {
   version: string;
   set_kind: SetKind;
+  /** 'most_least' = v2 two-tap answering; absent / 'pick_one' = v1. */
+  answering?: 'pick_one' | 'most_least';
+  tiebreak?: TieBreak;
+  /** Copy still waiting on Camila's review page. A bank with anything listed here must never be activated. */
+  pending?: string[];
   approved_at?: string;
   source?: string;
   intro?: string;
@@ -131,6 +153,31 @@ export function validateBank(bank: Bank): string[] {
     if (fd.size !== DOMAINS.length) errs.push('frequency items: each wiring exactly once');
   }
 
+  if (bank.answering !== undefined && bank.answering !== 'pick_one' && bank.answering !== 'most_least') errs.push(`bad answering ${bank.answering}`);
+  if (bank.answering === 'most_least' && (bank.scenarios ?? []).some((s) => s.options?.length !== 3)) {
+    errs.push('most_least answering needs exactly 3 options per moment (most / middle / least)');
+  }
+  if (bank.tiebreak) {
+    const tb = bank.tiebreak;
+    if (!(Number.isFinite(tb.line) && tb.line > 0)) errs.push('tiebreak.line must be a positive number of points');
+    if (!(Number.isInteger(tb.max_questions) && tb.max_questions >= 1 && tb.max_questions <= 3)) errs.push('tiebreak.max_questions must be 1..3');
+    if (!tb.prompt) errs.push('tiebreak.prompt is required');
+    const per = Object.fromEntries(DOMAINS.map((d) => [d, 0])) as Scores;
+    for (const r of tb.rounds ?? []) {
+      seen(r.id);
+      const inRound = new Set<string>();
+      for (const o of r.options ?? []) {
+        seen(o.id);
+        if (!isDomain(o.domain)) errs.push(`${o.id}: unknown domain ${o.domain}`);
+        else if (inRound.has(o.domain)) errs.push(`${r.id}: domain ${o.domain} twice`);
+        else { inRound.add(o.domain); per[o.domain]++; }
+        if (!o.text) errs.push(`${o.id}: no text`);
+      }
+    }
+    // Up to 3 questions use a wiring at most twice (pairs A-B, A-C, B-C), so 2+ statements each; the grid gives 3.
+    if (DOMAINS.some((d) => per[d] < 2)) errs.push('tiebreak: every wiring needs at least 2 statements');
+  }
+
   if (bank.set_kind === 'adult') {
     const ts = bank.teaching_style;
     if (!ts) errs.push('adult bank needs teaching_style');
@@ -158,6 +205,7 @@ export function validateBank(bank: Bank): string[] {
 export interface PublicBank {
   version: string;
   set_kind: SetKind;
+  answering?: 'most_least';
   intro?: string;
   instructions: string;
   frequency_stem: string;
@@ -199,6 +247,7 @@ export function publicBank(bank: Bank, random: () => number = Math.random): Publ
     frequency: bank.frequency.map((f) => ({ id: f.id, text: f.text })),
   };
   if (bank.intro) out.intro = bank.intro;
+  if (bank.answering === 'most_least') out.answering = 'most_least';
   if (bank.teaching_style) {
     out.teaching_style = {
       instructions: bank.teaching_style.instructions,
@@ -212,15 +261,23 @@ export function publicBank(bank: Bank, random: () => number = Math.random): Publ
 // ── Scoring one rater ────────────────────────────────────────────────────────
 
 /** Raw answers as stored in wired_sessions.raw_answers. */
+export interface MostLeast { most: string; least: string }
 export interface RaterAnswers {
-  scenarios: Record<string, string>;   // scenario id -> chosen option id
+  /** v1: scenario id -> chosen option id. v2 (most_least): scenario id -> {most, least} option ids. */
+  scenarios: Record<string, string | MostLeast>;
   frequency: Record<string, number>;   // frequency item id -> 1..points
   teaching?: Record<string, number>;   // adult only: teaching item id -> 1..5
+  /** v2 tie-breaker: question id (tb1..tb3) -> the chosen statement id. */
+  tiebreak?: Record<string, string>;
+  /** v2 last step: a portrait code (portraitCode), or 'blend' / 'none'. */
+  portrait_pick?: string;
 }
 
 export interface RaterResult {
   scores: Scores;          // 0-100 per wiring
   frequency: Scores;       // the frequency component alone, 0-1 (tie-break + blend)
+  /** v2: head-to-head wins from the tie-breaker round (only the wirings that were asked about), and its line. */
+  tie?: { points: Partial<Scores>; line: number };
   top3: Domain[];
   renaissance: boolean;
   engine_version: string;
@@ -248,14 +305,23 @@ export function scoreRater(bank: Bank, answers: RaterAnswers): RaterResult {
   const knownF = new Set(bank.frequency.map((f) => f.id));
   for (const k of Object.keys(fq)) if (!knownF.has(k)) throw new AnswerError(`unknown frequency item ${k}`);
 
-  const picks = zero();
+  const mostLeast = bank.answering === 'most_least';
+  const picks = zero();         // v1: picks; v2: most 2 / middle 1 / least 0
   const appearances = zero();
   for (const s of bank.scenarios) {
     for (const o of s.options) appearances[o.domain]++;
     const chosen = sc[s.id];
-    const opt = s.options.find((o) => o.id === chosen);
-    if (!opt) throw new AnswerError(`scenario ${s.id}: no valid choice`);
-    picks[opt.domain]++;
+    if (mostLeast) {
+      const ml = chosen as MostLeast | undefined;
+      const most = s.options.find((o) => o.id === ml?.most);
+      const least = s.options.find((o) => o.id === ml?.least);
+      if (!most || !least || most.id === least.id) throw new AnswerError(`scenario ${s.id}: needs a most-like and a different least-like choice`);
+      for (const o of s.options) picks[o.domain] += o.id === most.id ? 2 : o.id === least.id ? 0 : 1;
+    } else {
+      const opt = typeof chosen === 'string' ? s.options.find((o) => o.id === chosen) : undefined;
+      if (!opt) throw new AnswerError(`scenario ${s.id}: no valid choice`);
+      picks[opt.domain]++;
+    }
   }
   const points = bank.scale.points;
   const freq = zero();
@@ -267,18 +333,128 @@ export function scoreRater(bank: Bank, answers: RaterAnswers): RaterResult {
   const { scenario: ws, frequency: wf } = bank.weights;
   const scores = zero();
   for (const d of DOMAINS) {
-    const scen = appearances[d] ? picks[d] / appearances[d] : 0;
+    const scen = appearances[d] ? picks[d] / ((mostLeast ? 2 : 1) * appearances[d]) : 0;
     scores[d] = Math.round(100 * (ws * scen + wf * freq[d]));
   }
-  const top3 = rankDomains(scores, freq).slice(0, 3);
+  const renaissance = isRenaissance(scores);
+  let tie: RaterResult['tie'];
+  if (bank.tiebreak && answers.tiebreak && Object.keys(answers.tiebreak).length) {
+    tie = { points: tiePoints(bank, scores, freq, answers.tiebreak), line: bank.tiebreak.line };
+  } else if (answers.tiebreak && Object.keys(answers.tiebreak).length) {
+    throw new AnswerError(`bank ${bank.version} has no tie-breaker`);
+  }
+  const top3 = rankWithTies(scores, freq, tie).slice(0, 3);
   return {
     scores,
     frequency: freq,
+    ...(tie ? { tie } : {}),
     top3,
-    renaissance: isRenaissance(scores),
-    engine_version: ENGINE_VERSION,
+    renaissance,
+    engine_version: mostLeast ? ENGINE_VERSION_V2 : ENGINE_VERSION,
     bank_version: bank.version,
   };
+}
+
+// ── v2: the tie-breaker round (spec item 4) ──────────────────────────────────
+
+/**
+ * The wirings close enough to the 1st to need the tie-breaker: the 1st plus the 2nd and/or 3rd when within `line`
+ * points of it. Empty when nothing is close, and for a Renaissance profile (5+ within 10: no tie-breaker).
+ */
+export function closeWirings(scores: Scores, freq: Scores, line: number): Domain[] {
+  if (isRenaissance(scores)) return [];
+  const r = rankDomains(scores, freq);
+  const close = r.slice(1, 3).filter((d) => scores[r[0]] - scores[d] < line);
+  return close.length ? [r[0], ...close] : [];
+}
+
+export interface TieQuestion { id: string; options: BankOption[] }
+
+/**
+ * The tie-breaker questions for these scores, derived the same way every time (so wired-next can ask them and
+ * wired-submit can check the answers without storing anything in between): pairs A-B, then A-C, B-C, at most
+ * `max_questions`; each wiring's statements are used in bank order (a wiring's 1st statement, then its 2nd).
+ */
+export function tieQuestions(bank: Bank, scores: Scores, freq: Scores): TieQuestion[] {
+  const tb = bank.tiebreak;
+  if (!tb) return [];
+  const close = closeWirings(scores, freq, tb.line);
+  if (close.length < 2) return [];
+  const pairs: [Domain, Domain][] = close.length === 2
+    ? [[close[0], close[1]]]
+    : [[close[0], close[1]], [close[0], close[2]], [close[1], close[2]]];
+  const byDomain = new Map<Domain, BankOption[]>();
+  for (const r of tb.rounds) for (const o of r.options) byDomain.set(o.domain, [...(byDomain.get(o.domain) ?? []), o]);
+  const used = new Map<Domain, number>();
+  const next = (d: Domain) => {
+    const n = used.get(d) ?? 0;
+    used.set(d, n + 1);
+    return byDomain.get(d)![n];
+  };
+  return pairs.slice(0, tb.max_questions).map(([a, b], i) => ({ id: `tb${i + 1}`, options: [next(a), next(b)] }));
+}
+
+/** Head-to-head wins per asked wiring. Every derived question must be answered with one of its two statements. */
+export function tiePoints(bank: Bank, scores: Scores, freq: Scores, answers: Record<string, string>): Partial<Scores> {
+  const qs = tieQuestions(bank, scores, freq);
+  const known = new Set(qs.map((q) => q.id));
+  for (const k of Object.keys(answers)) if (!known.has(k)) throw new AnswerError(`unknown tie-breaker question ${k}`);
+  const pts: Partial<Scores> = {};
+  for (const q of qs) {
+    for (const o of q.options) pts[o.domain] = pts[o.domain] ?? 0;
+    const win = q.options.find((o) => o.id === answers[q.id]);
+    if (!win) throw new AnswerError(`tie-breaker ${q.id}: pick one of its two choices`);
+    pts[win.domain] = (pts[win.domain] ?? 0) + 1;
+  }
+  return pts;
+}
+
+/**
+ * rankDomains, then the tie-breaker: the wirings close to the 1st (closeWirings, at the tie's own line) are
+ * reordered by head-to-head wins, ties keeping their score order. Displayed scores never change. With no tie
+ * this IS rankDomains.
+ */
+export function rankWithTies(scores: Scores, freq: Scores, tie?: RaterResult['tie']): Domain[] {
+  const r = rankDomains(scores, freq);
+  if (!tie || !Object.keys(tie.points).length) return r;
+  const close = closeWirings(scores, freq, tie.line);
+  if (close.length < 2) return r;
+  const reordered = close.slice().sort((a, b) => (tie.points[b] ?? 0) - (tie.points[a] ?? 0) || r.indexOf(a) - r.indexOf(b));
+  return [...reordered, ...r.slice(close.length)];
+}
+
+// ── v2: "Which one sounds most like [Nickname]?" and the home wiring (spec items 5 + 7) ──
+
+/** Opaque codes for the portrait step, so the page never carries a wiring name before her tap. */
+const PORTRAIT_CODES: Record<Domain, string> = {
+  storyteller: 'p-k4', organizer: 'p-r7', designer: 'p-a2', maker: 'p-t9', psalmist: 'p-m3',
+  connector: 'p-w6', ponderer: 'p-e8', cultivator: 'p-h5', seeker: 'p-n1',
+};
+export const PORTRAIT_BLEND = 'blend';
+export const PORTRAIT_NONE = 'none';
+export const portraitCode = (d: Domain): string => PORTRAIT_CODES[d];
+export function portraitDomain(code: unknown): Domain | null {
+  return (DOMAINS.find((d) => PORTRAIT_CODES[d] === code) ?? null);
+}
+
+export type Home =
+  | { kind: 'renaissance' }
+  | { kind: 'home'; wiring: Domain; side: Domain; by: 'portrait' | 'lead' }
+  | { kind: 'blend'; wirings: [Domain, Domain] };
+
+/**
+ * The home wiring (spec item 5): her portrait pick when it is one of the top 3; otherwise (a blend, none, no pick,
+ * or a v1 quiz) the 1st when it leads the 2nd by `line` or more, else a blend of the top 2. The side is the
+ * highest-ranked of the rest of the top 3. A Renaissance profile keeps its approved line.
+ */
+export function homeWiring(top3: Domain[], scores: Scores, renaissance: boolean, portraitPick: string | null | undefined, line: number): Home {
+  if (renaissance) return { kind: 'renaissance' };
+  const picked = portraitDomain(portraitPick);
+  if (picked && top3.includes(picked)) {
+    return { kind: 'home', wiring: picked, side: top3.find((d) => d !== picked)!, by: 'portrait' };
+  }
+  if (scores[top3[0]] - scores[top3[1]] >= line) return { kind: 'home', wiring: top3[0], side: top3[1], by: 'lead' };
+  return { kind: 'blend', wirings: [top3[0], top3[1]] };
 }
 
 /** Domains highest first; ties by the frequency component, then by DOMAINS order (spec section 5). */
@@ -299,7 +475,7 @@ export function isRenaissance(scores: Scores): boolean {
 export interface BlendInput {
   role: 'mom' | 'teen' | 'observer';
   session_id: string;
-  result: Pick<RaterResult, 'scores' | 'frequency'>;
+  result: Pick<RaterResult, 'scores' | 'frequency' | 'tie'>;
 }
 
 export interface BlendResult {
@@ -339,10 +515,12 @@ export function blend(raters: BlendInput[]): BlendResult {
     }
   }
   for (const d of DOMAINS) scores[d] = Math.round(scores[d] * 10) / 10;
+  // v2: mom's tie-breaker answers reorder the close wirings of the blend too (only wirings she was asked about count).
+  const tie = moms[0]?.result.tie;
   return {
     blended_scores: scores,
     frequency: freq,
-    top3: rankDomains(scores, freq).slice(0, 3),
+    top3: rankWithTies(scores, freq, tie).slice(0, 3),
     renaissance: isRenaissance(scores),
     weights,
     session_ids: raters.map((r) => r.session_id),
