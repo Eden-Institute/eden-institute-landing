@@ -24,6 +24,8 @@
       "destination": "/homeschool",
       "permanent": true
     },
+    { "source": "/tales-and-table-talk", "destination": "/podcasts", "permanent": true },
+    { "source": "/tales-and-table-talk/", "destination": "/podcasts", "permanent": true },
     {
       "source": "/app",
       "destination": "/apothecary",

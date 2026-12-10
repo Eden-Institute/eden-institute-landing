@@ -71,6 +71,8 @@ const INSTAGRAM_URL = 'https://instagram.com/edenstablehomeschoolcurriculum';
 // The full profile address, not a pin.it short link: Resend's deliverability check
 // flags link shorteners (2026-10-14).
 const PINTEREST_URL = 'https://www.pinterest.com/TheEdenInstituteBoards/';
+// 2026-12-10 (Camila: "add the youtube to all the things"): the two-show channel, Garden & Table with Camila Johnson.
+const YOUTUBE_URL = 'https://www.youtube.com/@TheCrunchyTable';
 // Primary CTA target for Email 7 is the founders-price capture page, but that
 // page REQUIRES a signed `?t=` token or it disables its own Reserve button. The
 // bare URL constant that used to live here shipped a dead button to 1,382
@@ -216,6 +218,8 @@ ${goldDivider()}
 &nbsp;&middot;&nbsp;
 <a href="${PINTEREST_URL}" target="_blank" style="color:${BRAND.sage};text-decoration:underline;">Pinterest</a>
 &nbsp;&middot;&nbsp;
+<a href="${YOUTUBE_URL}" target="_blank" style="color:${BRAND.sage};text-decoration:underline;">YouTube</a>
+&nbsp;&middot;&nbsp;
 <a href="${WEBSITE_URL}" target="_blank" style="color:${BRAND.sage};text-decoration:underline;">edeninstitute.health</a>
 </p>
 </td></tr>
@@ -269,6 +273,8 @@ ${launchFooter(shopFraming)}
 <a href="${INSTAGRAM_URL}" style="font-family:Georgia,serif;font-size:12px;color:#FFFFFF;text-decoration:underline;">Instagram</a>
 &nbsp;|&nbsp;
 <a href="${PINTEREST_URL}" style="font-family:Georgia,serif;font-size:12px;color:#FFFFFF;text-decoration:underline;">Pinterest</a>
+&nbsp;|&nbsp;
+<a href="${YOUTUBE_URL}" style="font-family:Georgia,serif;font-size:12px;color:#FFFFFF;text-decoration:underline;">YouTube</a>
 </td></tr>
 <tr><td style="text-align:center;padding-top:14px;font-family:Georgia,serif;font-size:13px;color:${BRAND.gold};font-style:italic;">Back to Eden. Back to Truth.</td></tr>
 <tr><td style="font-family:Georgia,serif;font-size:11px;color:#E8E3DA;text-align:center;padding-top:16px;">You&rsquo;re receiving this because you requested Eden&rsquo;s Table homeschool resources from The Eden Institute.</td></tr>

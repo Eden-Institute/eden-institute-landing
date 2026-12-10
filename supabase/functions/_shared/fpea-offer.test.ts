@@ -519,13 +519,15 @@ const GOLDEN: Record<string, string> = {
   receipt_shipped: 'a96db1e3d0b0ffddaf134f5f59b698f2691e55347b065ac469558b4865062d64',
   receipt_zero: '1467e7f99c7771449aec6c063a09dac48b9ed10c796fb5bcff9a54d6193cda2e',
   order_receipt_0: 'a04c3c62386a81b2545053e5ffcc7e579aacf10489c7c21c23b630a2c0062664',
-  confirmation_0: '7d54f8c80df89e2d733bc284bf825710f5aea2324716a37dc66a7daf9911a9ca',
+  // 2026-12-10: the four print confirmations re-pinned for ONE change, the YouTube link added to the shared footer
+  // (standardFooterRows; Camila, "add the youtube to all the things"). Receipts and Starter emails unchanged.
+  confirmation_0: 'e53cfd405f2e9c411a8425cd2060d51440330a6ed0b1a632c9dd281972f14358',
   order_receipt_1: 'd9586de8f222f5da83b636d33df5b92bd2bd63a82743df83df4718ad00c7f58c',
-  confirmation_1: '70500c731099a4dd5cd6164e14f628fcd5d897ce237b1add26b87956241c670a',
+  confirmation_1: '9ef093aad24bbd291aebd9d768036bfb99686cbb69194d1149e321df97506fc5',
   order_receipt_2: 'a04c3c62386a81b2545053e5ffcc7e579aacf10489c7c21c23b630a2c0062664',
-  confirmation_2: 'b2741bbf74bdb5bfdfeb1f1b584ea1326014c8d055633815a11a452199089287',
+  confirmation_2: '69b5730a72e8f67ce9de1de67e72b9fd39a68f9b810fb9a4f62631565dc0f3fc',
   order_receipt_3: 'a04c3c62386a81b2545053e5ffcc7e579aacf10489c7c21c23b630a2c0062664',
-  confirmation_3: 'e5d259e87ae5f8a1dd36ebbc752b6083734c2cc07942d096ba756e67722cd449',
+  confirmation_3: 'f44d54f6ec7ebd75b1aaba5028c37c9620a8e1a28b554f157bb9e9b4eb494e12',
 };
 
 async function sha256(s: string): Promise<string> {

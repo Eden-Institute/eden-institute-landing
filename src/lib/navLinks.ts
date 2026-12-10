@@ -86,11 +86,11 @@ export const NAV_BUTTONS: readonly SiteButton[] = [
     site). On wide screens it ends the second header row as a small button in the
     Tales & Table Talk colours (Espresso ground, Linen text, per
     TTT_Brand_Guide_v1_2026-09-13); in the mobile menu it follows the text links,
-    before the two buttons. It goes to Camila's own page on this site, not the
-    network show page, which talesandtabletalk.com will point to. */
+    before the two buttons. It goes to Camila's own page on this site (2026-12-10: /podcasts, both shows side by
+    side; /tales-and-table-talk forwards there), not the network show pages. */
 export const NAV_PODCAST: SiteButton = {
   label: "Listen to the Podcasts",
-  href: "/tales-and-table-talk",
+  href: "/podcasts",
   cta: "nav-podcast",
   background: "#2A231E",
   color: "#F5EDD6",

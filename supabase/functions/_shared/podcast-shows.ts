@@ -1,0 +1,46 @@
+// supabase/functions/_shared/podcast-shows.ts
+//
+// Camila's two sister podcasts on one sign-up (2026-12-10, her taps in Lane 2: "/podcasts", "One form, tick one
+// or both", "I draft one [CCP welcome], you test it first"). PURE: resend-waitlist uses it, the tests pin it.
+//
+// The sign-up stays on the 'podcast' funnel (its own list and unsubscribe, no Eden's Table sequences). What is new is
+// WHICH show(s): a Resend segment per show, kept apart so each show's list can be mailed on its own. Segments are
+// static (Resend has no filter builder) and contact-properties-sync never removes anyone from a segment outside its
+// SEGMENT_RULES, so membership written here stays.
+
+export const PODCAST_SHOW_KEYS = ['ccp', 'ttt'] as const;
+export type PodcastShow = typeof PODCAST_SHOW_KEYS[number];
+
+export const PODCAST_SHOWS: Record<PodcastShow, { name: string; segment: string }> = {
+  ccp: { name: 'Crunchy Christian Podcast', segment: 'Podcast: Crunchy Christian Podcast' },
+  ttt: { name: 'Tales & Table Talk', segment: 'Podcast: Tales & Table Talk' },
+};
+
+/** The /podcasts form's source; the server turns it into podcasts_page_ccp / _ttt / _both. */
+export const PODCASTS_PAGE_SOURCE = 'podcasts_page';
+
+/**
+ * The shows a podcast sign-up asked for: any of 'ccp' / 'ttt', each once. A sign-up that names none (the older
+ * Tales & Table Talk forms, which never sent the field) is Tales & Table Talk, as it always was.
+ */
+export function cleanPodcastShows(raw: unknown): PodcastShow[] {
+  const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? [raw] : [];
+  const out = PODCAST_SHOW_KEYS.filter((k) => list.includes(k));
+  return out.length ? out : ['ttt'];
+}
+
+/**
+ * The source stored in Postgres (the source of truth Resend is rebuilt from), so the show choice is never only in
+ * Resend: the /podcasts form's 'podcasts_page' becomes podcasts_page_ccp, podcasts_page_ttt or podcasts_page_both.
+ * Any other source is left exactly as sent.
+ */
+export function podcastSource<T extends string | null | undefined>(source: T, shows: PodcastShow[] | null): T | string {
+  if (!shows || source !== PODCASTS_PAGE_SOURCE) return source;
+  return `${PODCASTS_PAGE_SOURCE}_${shows.length === 2 ? 'both' : shows[0]}`;
+}
+
+/** The Resend segment names for these shows. */
+export const podcastSegments = (shows: PodcastShow[]): string[] => shows.map((s) => PODCAST_SHOWS[s].segment);
+
+/** The existing welcome is the Tales & Table Talk one; it goes only to sign-ups that asked for that show. */
+export const sendsTttWelcome = (shows: PodcastShow[] | null): boolean => !!shows && shows.includes('ttt');

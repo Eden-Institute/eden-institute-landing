@@ -12,7 +12,7 @@
 //   {
 //     "subject": "Don't leave it in your inbox",
 //     "html": "<!DOCTYPE html>...",          // rendered by the REAL template builders
-//     "from": "camila" | "institute" | "ttt", // the sender line the real rail uses
+//     "from": "camila" | "institute" | "ttt" | "ccp", // the sender line the real rail uses
 //     "list": "homeschool",                    // which unsubscribe list the real email belongs to
 //     "utm": { "medium": "nurture", "content": "magnet_nextmorning_sprouts", "campaign": "homeschool" }
 //   }
@@ -34,6 +34,8 @@ const SENDERS: Record<string, string> = {
   camila: 'Camila at The Eden Institute <hello@edeninstitute.health>',
   institute: 'The Eden Institute <hello@edeninstitute.health>',
   ttt: 'Tales & Table Talk <hello@edeninstitute.health>',
+  // 2026-12-10: the Crunchy Christian Podcast sender, so a CCP email proofs exactly as it will send.
+  ccp: 'Crunchy Christian Podcast <hello@edeninstitute.health>',
 };
 const REPLY_TO = 'hello@edeninstitute.health';
 const MAX_HTML_BYTES = 400_000;

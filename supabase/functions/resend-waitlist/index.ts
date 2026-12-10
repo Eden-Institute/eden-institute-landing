@@ -9,7 +9,8 @@ import { bandFromSource, buildBandWaitlistRow } from '../_shared/band-waitlist.t
 import { buildPodcastWelcomeEmail } from '../_shared/podcast-email-templates.ts';
 import { applyUnsub, type EmailList } from '../_shared/email-unsubscribe.ts';
 import { tagEmailHtml, type EmailTag } from '../_shared/email-utm.ts';
-import { setContactProperties, type ContactProperties } from '../_shared/resend-contacts.ts';
+import { addContactToSegment, ensureSegments, setContactProperties, type ContactProperties } from '../_shared/resend-contacts.ts';
+import { cleanPodcastShows, podcastSegments, podcastSource, sendsTttWelcome } from '../_shared/podcast-shows.ts';
 import { escapeHtml } from '../_shared/html-escape.ts';
 import { bumpRateBucket, clientIp } from '../_shared/rate-bucket.ts';
 import { pgrstFetch } from '../_shared/pgrst-retry.ts';
@@ -262,7 +263,11 @@ Deno.serve(async (req) => {
     // columns, no length checks), so they are bounded here. Oversized or
     // non-string values are truncated or dropped, never rejected, so a real
     // signup is not blocked by a long tracking URL.
-    const source = str(sourceRaw, 100);
+    // 2026-12-10 (/podcasts, Camila's taps): a podcast sign-up says which show(s), CCP and/or TTT. Older forms send
+    // none = Tales & Table Talk. The /podcasts form's 'podcasts_page' source is stored with the choice in it
+    // (podcasts_page_ccp / _ttt / _both), so Postgres keeps it, not only Resend (_shared/podcast-shows.ts).
+    const podcastShows = providedFunnel === 'podcast' ? cleanPodcastShows(body.podcast_shows) : null;
+    const source = podcastSource(str(sourceRaw, 100), podcastShows);
     // "How did you hear about us?" (2026-11-24, _shared/heard-about.ts): optional; anything unknown is dropped.
     const heardAbout = cleanHeardAbout(heardAboutRaw);
     const source_url = str(sourceUrlRaw, 2048);
@@ -600,6 +605,25 @@ Deno.serve(async (req) => {
       }
     }
 
+    // ── Step 2b: podcast show segments (2026-12-10) ──
+    // One static Resend segment per show, so each show's list can be mailed apart. After Step 2, so the contact
+    // exists (created now, or already there: 409). Best effort, like every contact write here: a miss is logged and
+    // the sign-up carries on (the show is also in waitlist_signups.source / signup_events).
+    if (podcastShows) {
+      try {
+        const names = podcastSegments(podcastShows);
+        const ensured = await ensureSegments(names);
+        for (const name of names) {
+          const id = ensured.ids.get(name);
+          if (!id) { console.error('podcast segment missing', name); continue; }
+          const r = await addContactToSegment(normalizedEmail, id);
+          if (!r.ok) console.error('podcast segment add failed', name, r.status, r.error ?? '');
+        }
+      } catch (segErr) {
+        console.error('podcast segment step error', String(segErr));
+      }
+    }
+
     // ── Step 3: Mark waitlist_signups synced (non-quiz paths) ──
     if (waitlistId && resendContactId) {
       await waitlistMarkSyncedById(waitlistId, resendContactId).catch((e) =>
@@ -888,10 +912,11 @@ Deno.serve(async (req) => {
         // signups that hit this EF without a source we recognize).
         emailContent = buildHomeschoolEmail(firstNameHtml);
       }
-    } else if (entry_funnel === 'podcast') {
-      // Tales & Table Talk (edeninstitute.health/tales-and-table-talk, and
-      // talesandtabletalk.com until its switch to the network). Its own list, so it never
-      // picks up the edens_table launch trigger or list-announce broadcasts.
+    } else if (entry_funnel === 'podcast' && sendsTttWelcome(podcastShows)) {
+      // Tales & Table Talk (edeninstitute.health/podcasts, and the older TTT forms). Its own list, so it never
+      // picks up the edens_table launch trigger or list-announce broadcasts. 2026-12-10: only for sign-ups that
+      // asked for Tales & Table Talk; a Crunchy Christian Podcast-only sign-up joins its list with no welcome until
+      // Camila approves a CCP welcome (her tap: "I draft one, you test it first").
       emailContent = buildPodcastWelcomeEmail(firstNameHtml);
       welcomeKey = 'podcast';
     }
