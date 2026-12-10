@@ -145,6 +145,15 @@ export function homePair(h: Home): [Domain, Domain] | null {
 // NEVER blended: every other session read filters it out (wired-submit-flow raterRecord, wired-raters, wired-pdf-job).
 
 export const KID_ROLE = 'child_via_parent';
+
+/**
+ * The child's turn has its own switch, the WIRED_KID_TURN_OPEN secret ("true" = on), so the rest of v2 can go live
+ * while the privacy check (FTC COPPA FAQ, down 12/9) is still open. Off = the results page never offers it and
+ * wired-kid refuses (404). Flipping it is a production change: on Camila's go only.
+ */
+export function kidTurnOpen(env: { get(k: string): string | undefined } = Deno.env): boolean {
+  return env.get('WIRED_KID_TURN_OPEN') === 'true';
+}
 export interface KidBank { version: string; set_kind: 'g3_5'; kind: 'kid_turn'; prompt: string; rounds: StatementRound[] }
 
 /** The kid bank with the scoring keys stripped (no wiring on any statement), statements shuffled per call. */

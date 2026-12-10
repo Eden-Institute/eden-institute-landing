@@ -21,7 +21,7 @@
 import { type Domain, ENGINE_VERSION_V2, type Scores } from '../_shared/wired-engine.ts';
 import { buildResultsPayload, type FamilyAnswers, prefsFromAnswers } from '../_shared/wired-submit-core.ts';
 import { approvedCurricula, type Db, familyMapOwnQuestions, familyMapUpgradeFor, helpfulExtraRows, matchDisplayRows, pg } from '../_shared/wired-submit-flow.ts';
-import { homePair, KID_ROLE, pairBlurb, resultsHome } from '../_shared/wired-v2.ts';
+import { homePair, KID_ROLE, kidTurnOpen, pairBlurb, resultsHome } from '../_shared/wired-v2.ts';
 import { type HelpfulExtra, pickHelpfulExtras, withDisplay } from '../_shared/wired-display.ts';
 import { verifyWiredToken } from '../_shared/wired-token.ts';
 import { wiredJson } from '../_shared/wired-gate.ts';
@@ -128,7 +128,7 @@ Deno.serve(async (req) => {
       children.push({
         ...payload, ...v2block, raters,
         // v2 [Nickname]'s turn: grades 3-5, an unlocked child only; kid_turn = her child's own picks once done.
-        kid_turn_allowed: k.unlocked_via !== null && k.grade >= 3 && k.grade <= 5, kid_turn: kidTurn, ...(k.unlocked_via !== null ? { extras } : {}),
+        kid_turn_allowed: kidTurnOpen() && k.unlocked_via !== null && k.grade >= 3 && k.grade <= 5, kid_turn: kidTurn, ...(k.unlocked_via !== null ? { extras } : {}),
         teen_link_allowed: k.unlocked_via !== null && k.grade >= 9,
         observers_allowed: k.unlocked_via === 'blueprint' || k.unlocked_via === 'family_map' || k.unlocked_via === 'pilot',
       });

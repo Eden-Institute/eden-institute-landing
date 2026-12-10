@@ -13,7 +13,7 @@
 import { quizYear, AnswerError } from '../_shared/wired-engine.ts';
 import { cleanStartedAt } from '../_shared/wired-submit-core.ts';
 import { type Db, pg } from '../_shared/wired-submit-flow.ts';
-import { KID_ROLE, type KidBank, publicKidBank, scoreKidTurn } from '../_shared/wired-v2.ts';
+import { KID_ROLE, type KidBank, kidTurnOpen, publicKidBank, scoreKidTurn } from '../_shared/wired-v2.ts';
 import { verifyWiredToken } from '../_shared/wired-token.ts';
 import { wiredJson } from '../_shared/wired-gate.ts';
 import { wiredAccess } from '../_shared/wired-pilot-pass.ts';
@@ -24,6 +24,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 Deno.serve(async (req) => {
   const access = await wiredAccess(req);
   if (!access.ok) return access.response;
+  // Its own switch (WIRED_KID_TURN_OPEN): off until the privacy check is done and Camila says go.
+  if (!kidTurnOpen()) return wiredJson(404, { error: 'not_available' });
   if (req.method !== 'POST') return wiredJson(405, { error: 'method_not_allowed' });
   let body: Record<string, unknown>;
   try {

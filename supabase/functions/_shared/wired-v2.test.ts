@@ -6,7 +6,7 @@ import {
   isRenaissance, PORTRAIT_BLEND, PORTRAIT_NONE, portraitCode, portraitDomain, publicBank, rankDomains, rankWithTies,
   type RaterAnswers, type Scores, scoreRater, tieQuestions, validateBank,
 } from "./wired-engine.ts";
-import { cleanPortraitPick, homePair, type KidBank, missingTieAnswers, nextStep, pairBlurb, portraitText, publicKidBank, resultsHome, scoreKidTurn } from "./wired-v2.ts";
+import { cleanPortraitPick, homePair, type KidBank, kidTurnOpen, missingTieAnswers, nextStep, pairBlurb, portraitText, publicKidBank, resultsHome, scoreKidTurn } from "./wired-v2.ts";
 import { headlineText, homeDots } from "./wired-v2-copy.ts";
 import { cleanAnswers, cleanStartedAt } from "./wired-submit-core.ts";
 import { v2Answers } from "./wired-submit-flow.ts";
@@ -388,4 +388,11 @@ Deno.test("headline words: one source for the page and the PDFs", () => {
   assertEquals(headlineText({ kind: "renaissance" }, "Lily", n), null);
   assertEquals(homeDots({ kind: "blend", wirings: ["maker", "designer"] }, ["maker", "designer", "seeker"]), ["maker", "designer"]);
   assertEquals(homeDots({ kind: "renaissance" }, ["seeker", "maker", "designer"]), ["seeker"]);
+});
+
+Deno.test("the child's turn has its own switch, off unless WIRED_KID_TURN_OPEN is exactly 'true'", () => {
+  const env = (v?: string) => ({ get: (k: string) => (k === "WIRED_KID_TURN_OPEN" ? v : undefined) });
+  assertEquals(kidTurnOpen(env()), false);
+  assertEquals(kidTurnOpen(env("1")), false);
+  assertEquals(kidTurnOpen(env("true")), true);
 });
