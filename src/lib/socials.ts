@@ -16,8 +16,8 @@ export const SOCIALS = [
   { label: "Instagram", href: "https://www.instagram.com/edenstablehomeschoolcurriculum/" },
   { label: "Facebook", href: "https://www.facebook.com/EdensTableHomeschoolCurriculum" },
   { label: "Pinterest", href: "https://www.pinterest.com/TheEdenInstituteBoards/" },
-  // YouTube added 2026-12-10 (Camila, Lane 2: "add the youtube to all the things"): the two-show channel "Garden &
-  // Table with Camila Johnson", handle @TheCrunchyTable (renamed 12/9, Lane 6). Opened in a browser 2026-12-10; its
+  // YouTube added 2026-12-10 (Camila, Lane 2: "add the youtube to all the things"): the two-show channel "The Crunchy
+  // Table with Camila Johnson" (was "Garden & Table" until 12/10), handle @TheCrunchyTable (renamed 12/9, Lane 6). Opened in a browser 2026-12-10; its
   // canonical is youtube.com/channel/UCIC0-nzr3S5Wg_SIrf_fJKw. The old @TalesandTableTalk handle is released ~12/23.
   { label: "YouTube", href: "https://www.youtube.com/@TheCrunchyTable" },
   // Substack ("Letters from Eden's Table") removed 2026-12-08: Camila stopped it on
