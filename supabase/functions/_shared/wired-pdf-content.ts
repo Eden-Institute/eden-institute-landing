@@ -1792,7 +1792,7 @@ export const WIRED_PDF_COPY: WiredPdfCopy = {
    },
    {
     "t": "p",
-    "s": "We never collect information from children under 13: you answer for your younger children yourself."
+    "s": "We never ask children for personal information. For grades 3 to 5 you can add your child's own picks: you read the choices aloud and tap them in yourself, and we save only those picks with your family's results."
    },
    {
     "t": "p",

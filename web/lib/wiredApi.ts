@@ -74,6 +74,9 @@ export const getBank = (set: string, cred?: string) => call<Record<string, unkno
 /** v2 (12/9): what to ask after the how-often answers (tie-breaker round, then the portrait step). Stores nothing. */
 export const nextQuizStep = (body: { bank_version: string; answers: unknown; portrait?: boolean }, cred?: string) =>
   call<Record<string, unknown>>("wired-next", { method: "POST", body, cred });
+/** v2 (12/9): [Nickname]'s turn (grades 3-5), by her results token: the 9 rounds, then her child's picks. */
+export const kidTurn = (body: { action: "bank" | "submit"; token: string; child_id: string; picks?: Record<string, string>; started_at?: string | null }) =>
+  call<Record<string, unknown>>("wired-kid", { method: "POST", body, cred: body.token });
 export const submitQuiz = (body: unknown) => call<Record<string, unknown>>("wired-submit", { method: "POST", body, cred: (body as { token?: unknown })?.token });
 export const getResults = (token: string, childId?: string) =>
   call<Record<string, unknown>>("wired-results", { method: "POST", body: { token, ...(childId ? { child_id: childId } : {}) }, cred: token });

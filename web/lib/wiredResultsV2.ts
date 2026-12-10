@@ -4,18 +4,15 @@
 // Approved already (12/9 6:55 PM, review page WpKtCjUribNRUcXSAyAFJR): the three group names and their members.
 
 import type { Domain } from "../../supabase/functions/_shared/wired-engine";
+import { V2_HEADLINE, V2_HEADLINE_BLEND, WIRED_GROUPS } from "../../supabase/functions/_shared/wired-v2-copy";
 
-export type Group = "thinkers" | "doers" | "wonderers";
-/** Presentation only, never measured (spec "Three groups"). Wheel order goes round the circle in this order. */
-export const GROUPS: { key: Group; name: string; blurb: string; wirings: Domain[] }[] = [
-  { key: "thinkers", name: "Thinkers", blurb: "words, numbers, pictures", wirings: ["storyteller", "organizer", "designer"] },
-  { key: "doers", name: "Doers", blurb: "hands, music, people", wirings: ["maker", "psalmist", "connector"] },
-  { key: "wonderers", name: "Wonderers", blurb: "inner life, creation, faith", wirings: ["ponderer", "cultivator", "seeker"] },
-];
+/** Presentation only, never measured (spec "Three groups"); one source with the PDFs. */
+export const GROUPS = WIRED_GROUPS;
 
 export const V2_RESULTS = {
-  headline: "{name} is a {wiring}, right now.",
-  headlineBlend: "{name} is a {a}-{b} blend, right now.",
+  // One source with the PDFs (supabase/functions/_shared/wired-v2-copy.ts).
+  headline: V2_HEADLINE,
+  headlineBlend: V2_HEADLINE_BLEND,
   isThisHeading: "Is this {name}?",
   sideLine: "A {wiring} with a {side} side",
   askingHeading: "What {name} is quietly asking",
@@ -107,3 +104,18 @@ export const V2_RESULTS_DRAFT = {
  * source list): on the go tap. Switch to /wired when the quiz opens to everyone.
  */
 export const SHARE_LINK = "https://edeninstitute.health/wired/pilot?utm_source=results_share&utm_medium=referral&utm_campaign=learner_quiz_pilot&utm_content=share_card";
+
+// ── [Nickname]'s turn (grades 3-5, spec item 6) ──
+/** APPROVED 12/9 19:12 CT (review page 2, privacy card): the line under the child's-turn button. */
+export const KID_PRIVACY_LINE = "You read the choices aloud and tap what {name} picks, on your own device. We save only those taps with your family's results, the same way we save yours.";
+/** The spec's own words (Wired_Quiz_v2_Redesign.md items 6 + 7); on her go tap with the other screen words. */
+export const KID_TURN = {
+  button: "Want to hear what {name} says?",
+  youSee: "What you see",
+  kidSays: "What {name} says",
+} as const;
+/** DRAFT screen words (on her go tap). */
+export const KID_TURN_DRAFT = {
+  intro: "Read each one aloud to {name}, then tap what {name} picks.",
+  couldNotSave: "We could not save {name}'s picks. Please check your connection and try again.",
+} as const;

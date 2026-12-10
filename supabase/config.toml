@@ -216,6 +216,10 @@ verify_jwt = false
 [functions.wired-next]
 verify_jwt = false
 
+# Wired quiz v2 (12/9): [Nickname]'s turn (grades 3-5), by her results token; dark like wired-results.
+[functions.wired-kid]
+verify_jwt = false
+
 [functions.wired-results]
 verify_jwt = false
 

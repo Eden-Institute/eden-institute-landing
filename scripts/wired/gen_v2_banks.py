@@ -150,3 +150,12 @@ for b in banks:
                  f"on conflict (version) do nothing;\n")
 MIG.write_text("\n".join(parts), encoding="utf-8", newline="\n")
 print("wrote", MIG)
+
+# The child's turn (grades 3-5, spec item 6): the APPROVED grades 3-5 statement bank, 9 rounds read aloud as
+# "Would you rather...?", one tap each (+1 per pick). Its own folder, so the v1 / v2 bank lists never pick it up.
+KID = {"version": "g35-kid-v1", "set_kind": "g3_5", "kind": "kid_turn", "approved_at": "2026-12-09",
+       "source": "Wired_Quiz_v2_Redesign.md (grades 3-5 statement bank, approved 12/9 6:55 PM CT)",
+       "prompt": "Would you rather...?", "rounds": rounds("g35k", G35)}
+(BANKS / "kid").mkdir(exist_ok=True)
+(BANKS / "kid" / "g35-kid-v1.json").write_text(json.dumps(KID, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+print("wrote kid/g35-kid-v1.json")

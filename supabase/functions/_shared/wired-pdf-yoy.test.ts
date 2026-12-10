@@ -5,7 +5,7 @@
 import { assert, assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, type PDFRawStream, PDFRef } from "https://esm.sh/pdf-lib@1.17.1";
 import { DOMAINS, type Domain, type Scores } from "./wired-engine.ts";
-import { bandOfSetKind, type BlueprintData, buildBlueprintPdf, buildFamilyMapPdf, fill, grewTheMost, newInTop3, wiringName, yearOverYear } from "./wired-pdf.ts";
+import { bandOfSetKind, type BlueprintData, buildBlueprintPdf, buildFamilyMapPdf, familyWheelNames, fill, grewTheMost, newInTop3, wiringName, yearOverYear } from "./wired-pdf.ts";
 import { loadBlueprintData, type PdfJob, renderJob } from "./wired-pdf-job.ts";
 
 // ── Fixtures ────────────────────────────────────────────────────────────────
@@ -305,6 +305,7 @@ function installDb(tables: Record<string, Row[]>): Seen[] {
       if (!real.has(key)) return bad(key);
       let pred: (x: unknown) => boolean;
       if (val.startsWith("eq.")) pred = (x) => String(x) === val.slice(3);
+      else if (val.startsWith("neq.")) pred = (x) => String(x) !== val.slice(4);
       else if (val.startsWith("lt.")) pred = (x) => Number(x) < Number(val.slice(3));
       else if (val.startsWith("in.(")) { const set = val.slice(4, -1).split(","); pred = (x) => set.includes(String(x)); }
       else if (val === "is.null") pred = (x) => x === null || x === undefined;
@@ -312,12 +313,17 @@ function installDb(tables: Record<string, Row[]>): Seen[] {
       else throw new Error(`fake PostgREST: operator not modelled: ${part}`);
       rows = rows.filter((r) => pred(r[key]));
     }
-    for (const c of select) if (!real.has(c)) return bad(c);
+    // A renamed JSON read (`alias:column->>key`, Wired v2's portrait pick) checks its base column.
+    const sel = select.map((c) => {
+      const m = /^([a-z_]+):([a-z_]+)->>([a-z_]+)$/.exec(c);
+      return m ? { out: m[1], col: m[2], key: m[3] } : { out: c, col: c, key: null as string | null };
+    });
+    for (const s of sel) if (!real.has(s.col)) return bad(s.col);
     if (order) {
       const { col, desc } = order;
       rows.sort((a, b) => { const x = a[col] as string | number, y = b[col] as string | number; return (x < y ? -1 : x > y ? 1 : 0) * (desc ? -1 : 1); });
     }
-    return j(rows.slice(0, limit).map((r) => Object.fromEntries(select.map((c) => [c, r[c] ?? null]))));
+    return j(rows.slice(0, limit).map((r) => Object.fromEntries(sel.map((s) => [s.out, s.key ? (r[s.col] as Record<string, unknown> | null)?.[s.key] ?? null : r[s.col] ?? null]))));
   }) as typeof fetch;
   return seen;
 }
@@ -397,7 +403,8 @@ Deno.test("yoy loader: Family Map job loads the earlier year for a child who has
   const lastYearSessions = seen.filter((s) => s.path.startsWith("wired_sessions?") && s.path.includes("quiz_year=eq.2026"));
   assertEquals(lastYearSessions.length, 1);
   assertStringIncludes(lastYearSessions[0].path, `child_id=eq.${LILY}&family_id=eq.${FAM}`);
-  assertStringIncludes(lastYearSessions[0].path, "completed_at=not.is.null&is_pilot_retake=eq.false&select=rater_role,bank_version");
+  // Wired v2 (12/9): the child's turn is never counted as another person who answered.
+  assertStringIncludes(lastYearSessions[0].path, "completed_at=not.is.null&is_pilot_retake=eq.false&rater_role=neq.child_via_parent&select=rater_role,bank_version");
   const banks = seen.filter((s) => s.path.startsWith("wired_question_banks?"));
   assertEquals(banks.map((s) => s.path), ["wired_question_banks?version=in.(g68-v1,g35-v1)&select=version,set_kind"]);
 
@@ -443,4 +450,30 @@ Deno.test("yoy loader: last year's mom answered a set that is not a grade band, 
   assertEquals(loaded.children[0].priorYear?.band, null);
   assertEquals(loaded.children[0].questionBand, "6-8");
   assertEquals(yearOverYear(loaded.children[0])!.grades, null);
+});
+
+// ── Wired v2 (2026-12-09): the headline in the PDFs and the Family Map's family wheel (spec items 8 + 10) ──
+
+Deno.test("v2 PDFs: the Blueprint cover carries the approved headline; without one it is unchanged", async () => {
+  const withHead = await pdfLines(await buildBlueprintPdf({ ...base, headline: "Lily is a Maker, right now." }));
+  assertStringIncludes(flat(withHead[0]), "Lily is a Maker, right now.");
+  const without = await pdfLines(await buildBlueprintPdf(base));
+  assert(!flat(without.flat()).includes("Lily is a Maker, right now."));
+  assertEquals(withHead.length, without.length);
+});
+
+Deno.test("v2 Family Map: one family wheel page, the three groups, every wiring, each child beside their home wiring", async () => {
+  const lily: BlueprintData = { ...base, nickname: "Lily", homeDots: ["maker"] };
+  const ben: BlueprintData = { ...base, nickname: "Ben", top3: ["seeker", "ponderer", "maker"], homeDots: ["seeker", "ponderer"] };
+  const pages = await pdfLines(await buildFamilyMapPdf({ children: [lily, ben], now: base.now }));
+  const wheel = pages.filter((p) => flat(p).includes("Your family's wiring wheel"));
+  assertEquals(wheel.length, 1);
+  const lines = wheel[0];
+  for (const g of ["THINKERS", "DOERS", "WONDERERS"]) assert(lines.includes(g), g);
+  for (const d of DOMAINS) assert(lines.includes(wiringName(d)), d);
+  // Children are named under their home wiring(s) only: Lily at Maker; Ben at both halves of his blend.
+  assertEquals(lines.filter((l) => l === "Lily").length, 1);
+  assertEquals(lines.filter((l) => l === "Ben").length, 2);
+  // No homeDots (old data): the top 1 is home.
+  assertEquals(familyWheelNames([{ ...base, nickname: "Ana", homeDots: undefined }]).maker, ["Ana"]);
 });

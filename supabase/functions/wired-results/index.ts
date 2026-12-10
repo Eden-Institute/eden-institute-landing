@@ -18,10 +18,10 @@
 // Renaissance: _shared/wired-v2.ts resultsHome, from her portrait pick on a v2 quiz; a v1 quiz shows the top score as
 // home, her 12/9 19:12 tap) and `pair_blurb` (the approved blurb for home + side / the blend's two, [Nickname] kept).
 
-import { type Domain, type Scores } from '../_shared/wired-engine.ts';
+import { type Domain, ENGINE_VERSION_V2, type Scores } from '../_shared/wired-engine.ts';
 import { buildResultsPayload, type FamilyAnswers, prefsFromAnswers } from '../_shared/wired-submit-core.ts';
-import { approvedCurricula, type Db, familyMapOwnQuestions, familyMapUpgradeFor, helpfulExtraRows, loadBank, matchDisplayRows, pg } from '../_shared/wired-submit-flow.ts';
-import { homePair, pairBlurb, resultsHome } from '../_shared/wired-v2.ts';
+import { approvedCurricula, type Db, familyMapOwnQuestions, familyMapUpgradeFor, helpfulExtraRows, matchDisplayRows, pg } from '../_shared/wired-submit-flow.ts';
+import { homePair, KID_ROLE, pairBlurb, resultsHome } from '../_shared/wired-v2.ts';
 import { type HelpfulExtra, pickHelpfulExtras, withDisplay } from '../_shared/wired-display.ts';
 import { verifyWiredToken } from '../_shared/wired-token.ts';
 import { wiredJson } from '../_shared/wired-gate.ts';
@@ -77,10 +77,10 @@ Deno.serve(async (req) => {
       );
       const r = res?.[0];
       if (!r) continue;
-      const ses = await pg<{ family_answers: FamilyAnswers | null; bank_version: string; portrait_pick: string | null }[]>(
+      const ses = await pg<{ family_answers: FamilyAnswers | null; engine_version: string | null; portrait_pick: string | null }[]>(
         db,
         // Her real quiz, never a pilot 30-day retake (stored with family_answers null), like the PDF loader reads it.
-        `wired_sessions?child_id=eq.${k.id}&family_id=eq.${grant.familyId}&rater_role=eq.mom&quiz_year=eq.${r.quiz_year}&is_pilot_retake=eq.false&select=family_answers,bank_version,portrait_pick:raw_answers->>portrait_pick&limit=1`,
+        `wired_sessions?child_id=eq.${k.id}&family_id=eq.${grant.familyId}&rater_role=eq.mom&quiz_year=eq.${r.quiz_year}&is_pilot_retake=eq.false&select=family_answers,engine_version,portrait_pick:raw_answers->>portrait_pick&limit=1`,
       );
       const snapshot = r.matches_snapshot?.matches ?? [];
       // Display fields are looked up after the stored ranking, by id, and never reorder it (rule 3).
@@ -99,7 +99,9 @@ Deno.serve(async (req) => {
       // W9: each rater's own view for the side by side ("Mom sees / Teen sees", plus each person she invited,
       // by the label she gave, never a name or email). Only for an unlocked child.
       let raters: { role: string; label: string | null; scores: Scores; top3: Domain[] }[] = [];
+      let kidTurn: { top3: Domain[] } | null = null;
       if (k.unlocked_via !== null) {
+        // v2: the child's turn comes back on its own (kid_turn), never in the side by side of people who rated.
         const all = await pg<{ rater_role: string; observer_id: string | null; scores: Scores; top3: Domain[] }[]>(
           db,
           `wired_sessions?child_id=eq.${k.id}&family_id=eq.${grant.familyId}&quiz_year=eq.${r.quiz_year}&completed_at=not.is.null&is_pilot_retake=eq.false&select=rater_role,observer_id,scores,top3&order=completed_at.asc`,
@@ -108,21 +110,25 @@ Deno.serve(async (req) => {
         const labels = new Map(obsIds.length
           ? ((await pg<{ id: string; label: string | null }[]>(db, `wired_observers?id=in.(${obsIds.join(',')})&select=id,label`)) ?? []).map((o) => [o.id, o.label])
           : []);
-        raters = (all ?? []).map((x) => ({ role: x.rater_role, label: x.observer_id ? labels.get(x.observer_id) ?? null : null, scores: x.scores, top3: x.top3 }));
+        const kidRow = (all ?? []).find((x) => x.rater_role === KID_ROLE);
+        kidTurn = kidRow ? { top3: kidRow.top3 } : null;
+        raters = (all ?? []).filter((x) => x.rater_role !== KID_ROLE).map((x) => ({ role: x.rater_role, label: x.observer_id ? labels.get(x.observer_id) ?? null : null, scores: x.scores, top3: x.top3 }));
       }
       // v2 headline block, for an unlocked child only (a locked child keeps the preview alone).
       let v2block = {};
       if (k.unlocked_via !== null && ses?.[0]) {
-        const bank = await loadBank(db, ses[0].bank_version);
+        // A v2 quiz is known by its engine version; the line is the banks' 10 (resultsHome's default).
         const home = resultsHome({
           top3: r.top3, scores: r.blended_scores, renaissance: r.renaissance,
-          v2: bank?.answering === 'most_least', portraitPick: ses[0].portrait_pick, line: bank?.tiebreak?.line,
+          v2: ses[0].engine_version === ENGINE_VERSION_V2, portraitPick: ses[0].portrait_pick,
         });
         const pair = homePair(home);
         v2block = { home, pair_blurb: pair ? pairBlurb(pair[0], pair[1]) : null };
       }
       children.push({
-        ...payload, ...v2block, raters, ...(k.unlocked_via !== null ? { extras } : {}),
+        ...payload, ...v2block, raters,
+        // v2 [Nickname]'s turn: grades 3-5, an unlocked child only; kid_turn = her child's own picks once done.
+        kid_turn_allowed: k.unlocked_via !== null && k.grade >= 3 && k.grade <= 5, kid_turn: kidTurn, ...(k.unlocked_via !== null ? { extras } : {}),
         teen_link_allowed: k.unlocked_via !== null && k.grade >= 9,
         observers_allowed: k.unlocked_via === 'blueprint' || k.unlocked_via === 'family_map' || k.unlocked_via === 'pilot',
       });

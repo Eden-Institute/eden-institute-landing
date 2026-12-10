@@ -14,8 +14,8 @@
 // name are shown after her tap (portraitReveal). Method approved on review page 2, 2026-12-09 19:12 CT.
 
 import {
-  type Bank, closeWirings, type Domain, DOMAINS, type Home, homeWiring, PORTRAIT_BLEND, PORTRAIT_NONE, portraitCode, type RaterAnswers,
-  rankWithTies, type Scores, scoreRater, tieQuestions,
+  AnswerError, type Bank, closeWirings, type Domain, DOMAINS, type Home, homeWiring, PORTRAIT_BLEND, PORTRAIT_NONE, portraitCode, type RaterAnswers,
+  rankDomains, rankWithTies, type Scores, scoreRater, type StatementRound, tieQuestions,
 } from './wired-engine.ts';
 import { WIRED_PDF_COPY } from './wired-pdf-content.ts';
 
@@ -138,6 +138,43 @@ export function pairBlurb(a: Domain, b: Domain): string | null {
 /** The two wirings the side / blend line pairs: home + side, or the blend's two. Null for Renaissance. */
 export function homePair(h: Home): [Domain, Domain] | null {
   return h.kind === 'home' ? [h.wiring, h.side] : h.kind === 'blend' ? h.wirings : null;
+}
+
+// ── [Nickname]'s turn (grades 3-5, spec item 6) ──
+// Stored as its own session (rater_role 'child_via_parent', bank 'g35-kid-v1') and shown beside mom's results,
+// NEVER blended: every other session read filters it out (wired-submit-flow raterRecord, wired-raters, wired-pdf-job).
+
+export const KID_ROLE = 'child_via_parent';
+export interface KidBank { version: string; set_kind: 'g3_5'; kind: 'kid_turn'; prompt: string; rounds: StatementRound[] }
+
+/** The kid bank with the scoring keys stripped (no wiring on any statement), statements shuffled per call. */
+export function publicKidBank(bank: KidBank, random: () => number = Math.random) {
+  return {
+    version: bank.version,
+    prompt: bank.prompt,
+    rounds: bank.rounds.map((r) => ({ id: r.id, options: shuffle(r.options, random).map((o) => ({ id: o.id, text: o.text })) })),
+  };
+}
+
+/**
+ * +1 per pick; each wiring is offered 3 times, so a wiring's score is round(100 x picks / 3). Every round must be
+ * answered with one of its own statements (AnswerError otherwise). Ties keep the fixed wiring order.
+ */
+export function scoreKidTurn(bank: KidBank, picks: Record<string, string>): { scores: Scores; top3: Domain[] } {
+  if (!picks || typeof picks !== 'object') throw new AnswerError('no picks');
+  const known = new Set(bank.rounds.map((r) => r.id));
+  for (const k of Object.keys(picks)) if (!known.has(k)) throw new AnswerError(`unknown round ${k}`);
+  const seen = Object.fromEntries(DOMAINS.map((d) => [d, 0])) as Scores;
+  const got = Object.fromEntries(DOMAINS.map((d) => [d, 0])) as Scores;
+  for (const r of bank.rounds) {
+    for (const o of r.options) seen[o.domain]++;
+    const pick = r.options.find((o) => o.id === picks[r.id]);
+    if (!pick) throw new AnswerError(`round ${r.id}: pick one of its three`);
+    got[pick.domain]++;
+  }
+  const scores = Object.fromEntries(DOMAINS.map((d) => [d, seen[d] ? Math.round((100 * got[d]) / seen[d]) : 0])) as Scores;
+  const zero = Object.fromEntries(DOMAINS.map((d) => [d, 0])) as Scores;
+  return { scores, top3: rankDomains(scores, zero).slice(0, 3) };
 }
 
 // Re-exported for the tests and the results layer.

@@ -30,6 +30,7 @@ import { Observers, type RaterView, SideBySide, TeenLink } from "./WiredRaterPan
 import { W9 } from "../../lib/wiredCopyW9";
 import { DOMAINS, type Domain, type Home } from "../../../supabase/functions/_shared/wired-engine";
 import WiredHomeBlock from "./WiredHomeBlock";
+import WiredKidTurn from "./WiredKidTurn";
 
 interface Match {
   id: string; name: string; because: string[]; served_top3: Domain[]; components: Record<string, number>; esa_state?: string;
@@ -47,6 +48,8 @@ interface ChildResults {
   raters?: RaterView[]; teen_link_allowed?: boolean; observers_allowed?: boolean;
   /** Wired v2 (12/9): the home wiring + the approved pair blurb (wired-results). Absent from an older server. */
   home?: Home; pair_blurb?: string | null;
+  /** Wired v2 (12/9): [Nickname]'s turn (grades 3-5); kid_turn = the child's own top 3 once done. */
+  kid_turn_allowed?: boolean; kid_turn?: { top3: Domain[] } | null;
 }
 
 const TIP_ORDER: TipKind[] = ["try_today", "low_prep", "together"];
@@ -241,6 +244,7 @@ export default function WiredResults() {
     <p className="mt-3">{fill(RESULTS.intro, { name })}</p>
     {child.renaissance && <p className="mt-4 font-semibold">{fill(RESULTS.renaissance, { name })}</p>}
     {child.home && <WiredHomeBlock name={name} home={child.home} pairBlurb={child.pair_blurb ?? null} top3={top3} />}
+    {token && child.kid_turn_allowed && <WiredKidTurn key={child.child_id} token={token} childId={child.child_id} name={name} mine={top3} done={child.kid_turn ?? null} />}
 
     <h2 className="font-display text-2xl mt-8">{fill(RESULTS.top3Heading, { name })}</h2>
     {top3.map((d) => (

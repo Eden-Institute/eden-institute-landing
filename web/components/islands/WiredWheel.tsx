@@ -5,6 +5,7 @@
 
 import type { Domain } from "../../../supabase/functions/_shared/wired-engine";
 import { GROUPS } from "../../lib/wiredResultsV2";
+import { wheelAngle } from "../../../supabase/functions/_shared/wired-v2-copy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 
 const FOREST = "hsl(var(--eden-forest))";
@@ -17,12 +18,8 @@ export default function WiredWheel({ home, top3, label }: { home: Domain[]; top3
   const c = size / 2;
   const r = 112;
   const order = GROUPS.flatMap((g) => g.wirings);
-  // 9 points: 3 per group, 30 degrees apart, so each group sits together with a 60-degree gap before the next.
-  const angle = (i: number) => {
-    const g = Math.floor(i / 3);
-    const k = i % 3;
-    return (-90 + g * 120 - 30 + k * 30) * (Math.PI / 180);
-  };
+  // 9 points: 3 per group, 30 degrees apart, so each group sits together (one rule with the Family Map PDF).
+  const angle = wheelAngle;
   return (
     <figure className="mt-4">
       <svg viewBox={`0 0 ${size} ${size}`} width="100%" style={{ maxWidth: 360 }} role="img" aria-label={label}>

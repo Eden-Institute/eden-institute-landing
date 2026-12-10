@@ -115,7 +115,8 @@ export async function processRaterSubmission(db: Db, ctx: RaterContext, bankVers
 
   for (let attempt = 0; attempt < 2; attempt++) {
     const sessions = await pg<{ id: string; rater_role: "mom" | "teen" | "observer"; bank_version: string; raw_answers: RaterAnswers; family_answers: FamilyAnswers | null }[]>(db,
-      `wired_sessions?child_id=eq.${ctx.childId}&quiz_year=eq.${ctx.quizYear}&completed_at=not.is.null&is_pilot_retake=eq.false&select=id,rater_role,bank_version,raw_answers,family_answers&order=id.asc`);
+      // v2: the child's turn (child_via_parent) is never blended.
+      `wired_sessions?child_id=eq.${ctx.childId}&quiz_year=eq.${ctx.quizYear}&completed_at=not.is.null&is_pilot_retake=eq.false&rater_role=neq.child_via_parent&select=id,rater_role,bank_version,raw_answers,family_answers&order=id.asc`);
     const mom = (sessions ?? []).find((s) => s.rater_role === "mom");
     if (!mom?.family_answers) return { status: "no_mom_quiz" };
     const raters: BlendInput[] = [];

@@ -11,6 +11,7 @@
 import type { Domain, Home } from "../../../supabase/functions/_shared/wired-engine";
 import { fill } from "../../lib/wiredCopy";
 import { DEEPER, V2_RESULTS, V2_RESULTS_DRAFT } from "../../lib/wiredResultsV2";
+import { headlineText, homeDots } from "../../../supabase/functions/_shared/wired-v2-copy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import WiredShareCard from "./WiredShareCard";
 import WiredWheel from "./WiredWheel";
@@ -19,19 +20,13 @@ const wname = (d: Domain) => WIRING_WRITEUPS[d].name;
 /** Approved copy writes [Nickname]; the shared copy layer uses {name}. */
 const nick = (s: string, name: string) => fill(s.replace(/\[Nickname\]/g, "{name}"), { name });
 
-/** The headline line; null for a Renaissance profile (its approved line stays above instead). */
-export function headlineFor(home: Home, name: string): string | null {
-  if (home.kind === "renaissance") return null;
-  if (home.kind === "blend") return fill(V2_RESULTS.headlineBlend, { name, a: wname(home.wirings[0]), b: wname(home.wirings[1]) });
-  return fill(V2_RESULTS.headline, { name, wiring: wname(home.wiring) });
-}
 
 export default function WiredHomeBlock({ name, home, pairBlurb, top3 }: { name: string; home: Home; pairBlurb: string | null; top3: Domain[] }) {
   const lead: Domain = home.kind === "home" ? home.wiring : home.kind === "blend" ? home.wirings[0] : top3[0];
   const deep = DEEPER[lead];
   const w = WIRING_WRITEUPS[lead];
-  const headline = headlineFor(home, name);
-  const homeDots: Domain[] = home.kind === "home" ? [home.wiring] : home.kind === "blend" ? [...home.wirings] : [top3[0]];
+  const headline = headlineText(home, name, wname);
+  const dots = homeDots(home, top3);
   return (
     <section className="mt-6" data-v2="home">
       {headline && <p className="font-display text-2xl" data-testid="v2-headline">{headline}</p>}
@@ -54,13 +49,13 @@ export default function WiredHomeBlock({ name, home, pairBlurb, top3 }: { name: 
       <p className="mt-2">{deep.hardDay}</p>
 
       <h2 className="font-display text-2xl mt-8">{fill(V2_RESULTS_DRAFT.wheelHeading, { name })}</h2>
-      <WiredWheel home={homeDots} top3={top3} label={`${headline ?? ""} ${top3.map(wname).join(", ")}`.trim()} />
+      <WiredWheel home={dots} top3={top3} label={`${headline ?? ""} ${top3.map(wname).join(", ")}`.trim()} />
 
       <h2 className="font-display text-2xl mt-8">{fill(V2_RESULTS.wiredLikeHeading, { name })}</h2>
       <p className="mt-2">{w.bibleLabel}: {w.bible}</p>
       <p className="mt-2">{deep.wiredLike}</p>
 
-      <WiredShareCard name={name} headline={headline} home={homeDots} top3={top3} />
+      <WiredShareCard name={name} headline={headline} home={dots} top3={top3} />
     </section>
   );
 }

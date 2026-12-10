@@ -1,12 +1,13 @@
 // Wired quiz v2 (2026-12-09): most / least scoring, the tie-breaker round, the portrait step and the home wiring.
 // Spec: Wired_Quiz_v2_Redesign.md "Build spec for Lane 2".
-import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertStringIncludes, assertThrows } from "jsr:@std/assert@1";
 import {
   AnswerError, type Bank, blend, closeWirings, DOMAINS, type Domain, ENGINE_VERSION, ENGINE_VERSION_V2, homeWiring,
   isRenaissance, PORTRAIT_BLEND, PORTRAIT_NONE, portraitCode, portraitDomain, publicBank, rankDomains, rankWithTies,
   type RaterAnswers, type Scores, scoreRater, tieQuestions, validateBank,
 } from "./wired-engine.ts";
-import { cleanPortraitPick, homePair, missingTieAnswers, nextStep, pairBlurb, portraitText, resultsHome } from "./wired-v2.ts";
+import { cleanPortraitPick, homePair, type KidBank, missingTieAnswers, nextStep, pairBlurb, portraitText, publicKidBank, resultsHome, scoreKidTurn } from "./wired-v2.ts";
+import { headlineText, homeDots } from "./wired-v2-copy.ts";
 import { cleanAnswers, cleanStartedAt } from "./wired-submit-core.ts";
 import { v2Answers } from "./wired-submit-flow.ts";
 import { WIRED_PDF_COPY } from "./wired-pdf-content.ts";
@@ -338,4 +339,53 @@ Deno.test("pair blurb: the approved blurb for any order of the two wirings", () 
   let n = 0;
   for (const a of DOMAINS) for (const b of DOMAINS) if (a !== b) { assert(pairBlurb(a, b), `${a}+${b}`); n++; }
   assertEquals(n, 72);
+});
+
+// ── [Nickname]'s turn (grades 3-5, item 6) ──
+
+const KID: KidBank = JSON.parse(Deno.readTextFileSync(new URL("./wired-banks/kid/g35-kid-v1.json", import.meta.url)));
+const MIG = Deno.readTextFileSync(new URL("../../migrations/20261210020000_wired_v2_child_turn.sql", import.meta.url)).replace(/\r\n/g, "\n");
+const W3 = Deno.readTextFileSync(new URL("../../migrations/20261119174139_wired_w3_submit_rpc.sql", import.meta.url)).replace(/\r\n/g, "\n");
+
+Deno.test("kid bank = the approved grades 3-5 statement bank, read as 'Would you rather...?'", () => {
+  assertEquals(KID.version, "g35-kid-v1");
+  assertEquals(KID.prompt, "Would you rather...?");
+  const g35 = load("g35-v2").tiebreak!.rounds;
+  assertEquals(KID.rounds.map((r) => r.options.map((o) => [o.domain, o.text])), g35.map((r) => r.options.map((o) => [o.domain, o.text])));
+  assert(!JSON.stringify(publicKidBank(KID)).includes("domain"));
+});
+
+Deno.test("kid turn: +1 per pick, each wiring offered 3 times (score = 100 x picks / 3); every round answered", () => {
+  // Pick Maker whenever it is offered, else the first statement.
+  const picks = Object.fromEntries(KID.rounds.map((r) => [r.id, (r.options.find((o) => o.domain === "maker") ?? r.options[0]).id]));
+  const r = scoreKidTurn(KID, picks);
+  assertEquals(r.scores.maker, 100);
+  assertEquals(r.top3[0], "maker");
+  assertEquals(DOMAINS.reduce((n, d) => n + Math.round((r.scores[d] * 3) / 100), 0), 9);
+  const { [KID.rounds[0].id]: _drop, ...short } = picks;
+  assertThrows(() => scoreKidTurn(KID, short), AnswerError);
+  assertThrows(() => scoreKidTurn(KID, { ...picks, [KID.rounds[0].id]: KID.rounds[1].options[0].id }), AnswerError);
+  assertThrows(() => scoreKidTurn(KID, { ...picks, "g35k-r99": "x" }), AnswerError);
+});
+
+Deno.test("child's-turn migration: role allowed, kid bank seeded inactive, and the RPC changes by exactly ONE line", () => {
+  assertStringIncludes(MIG, "check (rater_role in ('mom', 'teen', 'observer', 'child_via_parent'))");
+  const seed = /values \('g35-kid-v1', 'g3_5', \$bank\$([\s\S]*?)\$bank\$::jsonb, false, '2026-12-09'\)\non conflict \(version\) do nothing;/.exec(MIG);
+  assert(seed, "kid bank insert");
+  assertEquals(JSON.parse(seed![1]), KID);
+  const fn = (s: string) => s.slice(s.indexOf("create or replace function public.wired_submit(p jsonb)"), s.indexOf("grant execute on function public.wired_submit(jsonb) to service_role;"));
+  const before = fn(W3).split("\n"), after = fn(MIG).split("\n");
+  assertEquals(after.length, before.length + 1);
+  const added = after.filter((l, i) => l !== before[i - (i > after.findIndex((x, k) => x !== before[k]) ? 1 : 0)]);
+  assertEquals(added.map((l) => l.trim()), ["and rater_role <> 'child_via_parent'"]);
+  assertEquals(after.filter((l) => !l.includes("child_via_parent")), before);
+});
+
+Deno.test("headline words: one source for the page and the PDFs", () => {
+  const n = (d: Domain) => WIRED_PDF_COPY.writeups[d].name;
+  assertEquals(headlineText({ kind: "home", wiring: "maker", side: "designer", by: "portrait" }, "Lily", n), "Lily is a Maker, right now.");
+  assertEquals(headlineText({ kind: "blend", wirings: ["maker", "designer"] }, "Lily", n), "Lily is a Maker-Designer blend, right now.");
+  assertEquals(headlineText({ kind: "renaissance" }, "Lily", n), null);
+  assertEquals(homeDots({ kind: "blend", wirings: ["maker", "designer"] }, ["maker", "designer", "seeker"]), ["maker", "designer"]);
+  assertEquals(homeDots({ kind: "renaissance" }, ["seeker", "maker", "designer"]), ["seeker"]);
 });

@@ -317,7 +317,8 @@ async function raterRecord(db: Db, sub: Submission, year: number): Promise<{ fam
   if (!childId) return { ...none, familyId };
   const sessions = await pg<{ id: string; rater_role: 'mom' | 'teen' | 'observer'; bank_version: string; raw_answers: Submission['answers'] }[]>(
     db,
-    `wired_sessions?child_id=eq.${childId}&family_id=eq.${familyId}&quiz_year=eq.${year}&completed_at=not.is.null&is_pilot_retake=eq.false&select=id,rater_role,bank_version,raw_answers&order=id.asc`,
+    // v2: the child's turn (child_via_parent) is never blended (and the RPC's blend guard leaves it out too).
+    `wired_sessions?child_id=eq.${childId}&family_id=eq.${familyId}&quiz_year=eq.${year}&completed_at=not.is.null&is_pilot_retake=eq.false&rater_role=neq.child_via_parent&select=id,rater_role,bank_version,raw_answers&order=id.asc`,
   );
   const raters: BlendInput[] = [];
   let momDone = false;

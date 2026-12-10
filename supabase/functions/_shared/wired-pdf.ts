@@ -16,6 +16,7 @@ import * as F from "../constitution-pdf/fonts-b64.ts";
 import { WIRED_PDF_COPY as COPY, type CopyItem } from "./wired-pdf-content.ts";
 import { DOMAINS, type Domain, type Scores } from "./wired-engine.ts";
 import { WIRED_IS_PUBLIC } from "./wired-launch.ts";
+import { FAMILY_WHEEL_HEADING, wheelAngle, WIRED_GROUPS } from "./wired-v2-copy.ts";
 
 // ── Data the builders take ──────────────────────────────────────────────────
 
@@ -57,6 +58,10 @@ export interface BlueprintData {
   questionBand?: QuestionBand | null;
   /** The most recent EARLIER quiz year's results for this child: the year-over-year page shows only when present. */
   priorYear?: PriorYear | null;
+  /** Wired v2 (12/9): the approved headline ("Lily is a Maker, right now."); null/absent = none (Renaissance, old data). */
+  headline?: string | null;
+  /** Wired v2: the wiring(s) the family wheel fills in as this child's home. Absent = the top 1. */
+  homeDots?: Domain[];
 }
 
 /** The grade band a question set asks about, as the Blueprint prints it. */
@@ -441,6 +446,7 @@ function writeBlueprint(w: Writer, d: BlueprintData) {
   w.y = PAGE_H - 210;
   w.text("FEARFULLY & WONDERFULLY WIRED", { font: w.f.caps, size: 10, color: C.olive, center: true, after: 14 });
   w.text(fill(after(cover, "Heading:"), { ...v, "Month Year": monthYear(now) }), { font: w.f.head, size: 28, color: C.forest, center: true, lead: 34, after: 26 });
+  if (d.headline) w.text(d.headline, { font: w.f.headI, size: 17, color: C.forest, center: true, after: 18 });
   for (const it of cover.filter((i) => !/^(Heading|Small line):/.test(i.s))) w.text(fill(it.s, v));
   const smallLine = after(cover, "Small line:");
   w.small(d.observerCount > 0
@@ -719,6 +725,9 @@ export async function buildFamilyMapPdf(d: FamilyMapData): Promise<Uint8Array> {
   w.y -= 10;
   for (const c of d.children) w.text(`${c.nickname}: ${c.top3.slice(0, 3).map(wiringName).join(", ")}`, { font: w.f.bodyB, center: true, after: 2 });
 
+  // Wired v2 (12/9, spec item 8): the family wheel.
+  writeFamilyWheel(w, d.children);
+
   // Her teaching wiring (only once she has answered her own questions)
   if (d.mom) {
     const mp = momPages(d.mom);
@@ -773,6 +782,48 @@ export async function buildFamilyMapPdf(d: FamilyMapData): Promise<Uint8Array> {
   return await w.doc.save({ useObjectStreams: true });
 }
 
+/** Which children sit at each wiring of the family wheel: home wirings (filled) by nickname. */
+export function familyWheelNames(children: BlueprintData[]): Record<Domain, string[]> {
+  const out = Object.fromEntries(DOMAINS.map((d) => [d, [] as string[]])) as Record<Domain, string[]>;
+  for (const c of children) for (const d of c.homeDots ?? c.top3.slice(0, 1)) out[d].push(c.nickname);
+  return out;
+}
+
+/**
+ * The family wheel (Wired v2, spec item 8): the nine wirings round a circle in their three groups (Thinkers, Doers,
+ * Wonderers), each child's nickname beside their home wiring. Presentation only, like the results page's wheel.
+ */
+function writeFamilyWheel(w: Writer, children: BlueprintData[]) {
+  w.newPage();
+  w.h1(FAMILY_WHEEL_HEADING);
+  const names = familyWheelNames(children);
+  const order = WIRED_GROUPS.flatMap((g) => g.wirings);
+  const cx = PAGE_W / 2, r = 150, cy = w.y - 60 - r;
+  w.page.drawCircle({ x: cx, y: cy, size: r, borderColor: C.softGold, borderWidth: 1 });
+  WIRED_GROUPS.forEach((g, gi) => {
+    const a = (-90 + gi * 120) * (Math.PI / 180);
+    const t = g.name.toUpperCase(), sz = 10;
+    const tw = w.f.caps.widthOfTextAtSize(t, sz);
+    // PDF y grows upward: mirror the screen angle.
+    w.page.drawText(t, { x: cx + Math.cos(a) * 80 - tw / 2, y: cy - Math.sin(a) * 80 - sz / 2, size: sz, font: w.f.caps, color: C.olive });
+  });
+  order.forEach((d, i) => {
+    const a = wheelAngle(i);
+    const x = cx + Math.cos(a) * r, y = cy - Math.sin(a) * r;
+    const filled = names[d].length > 0;
+    w.page.drawCircle({ x, y, size: filled ? 9 : 6, color: filled ? C.forest : C.cream, borderColor: filled ? C.forest : C.softGold, borderWidth: 1.2 });
+    const lx = cx + Math.cos(a) * (r + 34), ly = cy - Math.sin(a) * (r + 34);
+    const label = wiringName(d);
+    const font = filled ? w.f.bodyB : w.f.body;
+    w.page.drawText(label, { x: lx - font.widthOfTextAtSize(label, 11) / 2, y: ly, size: 11, font, color: filled ? C.forest : C.light });
+    if (filled) {
+      const kids = names[d].join(", ");
+      w.page.drawText(kids, { x: lx - w.f.bodyI.widthOfTextAtSize(kids, 10) / 2, y: ly - 13, size: 10, font: w.f.bodyI, color: C.body });
+    }
+  });
+  w.y = cy - r - 60;
+}
+
 export function sharedWirings(children: BlueprintData[]): { wiring: Domain; names: string[] }[] {
   const out: { wiring: Domain; names: string[] }[] = [];
   for (const dom of DOMAINS) {
@@ -824,6 +875,7 @@ export async function buildFreeResultsPdf(d: FreeResultsData): Promise<Uint8Arra
   const top = block("results", "Top of the page");
   w.text("FEARFULLY & WONDERFULLY WIRED", { font: w.f.caps, size: 10, color: C.olive, after: 10 });
   w.h1(fill(after(top, "Heading:"), v));
+  if (d.headline) w.text(d.headline, { font: w.f.headI, size: 16, color: C.forest, after: 8 });
   w.text(fill(after(top, "Under it:"), v));
   if (d.renaissance) w.text(fill(block("results", "Renaissance profile (only when the top 5 are within 10 points)")[0].s, v), { font: w.f.bodyB });
 

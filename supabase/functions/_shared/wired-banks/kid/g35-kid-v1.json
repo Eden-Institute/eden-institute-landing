@@ -1,0 +1,190 @@
+{
+  "version": "g35-kid-v1",
+  "set_kind": "g3_5",
+  "kind": "kid_turn",
+  "approved_at": "2026-12-09",
+  "source": "Wired_Quiz_v2_Redesign.md (grades 3-5 statement bank, approved 12/9 6:55 PM CT)",
+  "prompt": "Would you rather...?",
+  "rounds": [
+    {
+      "id": "g35k-r1",
+      "options": [
+        {
+          "id": "g35k-r1a",
+          "domain": "storyteller",
+          "text": "hear one more chapter of a read-aloud"
+        },
+        {
+          "id": "g35k-r1b",
+          "domain": "organizer",
+          "text": "solve a tricky riddle or puzzle"
+        },
+        {
+          "id": "g35k-r1c",
+          "domain": "designer",
+          "text": "draw a map of a made-up land"
+        }
+      ]
+    },
+    {
+      "id": "g35k-r2",
+      "options": [
+        {
+          "id": "g35k-r2a",
+          "domain": "maker",
+          "text": "build a fort out of boxes and blankets"
+        },
+        {
+          "id": "g35k-r2b",
+          "domain": "psalmist",
+          "text": "learn a new song by ear"
+        },
+        {
+          "id": "g35k-r2c",
+          "domain": "connector",
+          "text": "plan a game for the whole family"
+        }
+      ]
+    },
+    {
+      "id": "g35k-r3",
+      "options": [
+        {
+          "id": "g35k-r3a",
+          "domain": "ponderer",
+          "text": "sit somewhere quiet and just think"
+        },
+        {
+          "id": "g35k-r3b",
+          "domain": "cultivator",
+          "text": "look for bugs and birds in the yard"
+        },
+        {
+          "id": "g35k-r3c",
+          "domain": "seeker",
+          "text": "ask a big question about God"
+        }
+      ]
+    },
+    {
+      "id": "g35k-r4",
+      "options": [
+        {
+          "id": "g35k-r4a",
+          "domain": "storyteller",
+          "text": "make up a story and tell it out loud"
+        },
+        {
+          "id": "g35k-r4b",
+          "domain": "maker",
+          "text": "take apart an old gadget to see inside"
+        },
+        {
+          "id": "g35k-r4c",
+          "domain": "ponderer",
+          "text": "work out a problem alone before asking anyone"
+        }
+      ]
+    },
+    {
+      "id": "g35k-r5",
+      "options": [
+        {
+          "id": "g35k-r5a",
+          "domain": "organizer",
+          "text": "sort a messy drawer into neat groups"
+        },
+        {
+          "id": "g35k-r5b",
+          "domain": "psalmist",
+          "text": "drum a beat on the table"
+        },
+        {
+          "id": "g35k-r5c",
+          "domain": "cultivator",
+          "text": "plant seeds and watch them grow"
+        }
+      ]
+    },
+    {
+      "id": "g35k-r6",
+      "options": [
+        {
+          "id": "g35k-r6a",
+          "domain": "designer",
+          "text": "rearrange a room so it looks just right"
+        },
+        {
+          "id": "g35k-r6b",
+          "domain": "connector",
+          "text": "help a younger child who is stuck"
+        },
+        {
+          "id": "g35k-r6c",
+          "domain": "seeker",
+          "text": "talk about whether a character did the right thing"
+        }
+      ]
+    },
+    {
+      "id": "g35k-r7",
+      "options": [
+        {
+          "id": "g35k-r7a",
+          "domain": "storyteller",
+          "text": "write a letter or a funny story"
+        },
+        {
+          "id": "g35k-r7b",
+          "domain": "psalmist",
+          "text": "play or sing along with music"
+        },
+        {
+          "id": "g35k-r7c",
+          "domain": "seeker",
+          "text": "wonder out loud why God made something the way He did"
+        }
+      ]
+    },
+    {
+      "id": "g35k-r8",
+      "options": [
+        {
+          "id": "g35k-r8a",
+          "domain": "organizer",
+          "text": "keep score and figure out who is winning"
+        },
+        {
+          "id": "g35k-r8b",
+          "domain": "connector",
+          "text": "work on a project with a friend"
+        },
+        {
+          "id": "g35k-r8c",
+          "domain": "ponderer",
+          "text": "spend an afternoon alone in a cozy spot"
+        }
+      ]
+    },
+    {
+      "id": "g35k-r9",
+      "options": [
+        {
+          "id": "g35k-r9a",
+          "domain": "designer",
+          "text": "design a Lego build with no instructions"
+        },
+        {
+          "id": "g35k-r9b",
+          "domain": "maker",
+          "text": "help cook supper, measuring and stirring"
+        },
+        {
+          "id": "g35k-r9c",
+          "domain": "cultivator",
+          "text": "take care of a pet or a farm animal"
+        }
+      ]
+    }
+  ]
+}
