@@ -157,6 +157,29 @@ const rhythm = [
         </video>
       </section>
 
+      {/* 2026-12-10, Camila: "the CCP Podcast trailer should also be on the website" (the header button now says
+          "Listen to the Podcasts"). Her sister show's trailer, next to the TTT one, the same treatment: Lane 6's
+          render in the TTT v5 layout (CCP_Trailer_E00_v1_2026-12-09.mp4, 1:43.8, approved in Lane 6 12/9 "Looks
+          great, put it up"; YouTube copy EGCYEFuqzbk). Self-hosted, preload="none". Launch facts: every Monday from
+          January 4, 2027 on the Ultimate Homeschool Podcast Network (L6 12/9, per Gina 12/2 + Felice 12/9). */}
+      <section class="wrap video" aria-labelledby="ccp-heading">
+        <h2 id="ccp-heading">The Crunchy Christian Podcast</h2>
+        <p class="video-note">
+          Camila's weekly show for moms. New episodes every Monday from January 4 on the
+          <a href="https://ultimateradioshow.com/crunchy-christian-podcast/">Ultimate Homeschool Podcast Network</a>.
+        </p>
+        <video
+          controls
+          playsinline
+          preload="none"
+          poster="/podcast/ccp-trailer-poster.jpg"
+          width="1280"
+          height="720"
+        >
+          <source src="/podcast/ccp-trailer.mp4" type="video/mp4" />
+        </video>
+      </section>
+
       <section class="signup" id="join" aria-labelledby="join-heading">
         <div class="wrap signup-inner">
           <h2 id="join-heading">Be the first to hear</h2>
@@ -376,14 +399,17 @@ const rhythm = [
   }
 
   /* Linen on Espresso, like the line around it; the underline marks it as a link. */
-  .launch a {
+  .launch a,
+  .video-note a {
     color: inherit;
     text-decoration: underline;
     text-underline-offset: 0.18em;
   }
 
   .launch a:hover,
-  .launch a:focus-visible {
+  .launch a:focus-visible,
+  .video-note a:hover,
+  .video-note a:focus-visible {
     text-decoration-thickness: 2px;
   }
 
@@ -413,6 +439,10 @@ const rhythm = [
 
   .video h2 {
     margin-top: 1.5rem;
+  }
+
+  .video .video-note {
+    margin: 0.25rem 0 1rem;
   }
 
   .video video {

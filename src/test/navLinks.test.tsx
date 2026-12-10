@@ -42,7 +42,7 @@ describe("src/lib/navLinks.ts", () => {
 
   it("holds the podcast link (founder, 2026-09-18)", () => {
     expect([NAV_PODCAST.label, NAV_PODCAST.href, NAV_PODCAST.cta]).toEqual([
-      "Listen to the Podcast",
+      "Listen to the Podcasts",
       "/tales-and-table-talk",
       "nav-podcast",
     ]);
@@ -115,7 +115,7 @@ describe("SPA Navbar renders the shared list", () => {
     expectLinks(container, NAV_BUTTONS);
     expectLinks(container, [NAV_PODCAST]);
     expect(
-      within(container).getByRole("link", { name: "Listen to the Podcast" }).getAttribute("data-cta"),
+      within(container).getByRole("link", { name: "Listen to the Podcasts" }).getAttribute("data-cta"),
     ).toBe("nav-podcast");
   });
 
