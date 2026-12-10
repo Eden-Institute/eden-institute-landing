@@ -77,7 +77,7 @@ PONDERER_S12 = {
     "teen": "reflect, set goals for yourself, or just think things through",
     "adult": "get time alone to think or reflect",
 }
-INSTR_DRAFT = {   # most / least wording of the approved v1 instructions (DRAFT: shown word for word on her go tap)
+INSTR_DRAFT = {   # most / least wording of the approved v1 instructions: APPROVED on her go tap, L2 2026-12-09 ~20:00 CT
     "child": "Think about your child over the past month. For each moment, tap the answer that sounds MOST like your child right now, then the one that sounds LEAST like them. There are no wrong answers: every choice is a strength.",
     "teen": "Think about yourself over the past month. For each moment, tap the answer that sounds MOST like you right now, then the one that sounds LEAST like you. There are no wrong answers: every choice is a strength.",
     "adult": "This part is about you, not your child. Think about yourself over the past month. For each moment, tap the answer that sounds MOST like you right now, then the one that sounds LEAST like you. There are no wrong answers: every choice is a strength.",
@@ -108,7 +108,7 @@ def v2(v1name, kind, statements=None, prompt=PROMPT_CHILD, pending=()):
     for k in ("frequency_stem", "scale", "scenarios", "frequency", "teaching_style"):
         if k in b:
             out[k] = b[k]
-    pend = ["instructions: most / least wording (draft)"]
+    pend = []   # everything approved: page 2 (19:12) + the screen words on her go tap (~20:00)
     s12 = next(o for s in out["scenarios"] if s["id"].endswith("-s12") for o in s["options"] if o["domain"] == "ponderer")
     s12["text"] = PONDERER_S12[v1name]
     if statements:

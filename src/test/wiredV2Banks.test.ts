@@ -42,7 +42,19 @@ describe("wired v2 banks", () => {
     }
   });
 
-  it("lists what is still pending, so the go tap can name it (page 2, 12/9 19:12, settled everything else)", () => {
-    for (const b of banks) expect(b.pending).toEqual(["instructions: most / least wording (draft)"]);
+  it("nothing pending: page 2 (12/9 19:12) and her go tap (the screen words) approved everything", () => {
+    for (const b of banks) expect(b.pending).toEqual([]);
+  });
+
+  it("the activation migration flips every set from v1 to v2 in one go, and only banks with nothing pending", () => {
+    const act = readdirSync(migDir).filter((f) => /_wired_v2_activate\.sql$/.test(f));
+    expect(act).toHaveLength(1);
+    const sql = read(join(migDir, act[0])).split(String.fromCharCode(10)).filter((l) => !l.trim().startsWith("--")).join(" ");
+    for (const b of banks) {
+      expect(b.pending).toEqual([]);
+      expect(sql).toContain(`'${b.version}'`);
+      expect(sql).toContain(`'${b.version.replace("-v2", "-v1")}'`);
+    }
+    expect(sql).not.toContain("g35-kid-v1");
   });
 });
