@@ -398,6 +398,8 @@ async function fetchZeroReadings(todayCt: string): Promise<ZeroReading[]> {
     newest('free_week_sends', 'magnet_email_queue', 'sent_at', 'status=eq.sent'),
     newest('oy_visits', 'page_views', 'occurred_at', `${human}&path=like./online-year*&path=not.like./online-year/sign-in*`),
     newest('oy_clicks', 'cta_events', 'occurred_at', `${human}&or=(cta.ilike.*online-year*,and(path.like./online-year*,path.not.like./online-year/sign-in*))`),
+    // Bots INCLUDED on purpose: the page's own JavaScript writes these rows, so none at all = the pages broke.
+    newest('oy_pages_alive', 'page_views', 'occurred_at', 'path=like./online-year*&path=not.like./online-year/sign-in*'),
     newest('starter_visits', 'page_views', 'occurred_at', `${human}&path=like./starter*`),
     newest('books_visits', 'page_views', 'occurred_at', `${human}&or=(path.like./books*,path.like./back-to-eden*)`),
     newest('shop_clicks', 'cta_events', 'occurred_at', `${human}&or=(path.like./starter*,path.like./books*,path.like./back-to-eden*)`),

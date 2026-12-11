@@ -144,6 +144,8 @@ export interface HealthCheck {
   /** true = pass, false = problem, null = could not be checked. */
   ok: boolean | null;
   detail: string;
+  /** A pass worth a grey line (zero-alarms.ts noteUnless): shown, never an alarm or a subject flag. */
+  note?: boolean;
 }
 
 /** Queue table name -> the plain name the founder knows it by. */

@@ -37,18 +37,64 @@ function addDays(ymd: string, n: number): string {
 const byKey = (readings: ZeroReading[], todayCt: string) =>
   Object.fromEntries(evaluateZeroAlarms(readings, todayCt).map((c) => [c.key, c]));
 
-Deno.test('the 12/6 miss: Online Year clicks last seen 11/28 raise the alarm on the 12/4 digest, not before', () => {
+Deno.test('the 12/6 miss: Online Year clicks last seen 11/28 are NOTED on the 12/4 digest, not before', () => {
   // The last real Online Year click before the 12/6 fix (#902): 2 checkout-starts on 11/28 (cta_events,
   // non-bot; owner sign-in clicks are not counted). Nothing in the digest said so for 8 days.
+  // Since 12/11 (founder: "just note it so it doesn't flag a concern unless there is one") a quiet
+  // Online Year is a grey note while the pages still get visits of any kind.
   const r = (todayCt: string) => allYesterday(todayCt).map((x) => x.key === 'oy_clicks' ? { ...x, lastSeen: '2026-11-28T22:17:55Z' } : x);
-  // 12/3 digest: quiet 11/29-12/2 = 4 days, under the 5-day alarm.
-  assertEquals(byKey(r('2026-12-03'), '2026-12-03').zero_oy_clicks.ok, true);
-  // 12/4 digest: quiet 11/29-12/3 = 5 days -> alarm, two days before anyone saw it by hand.
+  // 12/3 digest: quiet 11/29-12/2 = 4 days, under the 5-day line: plain pass, no note.
+  const before = byKey(r('2026-12-03'), '2026-12-03').zero_oy_clicks;
+  assertEquals(before.ok, true);
+  assertEquals(before.note, undefined);
+  // 12/4 digest: quiet 11/29-12/3 = 5 days -> still said, as a note, two days before anyone saw it by hand.
   const c = byKey(r('2026-12-04'), '2026-12-04').zero_oy_clicks;
-  assertEquals(c.ok, false);
+  assertEquals(c.ok, true);
+  assertEquals(c.note, true);
   assertStringIncludes(c.detail, 'No Online Year button clicks for 5 days (last one Nov 28');
-  assertStringIncludes(c.detail, 'Something may be broken');
-  assert(hasHealthProblem([c]));
+  // Crawlers never click: page visits prove the pages open, not that the buttons work, so the clicks note says no more.
+  assertStringIncludes(c.detail, 'the pages are still opening, and few families are visiting them');
+  assert(!c.detail.includes('nothing looks broken'));
+  assert(!c.detail.includes('Something may be broken'));
+  assertEquals(hasHealthProblem([c]), false);
+});
+
+Deno.test('12/11 digest as it really read: Online Year quiet is two grey notes, no alarm, no subject flag', () => {
+  // Real rows: last human Online Year visit 12/6, last Online Year click 11/28, last visit of any kind 12/10.
+  const today = '2026-12-11';
+  const readings = allYesterday(today).map((x) =>
+    x.key === 'oy_visits' ? { ...x, lastSeen: '2026-12-06T16:38:36Z' }
+    : x.key === 'oy_clicks' ? { ...x, lastSeen: '2026-11-28T22:17:55Z' }
+    : x.key === 'oy_pages_alive' ? { ...x, lastSeen: '2026-12-10T09:34:40Z' }
+    : x);
+  const checks = evaluateZeroAlarms(readings, today);
+  assertEquals(hasHealthProblem(checks), false);
+  const html = zeroAlarmsHtml(checks);
+  assert(!html.includes('#8B2E2E'), 'no red list');
+  assert(!html.includes('Something may be broken'));
+  assertStringIncludes(html, 'No visitors on the Online Year pages for 4 days (last one Dec 6). A quiet stretch, noted only');
+  assertStringIncludes(html, `${ZERO_WATCHES.length - 2} of ${ZERO_WATCHES.length} normal, 2 noted.`);
+  const text = zeroAlarmsTextLines(checks);
+  assertStringIncludes(text[0], 'Should not be zero: no alarms');
+  assertEquals(text.filter((l) => l.startsWith('  NOTE: ')).length, 2);
+});
+
+Deno.test('the real concern: no Online Year visit of ANY kind for 5 days is a red alarm, and the notes point to it', () => {
+  const today = '2026-12-20';
+  const readings = allYesterday(today).map((x) =>
+    x.key === 'oy_pages_alive' ? { ...x, lastSeen: `${addDays(today, -6)}T18:00:00Z` }
+    : x.key === 'oy_visits' ? { ...x, lastSeen: `${addDays(today, -10)}T18:00:00Z` }
+    : x);
+  const c = byKey(readings, today);
+  assertEquals(c.zero_oy_pages_alive.ok, false);
+  assertStringIncludes(c.zero_oy_pages_alive.detail, 'Something may be broken: check whether /online-year/sprouts and /online-year/seedlings open in a browser');
+  assertEquals(c.zero_oy_visits.note, true);
+  assertStringIncludes(c.zero_oy_visits.detail, 'the line about the pages themselves says whether anything is broken');
+  assert(hasHealthProblem(Object.values(c)));
+  // An unreadable pages check never lets the note claim "nothing looks broken".
+  const unread = byKey(readings.map((x) => x.key === 'oy_pages_alive' ? { ...x, unread: true } : x), today);
+  assertEquals(unread.zero_oy_pages_alive.ok, null);
+  assert(!unread.zero_oy_visits.detail.includes('nothing looks broken'));
 });
 
 Deno.test('quiet days count whole Central days through yesterday', () => {
@@ -66,14 +112,22 @@ Deno.test('each watch alarms exactly at its own threshold', () => {
     const at = (quiet: number) =>
       byKey(allYesterday(today).map((x) => x.key === w.key ? { ...x, lastSeen: `${addDays(today, -1 - quiet)}T18:00:00Z` } : x), today)[`zero_${w.key}`];
     assertEquals(at(w.alarmDays - 1).ok, true, `${w.key} one day under`);
-    assertEquals(at(w.alarmDays).ok, false, `${w.key} at threshold`);
+    assertEquals(at(w.alarmDays - 1).note, undefined, `${w.key} one day under: no note`);
+    if (w.noteUnless) {
+      assertEquals(at(w.alarmDays).ok, true, `${w.key} at threshold: noted, not an alarm`);
+      assertEquals(at(w.alarmDays).note, true, `${w.key} at threshold: noted`);
+    } else {
+      assertEquals(at(w.alarmDays).ok, false, `${w.key} at threshold`);
+    }
   }
 });
 
 Deno.test('thresholds are the ones set from the 90-day counts', () => {
   assertEquals(Object.fromEntries(ZERO_WATCHES.map((w) => [w.key, w.alarmDays])), {
-    signups: 3, free_week_sends: 2, oy_visits: 4, oy_clicks: 5, starter_visits: 7, books_visits: 3, shop_clicks: 7,
+    signups: 3, free_week_sends: 2, oy_visits: 4, oy_clicks: 5, oy_pages_alive: 5, starter_visits: 7, books_visits: 3, shop_clicks: 7,
   });
+  // Only the two Online Year demand numbers are notes; everything else still alarms.
+  assertEquals(ZERO_WATCHES.filter((w) => w.noteUnless).map((w) => w.key), ['oy_visits', 'oy_clicks']);
 });
 
 Deno.test('all normal: one green line, no subject flag', () => {
