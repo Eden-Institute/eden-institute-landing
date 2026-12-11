@@ -14,6 +14,7 @@ import { pickHelpfulExtras, withDisplay } from '../_shared/wired-display.ts';
 import { verifyWiredToken } from '../_shared/wired-token.ts';
 import { wiredJson } from '../_shared/wired-gate.ts';
 import { wiredTesterGate } from '../_shared/wired-pilot-pass.ts';
+import { keptPrefs } from '../_shared/wired-prefs-privacy.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATE_RE = /^[A-Za-z]{2}$/;
@@ -71,11 +72,14 @@ Deno.serve(async (req) => {
     const matches = withDisplay(out.matches, await matchDisplayRows(db, out.matches.map((m) => m.id)));
     const extras = pickHelpfulExtras({ grade: kid[0].grade, scores: res[0].blended_scores, top3: res[0].top3, prefs, rows: extraRows, esa });
 
-    // Remember her latest filters, ranking and state (the only writer of wired_family_prefs).
+    // Remember her latest filters, ranking and state (the only writer of wired_family_prefs). The state is kept ONLY
+    // while the ESA box is ticked (privacy page section 10, approved 11/19: "your state only if you tick the ESA
+    // box"); the page still sends it after an untick, so it is dropped here, in both columns (2026-12-11).
+    const kept = keptPrefs(filters, state);
     await pg(db, 'wired_family_prefs?on_conflict=family_id', {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({ family_id: grant.familyId, filters, priority_ranking: ranking, state, updated_at: new Date().toISOString() }),
+      body: JSON.stringify({ family_id: grant.familyId, filters: kept.filters, priority_ranking: ranking, state: kept.state, updated_at: new Date().toISOString() }),
     });
     return wiredJson(200, { matches, coming_soon: out.coming_soon, ranking: out.ranking, budget_filter_offered: out.budget_filter_offered, extras });
   } catch (err) {

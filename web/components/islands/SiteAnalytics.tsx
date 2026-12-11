@@ -21,6 +21,10 @@ import { affiliateClick } from "@/lib/affiliateClick";
 import { firstPartyBeaconsAllowed } from "@/lib/productionHost";
 
 const SKIP_PREFIXES = ["/founder", "/apothecary/auth", "/apothecary/account"];
+/** No tracking of ANY kind, first-party included: no first-touch record, page view, click or error beacon.
+ *  The teen's own Wired page (privacy page section 10, Camila's approved copy 11/19: "the teen page has no
+ *  tracking or ad tools"). Its third-party tags were already off (noThirdPartyTags); 2026-12-11. */
+export const NO_TRACKING_PREFIXES = ["/wired/teen"];
 
 /**
  * CRO Phase 4: cookieless CTA click beacon for Astro pages. Every internal
@@ -81,6 +85,7 @@ export default function SiteAnalytics({ thirdPartyTags = true, storeBadge = fals
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    if (NO_TRACKING_PREFIXES.some((p) => window.location.pathname.startsWith(p))) return;
     // 0. Record first-touch attribution before anything else, so a visitor who
     //    lands on a tagged link and navigates before signing up is still
     //    credited to the link rather than to this site.

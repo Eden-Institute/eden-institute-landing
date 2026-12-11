@@ -46,7 +46,16 @@ export function loadMetaPixel(): void {
     s = b.getElementsByTagName(e)[0];
     s.parentNode.insertBefore(t, s);
   })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
+  // On the Wired quiz pages the buttons carry the child's nickname ("A great fit for how God wired [Nickname]").
+  // Meta's automatic events read button text, so they are switched off there before init: the privacy page,
+  // section 10, says no child's nickname is ever sent to ad tools (2026-12-11). Our own named events still fire.
+  if (wiredPage(window.location.pathname)) window.fbq?.("set", "autoConfig", false, PIXEL_ID);
   window.fbq?.("init", PIXEL_ID);
+}
+
+/** The Wired quiz pages (/wired and everything under it). */
+export function wiredPage(path: string): boolean {
+  return path === "/wired" || path.startsWith("/wired/");
 }
 
 /** Fire a PageView (no-op until the Pixel has been loaded with consent). */

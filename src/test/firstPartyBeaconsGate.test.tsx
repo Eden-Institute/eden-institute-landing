@@ -122,4 +122,16 @@ describe("SiteAnalytics (Astro pages)", () => {
     expect(body.p_cta).toBe("hero-free-week");
     expect(body.p_path).toBe("/homeschool");
   });
+
+  // Privacy page section 10 (approved 11/19): "the teen page has no tracking or ad tools" (2026-12-11).
+  it("the teen's Wired page sends nothing, even on the live site", async () => {
+    live.value = true;
+    window.history.replaceState(null, "", "/wired/teen");
+    render(<SiteAnalytics thirdPartyTags={false} />);
+    await new Promise((r) => setTimeout(r, 20));
+    clickCta("teen-start");
+    expect(rpc).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(localStorage.length).toBe(0);
+  });
 });
