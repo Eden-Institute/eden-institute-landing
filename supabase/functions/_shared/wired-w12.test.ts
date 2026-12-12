@@ -154,7 +154,7 @@ const APP = (bands: string[]) => ({ ...(parseApplication(app) as { value: Applic
 const full = (b: string) => Array.from({ length: GROUP_LIMIT }, () => [b]);
 
 Deno.test("room: 12 families per grade group; one open group is enough; a family counts in each of her groups", () => {
-  assertEquals(GROUP_LIMIT, 12);
+  assertEquals([GROUP_LIMIT, AUTO_PICKS_PER_DAY], [12, 5]);
   assert(hasRoom(["K-2"], full("K-2").slice(1).map((bands) => ({ bands }))));
   assert(!hasRoom(["K-2"], full("K-2").map((bands) => ({ bands }))));
   assert(hasRoom(["K-2", "6-8"], full("K-2").map((bands) => ({ bands }))));
@@ -170,7 +170,7 @@ Deno.test("apply: a new family with room is picked and marked automatic; the ans
   assertEquals(writes[0].body.attribution, { utm_source: "facebook", picked_by: "auto" });
 });
 
-Deno.test("apply: no room, or 10 automatic picks already today = saved as 'applied', Camila decides", async () => {
+Deno.test("apply: no room, or the 24-hour limit of automatic picks reached = saved as 'applied', Camila decides", async () => {
   for (const world of [{ selected: full("K-2") }, { selected: [], autoToday: AUTO_PICKS_PER_DAY }]) {
     const writes = applyWorld(world);
     assertEquals(await applyToPilot(DB2, APP(["K-2"]), null), { picked: false });

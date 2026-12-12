@@ -79,7 +79,7 @@ export const SELECTION_UNDO_MINUTES = 15;
 /** Automatic picks in any 24 hours (Lane NP, 2026-12-12). It slows made-up applications down, it does not stop them:
  *  a few with a child in every group can still take the places. The quiz link only goes to the inbox, and Camila can
  *  Remove a fake, which frees its place. Posts at the same second can go slightly over. */
-export const AUTO_PICKS_PER_DAY = 10;
+export const AUTO_PICKS_PER_DAY = 5;
 /** Kept in the application's attribution, to count the automatic picks. A visitor cannot set it (cleanAttribution). */
 export const AUTO_PICK = { picked_by: "auto" } as const;
 
