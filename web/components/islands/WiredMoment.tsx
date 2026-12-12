@@ -3,7 +3,7 @@
 // then LEAST like (gray); the answer is {most, least}. "Change my first pick" takes the green one back.
 // Hint lines: web/lib/wiredCopyV2.ts (DRAFT until her review page).
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { V2 } from "../../lib/wiredCopyV2";
 import { fill } from "../../lib/wiredCopy";
 
@@ -32,6 +32,7 @@ export default function WiredMoment({ moment, value, mostLeast, name, self = fal
   const prev = value && typeof value === "object" ? value : null;
   const [most, setMost] = useState<string | null>(null);
   const [again, setAgain] = useState(false);
+  const hintBox = useRef<HTMLDivElement>(null);
   if (!mostLeast) {
     return <>{moment.options.map((o) => (
       <button key={o.id} type="button" className={choice} style={plain(value === o.id)} onClick={() => onAnswer(o.id)}>{o.text}</button>
@@ -41,11 +42,10 @@ export default function WiredMoment({ moment, value, mostLeast, name, self = fal
   // The hint is a box that turns green for the second tap: after one tap the screen must never look finished (a tester
   // tapped one answer, saw nothing move, and reported that the quiz had stopped, 2026-12-12).
   return <>
-    <div className="mt-3 rounded-md border-2 px-4 py-3" aria-live="polite" data-moment-step={most ? "least" : "most"}
+    <div ref={hintBox} tabIndex={-1} className="mt-3 rounded-md border-2 px-4 py-3" aria-live="polite" data-moment-step={most ? "least" : "most"}
       style={most ? MOST : { borderColor: "hsl(var(--eden-gold) / 0.6)" }}>
       <p className="font-body text-xs uppercase tracking-wide">{most ? V2.tapTwo : V2.tapOne}</p>
       <p className="font-body text-base font-semibold">{fill(hint, { name })}</p>
-      {again && <p className="font-body text-sm mt-1">{V2.sameTap}</p>}
     </div>
     {moment.options.map((o) => {
       const isMost = most ? o.id === most : !!prev && o.id === prev.most;
@@ -65,6 +65,8 @@ export default function WiredMoment({ moment, value, mostLeast, name, self = fal
         </button>
       );
     })}
-    {most && <button type="button" className="block text-sm underline mt-4 min-h-[44px]" onClick={() => { setMost(null); setAgain(false); }}>{V2.change}</button>}
+    {/* Below the answers, never above: a line appearing above would push them down under a finger about to tap again. */}
+    {most && again && <p className="font-body text-sm font-semibold mt-3" role="status">{V2.sameTap}</p>}
+    {most && <button type="button" className="block text-sm underline mt-4 min-h-[44px]" onClick={() => { setMost(null); setAgain(false); hintBox.current?.focus({ preventScroll: true }); }}>{V2.change}</button>}
   </>;
 }

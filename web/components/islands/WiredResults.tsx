@@ -142,7 +142,7 @@ export default function WiredResults() {
   const [upsell, setUpsell] = useState(false);
   // The store's one-reminder box, same approved words (answer 20): her email is already known from the quiz.
   const [remind, setRemind] = useState(false);
-  const [invite] = useState(inviteIntent);
+  const [invite, setInvite] = useState(inviteIntent);
 
   useEffect(() => {
     const t = takeToken();
@@ -158,6 +158,7 @@ export default function WiredResults() {
         if (invite) {
           const k = kids.findIndex((c) => c.observers_allowed && (!invite.childId || c.child_id === invite.childId));
           if (k >= 0) setSel(k);
+          else setInvite(null); // never lead with another child's invite form
         }
         setUpgrade((data as { family_map_upgrade?: { blueprint_nickname: string } | null }).family_map_upgrade ?? null);
         const own = data as { has_family_map?: boolean; own_questions_answered?: boolean };

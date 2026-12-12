@@ -61,7 +61,8 @@ describe("1. Answer my questions (the live two-tap set)", () => {
     expect(box().getByText(V2.tapTwo)).toBeTruthy();
     expect(box().getByText(V2.leastHintSelf)).toBeTruthy();
     for (let n = 0; n < 3; n++) fireEvent.click(box().getByText(a.text));
-    expect(box().getByText(V2.sameTap)).toBeTruthy();
+    // Below the answers, so they never move under her finger.
+    expect(before(box().getByText(ADULT.scenarios[0].options[2].text), box().getByText(V2.sameTap))).toBe(true);
     expect(box().getByText(V2.leastHintSelf)).toBeTruthy();
     fireEvent.click(box().getByRole("button", { name: V2.change }));
     expect(box().getByText(V2.mostHintSelf)).toBeTruthy();
@@ -118,6 +119,14 @@ describe("2. Invite someone who knows Violet", () => {
     render(<WiredResults />);
     const h = await screen.findByText("Invite someone who knows Violet");
     expect(before(document.getElementById("own-questions")!, h)).toBe(true);
+    expect(before(screen.getByText("How God wired Violet"), h)).toBe(true);
+  });
+
+  it("a child in the link who isn't on the page never opens another child's invite form first", async () => {
+    at(`/wired/results#invite=${BEN}`);
+    serve([kid(VIOLET, "Violet")]);
+    render(<WiredResults />);
+    const h = await screen.findByText("Invite someone who knows Violet");
     expect(before(screen.getByText("How God wired Violet"), h)).toBe(true);
   });
 
