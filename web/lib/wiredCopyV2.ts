@@ -6,6 +6,11 @@ export const V2 = {
   leastHint: "Now tap the one LEAST like {name}.",
   mostHintSelf: "Tap the one MOST like you.",
   leastHintSelf: "Now tap the one LEAST like you.",
+  // 2026-12-12: tester Mindy thought the questions stopped after the first one. They were waiting for the second tap.
+  tapOne: "Tap 1 of 2",
+  tapTwo: "Tap 2 of 2",
+  sameTap: "That's your MOST. Now pick one of the others as LEAST.",
+  change: "Change my first pick",
   mostTag: "Most",
   leastTag: "Least",
   tiebreakIntro: "A few quick ones to break a tie.",

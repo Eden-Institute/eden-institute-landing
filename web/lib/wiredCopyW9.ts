@@ -30,6 +30,8 @@ export const W9 = {
   copyButton: "Copy the link",
   copied: "Copied",
   obsHeading: "Invite someone who knows {name}",
+  // 2026-12-12: says plainly that the other person gets a survey of their own (tester Mindy expected it to open here).
+  obsHow: "Type their email and we'll send them their own short survey about {name}. They can answer on any phone or computer.",
   obsBody: "Up to 3 people, like dad, a grandparent or a co-op teacher. We send them one invite and at most one reminder, never add them to any list, and email you an updated Blueprint when they answer.",
   obsEmail: "Their email",
   obsWho: "Who they are",

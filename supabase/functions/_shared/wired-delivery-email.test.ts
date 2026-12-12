@@ -32,3 +32,14 @@ Deno.test("Family Map delivery: the one-quick-step lines go when she already ans
   assertStringIncludes(b.html, "Thank you! Your Family Learning Map is attached, with a full Blueprint for each child.");
   assertEquals(b.buttonUrl, null); // no button, so no link (and no token needed)
 });
+
+// 2026-12-12 (tester Mindy): the Invite button opens ON the invite form for that child; the Family Map button is unchanged.
+Deno.test("the Blueprint button carries #invite=<child id> after its UTM tags; the Family Map button does not", () => {
+  const id = "16fec4af-173d-4ddd-aadb-65d9add54a62";
+  const b = buildDeliveryEmail("blueprint", { firstName: "Mindy", nickname: "Violet", resultsToken: "tok", pilot: true, childId: id });
+  assert(b.buttonUrl!.endsWith(`utm_content=blueprint_delivery#invite=${id}`), b.buttonUrl!);
+  assertStringIncludes(b.html, `#invite=${id}"`);
+  assertStringIncludes(b.text, `#invite=${id}`);
+  const m = buildDeliveryEmail("family_map", { firstName: "Mindy", resultsToken: "tok", pilot: true, childId: id });
+  assert(!m.buttonUrl!.includes("#"));
+});

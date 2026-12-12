@@ -73,6 +73,22 @@ function takeToken(): string | null {
   return savedResultsToken();
 }
 
+/**
+ * She came from the Blueprint email's "Invite someone who knows [Nickname]" button: the invite form goes first on the
+ * page (2026-12-12; it sat at the very bottom, and a Family Map family met her OWN questions first, so a tester thought
+ * the link was wrong). New emails say so with #invite=<child id>; emails already sent are known by their utm_content.
+ */
+export function inviteIntent(): { childId: string | null } | null {
+  try {
+    const url = new URL(window.location.href);
+    const m = /^#invite(?:=([0-9a-f-]{36}))?$/i.exec(url.hash);
+    if (m) return { childId: m[1] ?? null };
+    return url.searchParams.get("utm_content") === "blueprint_delivery" ? { childId: null } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** True once when Stripe sent her back (?paid=cs_...); the parameter is removed from the address bar. */
 function takePaid(): boolean {
   try {
@@ -126,6 +142,7 @@ export default function WiredResults() {
   const [upsell, setUpsell] = useState(false);
   // The store's one-reminder box, same approved words (answer 20): her email is already known from the quiz.
   const [remind, setRemind] = useState(false);
+  const [invite] = useState(inviteIntent);
 
   useEffect(() => {
     const t = takeToken();
@@ -136,7 +153,12 @@ export default function WiredResults() {
       .then(({ status, data }) => {
         if (status === 401) return setState("none");
         if (status !== 200) return setState("error");
-        setChildren(((data as { children?: ChildResults[] }).children) ?? []);
+        const kids = ((data as { children?: ChildResults[] }).children) ?? [];
+        setChildren(kids);
+        if (invite) {
+          const k = kids.findIndex((c) => c.observers_allowed && (!invite.childId || c.child_id === invite.childId));
+          if (k >= 0) setSel(k);
+        }
         setUpgrade((data as { family_map_upgrade?: { blueprint_nickname: string } | null }).family_map_upgrade ?? null);
         const own = data as { has_family_map?: boolean; own_questions_answered?: boolean };
         setOwnBox(own.has_family_map === true && own.own_questions_answered !== true);
@@ -235,11 +257,15 @@ export default function WiredResults() {
   const extras = live?.extras ?? child.extras ?? [];
   const budgetOffered = live?.budget_filter_offered ?? true;
 
+  const inviteFirst = !!invite && !!token && !!child.observers_allowed;
+  const observersPanel = token && child.observers_allowed && <Observers key={child.child_id} token={token} childId={child.child_id} name={name} first={inviteFirst} />;
+
   return wrap(<>
+    {inviteFirst && <>{tabs}{observersPanel}</>}
     {pilotBox}
     {paidNote}
     {token && ownBox && <WiredOwnQuestions token={token} />}
-    {tabs}
+    {!inviteFirst && tabs}
     <h1 className="font-display text-3xl">{fill(RESULTS.heading, { name })}</h1>
     <p className="mt-3">{fill(RESULTS.intro, { name })}</p>
     {child.renaissance && <p className="mt-4 font-semibold">{fill(RESULTS.renaissance, { name })}</p>}
@@ -374,7 +400,7 @@ export default function WiredResults() {
 
     <SideBySide name={name} raters={child.raters ?? []} />
     {token && child.teen_link_allowed && <TeenLink token={token} childId={child.child_id} name={name} />}
-    {token && child.observers_allowed && <Observers token={token} childId={child.child_id} name={name} />}
+    {!inviteFirst && observersPanel}
 
     <section className="mt-8">
       <a href="/wired" className={btn} style={forest}>{SCREENS.anotherChild}</a>
