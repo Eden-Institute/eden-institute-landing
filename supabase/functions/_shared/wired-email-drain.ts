@@ -124,7 +124,7 @@ export async function drainEmailQueue(db: Db, o: EmailDrainOptions): Promise<Rec
       if (pdf.bytes.length > 3 * 1024 * 1024) throw new Error(`free PDF is ${pdf.bytes.length} bytes, over the 3 MB budget`);
       const token = await signWiredToken({ familyId: row.family_id, purpose: "results" });
       const pilotNextStep = await pilotSurveyOneNext(db, row.email, row.family_id, row.child_id);
-      const mail = buildEmailOne({ firstName: loaded.firstName, nickname: child.nickname, top3: child.top3.slice(0, 3).map(wiringName), resultsToken: token, pilotNextStep });
+      const mail = buildEmailOne({ firstName: loaded.firstName, nickname: child.nickname, top3: child.top3.slice(0, 3).map(wiringName), resultsToken: token, pilotNextStep, headline: child.headline, renaissance: child.renaissance });
       if (o.dryRun) {
         await putBack();
         out.details.push({ id: row.id, dry_run: true, subject: mail.subject, bytes: pdf.bytes.length, pages: pdf.pages, filename: pdf.filename });

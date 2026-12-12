@@ -42,7 +42,7 @@ Deno.test("em-1 tester version: the approved Survey 1 line + plain link under th
   assert(m.html.includes(PILOT_NEXT_STEP.footerSentence.replace(/&/g, "&amp;")), "pilot footer sentence");
   assert(!m.html.includes("because you took the Fearfully"), "the paid footer sentence is gone");
   assert(m.html.includes("Unsubscribe from these emails") && m.html.includes("Delete my quiz data"), "rest of the footer unchanged");
-  assert(m.text.includes(`${lineRaw}\nAnswer Survey 1: https://edeninstitute.health/wired/pilot?t=tok.en`), "plain text carries the line and link");
+  assert(m.text.includes(`${lineRaw}\nAnswer Survey 1: https://edeninstitute.health/wired/pilot?t=tok.en&utm_source=email&utm_medium=nurture`), "plain text carries the line and link");
   assert(m.text.includes(PILOT_NEXT_STEP.footerSentence));
   assertEquals(m.subject, "Lily's Wired results are here");
 });
@@ -52,4 +52,50 @@ Deno.test("em-1 for everyone else is unchanged: no Survey 1 line, the paid foote
   assert(!m.html.includes("Survey 1") && !m.text.includes("Survey 1"));
   assert(!m.html.includes("/wired/pilot"));
   assert(m.text.includes("You're getting this because you took the Fearfully & Wonderfully Wired quiz."));
+});
+
+// 2026-12-12 (Camila: "It's approved. Use your recommended pick on both cards"): the headline and the Renaissance line.
+const BASE = { firstName: "Sarah", nickname: "Lily", top3: ["Maker", "Designer", "Cultivator"], resultsToken: "tok.en" };
+
+Deno.test("em-1 headline: one bold line between the greeting and the first paragraph, in both parts", () => {
+  const m = buildEmailOne({ ...BASE, headline: "Lily is a Maker, right now.", renaissance: false });
+  for (const body of [m.html, m.text]) {
+    const at = body.indexOf("Lily is a Maker, right now.");
+    assert(at > body.indexOf("Hi Sarah,") && at < body.indexOf("Here are Lily's results"), "greeting, headline, then the email");
+    assertEquals(body.split("Lily is a Maker, right now.").length, 2, "said once");
+  }
+  assert(/font-weight:bold[^>]*>Lily is a Maker, right now\.<\/p>/.test(m.html));
+  assertStringIncludes(m.html, "Their top 3 wirings right now: Maker, Designer and Cultivator.");
+});
+
+Deno.test("em-1 Renaissance child: the first approved sentence only, never a headline", () => {
+  const line = "Lily has a Renaissance profile: five or more wirings sit close together right now.";
+  const m = buildEmailOne({ ...BASE, headline: "Lily is a Maker, right now.", renaissance: true });
+  assertStringIncludes(m.html, `>${line}</p>`);
+  assertStringIncludes(m.text, `${line}\n\n`);
+  assert(!m.html.includes("That's a gift") && !m.html.includes("is a Maker, right now"));
+});
+
+Deno.test("em-1 without a headline is the email as it was", () => {
+  const old = buildEmailOne(BASE), none = buildEmailOne({ ...BASE, headline: null, renaissance: false });
+  assertEquals(none.html, old.html);
+  assertEquals(none.text, old.text);
+});
+
+Deno.test("em-1: every edeninstitute.health link carries all four UTMs, in the HTML and the plain text, tester version too", () => {
+  const m = buildEmailOne({ ...BASE, headline: "Lily is a Maker, right now.", pilotNextStep: true });
+  for (const [name, body] of [["html", m.html.replace(/&amp;/g, "&")], ["text", m.text]] as const) {
+    const links = body.match(/https:\/\/(?:www\.)?edeninstitute\.health[^\s"'<>]*/g) ?? [];
+    assert(links.some((l) => l.includes("/wired/results")) && links.some((l) => l.includes("/wired/pilot")) && links.some((l) => l.includes("/wired/delete")), name);
+    for (const l of links) for (const k of ["utm_source=email", "utm_medium=nurture", "utm_campaign=learner_quiz", "utm_content=email_1"]) assertEquals(l.split(k).length, 2, `${name}: ${l} ${k}`);
+  }
+});
+
+Deno.test("em-1 headline grammar: an Organizer, an Organizer-Maker blend, a Maker-Organizer blend; the nickname is never touched", () => {
+  for (const [given, want] of [
+    ["Lily is a Organizer, right now.", "Lily is an Organizer, right now."],
+    ["Lily is a Organizer-Maker blend, right now.", "Lily is an Organizer-Maker blend, right now."],
+    ["Lily is a Maker-Organizer blend, right now.", "Lily is a Maker-Organizer blend, right now."],
+    ["Who is a Ollie is a Maker, right now.", "Who is a Ollie is a Maker, right now."],
+  ]) assertStringIncludes(buildEmailOne({ ...BASE, headline: given }).text, `\n\n${want}\n\n`);
 });
