@@ -37,8 +37,11 @@ export const CHAPTERS_COPY = {
 /** The thank-you screen when applying picks her (2026-12-12, Lane NP's words). The quiz link is in her inbox only. */
 export const PICKED_COPY = {
   line: "You're in! We just sent your Start the quiz link to [email].",
+  /** DRAFT (2026-12-12, waits for Camila): she applied again within about a day of her last email. */
+  lineEarlier: "You're in! We already sent your Start the quiz link to [email].",
   time: "It takes about 10 minutes, and you can start with just one child.",
   missing: "Don't see it in a few minutes? Check your spam or promotions folder.",
+  missingEarlier: "Don't see it? Check your spam or promotions folder.",
 } as const;
 
 /** The thank-you line: the approved sentence with her date, or (until she gives one) the same sentence without it. */

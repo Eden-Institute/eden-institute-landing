@@ -20,10 +20,14 @@ import { applyToPilot, nextStep, parseApplication, selectedPilot, submitRetake, 
 import { cleanAnswers, cleanAttribution, cleanStartedAt } from "../_shared/wired-submit-core.ts";
 import { type Db, pg } from "../_shared/wired-submit-flow.ts";
 import { availableChapters, signChapter, type ChapterNo } from "../_shared/wired-pilot-chapters.ts";
+import { resendSelectionEmail } from "../_shared/wired-pilot-email.ts";
 import { verifyWiredToken } from "../_shared/wired-token.ts";
 import { wiredGate, wiredJson, wiredOpen } from "../_shared/wired-gate.ts";
 import { pilotSwitchOn, WIRED_PASS_CORS } from "../_shared/wired-pilot-pass.ts";
 
+// The same sender as wired-pdf, which mails every first "You're in".
+const FROM = "Camila at The Eden Institute <hello@edeninstitute.health>";
+const REPLY_TO = "hello@edeninstitute.health";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function pilotOpen(req: Request, env: (k: string) => string | undefined = (k) => Deno.env.get(k)): boolean {
@@ -61,6 +65,10 @@ Deno.serve(async (req) => {
       const out = await applyToPilot(db, parsed.value, cleanAttribution(body.attribution));
       // Never her pass: the quiz link goes to her inbox only (see applyToPilot).
       if (out.picked) runInBackground(kickWiredPdf(db));
+      if (out.again) {
+        const mail = await resendSelectionEmail(db, out.again, { resendKey: Deno.env.get("RESEND_API_KEY") ?? "", from: FROM, replyTo: REPLY_TO });
+        return wiredJson(200, mail === "none" ? { ok: true } : { ok: true, picked: true, ...(mail === "earlier" ? { sent_earlier: true } : {}) });
+      }
       return wiredJson(200, out.picked ? { ok: true, picked: true } : { ok: true });
     }
 

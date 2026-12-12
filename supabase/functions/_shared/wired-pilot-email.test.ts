@@ -47,8 +47,8 @@ function fake(rows: Record<string, unknown>[], opts: { claim?: boolean; resendOk
       return Promise.resolve(new Response(JSON.stringify(opts.resendOk === false ? { message: "boom" } : { id: "re_1" }), { status: opts.resendOk === false ? 500 : 200 }));
     }
     if (method === "GET") return Promise.resolve(new Response(JSON.stringify(rows), { status: 200 }));
-    const claim = method === "PATCH" && (JSON.parse(String(init.body)) as Record<string, unknown>).selection_email_kind !== undefined
-      && (JSON.parse(String(init.body)) as Record<string, unknown>).selection_email_kind !== null;
+    // Like PostgREST: the changed row comes back only when the request asks for it.
+    const claim = method === "PATCH" && String((init.headers as Record<string, string>)?.Prefer ?? "").includes("return=representation");
     if (claim) return Promise.resolve(new Response(JSON.stringify(opts.claim === false ? [] : rows.slice(0, 1)), { status: 200 }));
     return Promise.resolve(new Response(null, { status: 204 }));
   }) as typeof fetch;
@@ -98,4 +98,47 @@ Deno.test("sender: a failed send releases the claim for the next run; dry run to
   out = await sendDuePilotSelectionEmails(DB, { resendKey: "rk", from: "f", replyTo: "r", now: NOW, dryRun: true });
   assertEquals(calls.length, 1);
   assertEquals(out.due, 1);
+});
+
+// Lane NP, 2026-12-12: a picked mom who lost her email applies again.
+import { RESEND_AFTER_HOURS, resendSelectionEmail } from "./wired-pilot-email.ts";
+const AGAIN = { resendKey: "rk", from: "f", replyTo: "r", now: NOW };
+const hoursAgo = (h: number) => new Date(NOW.getTime() - h * 3_600_000).toISOString();
+const isSend = (c: Call) => c.url.startsWith("https://api.resend.com");
+
+Deno.test("resend: over 25 hours old -> one email to the address on file, its own key, and the pick is never reopened", async () => {
+  const calls = fake([{ ...ROW, selection_email_at: hoursAgo(RESEND_AFTER_HOURS + 1) }]);
+  assertEquals(await resendSelectionEmail(DB, ROW.id, AGAIN), "sent");
+  const sends = calls.filter(isSend);
+  assertEquals(sends.length, 1);
+  assertEquals(sends[0].body!.to, ["sarah@example.com"]);
+  assertEquals(sends[0].body!.subject, SELECTION_COPY.selected.subject);
+  assert(sends[0].headers!["Idempotency-Key"].startsWith(`wired-pilot-selection-again:${ROW.id}:`));
+  for (const c of calls.filter((x) => x.method === "PATCH")) {
+    assert(!("selection_email_kind" in c.body!) && !("status" in c.body!) && !("decided_at" in c.body!));
+    assertStringIncludes(c.url, "status=eq.selected");
+  }
+});
+
+Deno.test("resend: sent within 25 hours -> nothing goes; her first email still waiting -> nothing goes", async () => {
+  let calls = fake([{ ...ROW, selection_email_at: hoursAgo(3) }]);
+  assertEquals(await resendSelectionEmail(DB, ROW.id, AGAIN), "earlier");
+  assertEquals(calls.filter((c) => c.method !== "GET").length, 0);
+  calls = fake([]); // not selected, or selection_email_kind still null (Camila can undo)
+  assertEquals(await resendSelectionEmail(DB, ROW.id, AGAIN), "none");
+  assertEquals(calls.length, 1);
+});
+
+Deno.test("resend: a row claimed but never dated (crash) is mailed once it is old enough", async () => {
+  fake([{ ...ROW, decided_at: hoursAgo(30), selection_email_at: null }]);
+  assertEquals(await resendSelectionEmail(DB, ROW.id, AGAIN), "sent");
+  fake([{ ...ROW, decided_at: hoursAgo(1), selection_email_at: null }]);
+  assertEquals(await resendSelectionEmail(DB, ROW.id, AGAIN), "none");
+});
+
+Deno.test("resend: a failed send puts the old date back, so she can try again, and never claims it was sent", async () => {
+  const old = hoursAgo(40);
+  const calls = fake([{ ...ROW, selection_email_at: old }], { resendOk: false });
+  assertEquals(await resendSelectionEmail(DB, ROW.id, AGAIN), "none");
+  assertEquals(calls.filter((c) => c.method === "PATCH").at(-1)!.body, { selection_email_at: old });
 });
