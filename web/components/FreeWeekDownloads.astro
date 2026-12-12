@@ -17,6 +17,7 @@
 //
 // Files and order MUST match supabase/functions/_shared/welcome-email-templates.ts
 // and the /freebies "What lands in your inbox" cards. Copy rule: no em dashes.
+import { STARTER_CREDIT_NOTE } from "../lib/compareOptions";
 import { FAMILY_QUOTES } from "../lib/familyQuotes";
 
 interface Props {
@@ -24,7 +25,7 @@ interface Props {
 }
 const { band } = Astro.props;
 
-// Two mom quotes above the "Week 2 is ..." box (2026-12-05, Lane NP "Show the Pages" review page card 2, "Use this
+// Two mom quotes (moved BELOW the Week 2 box 2026-12-12, see the box) (2026-12-05, Lane NP "Show the Pages" review page card 2, "Use this
 // one"). Read from FAMILY_QUOTES, never retyped, so a permission change happens in one place (familyQuotes.ts carries
 // the permission lines: Kati written 2026-07-12, Lynn written 2026-11-30). Website only: the Week 1 PDFs are untouched.
 const WEEK1_QUOTE_NAMES = ["Kati", "Lynn"];
@@ -39,6 +40,8 @@ const BANDS = {
     grades: "K-2",
     plant: "Lavender",
     next: "chamomile",
+    // Week 2's own story ("Life Force", Sprouts Teacher's Guide, Week 02 Monday), same words as the Lesson 1 email.
+    nextStory: "In Week 2's story, Gracie pricks her finger in the garden, and the little cut starts to close before anyone can help. How did her body know what to do? That's the question you'll talk about together.",
     starter: "/starter",
     onlineYear: "/online-year/sprouts",
     files: [
@@ -52,6 +55,8 @@ const BANDS = {
     grades: "3-5",
     plant: "Elderberry",
     next: "tulsi",
+    // Story Seven, "Be Still" (the third file on this page), close to the words of the Lesson 1 email.
+    nextStory: "You already have the story for Week 2! It's Be Still, the last file above, where Manny comes home from a long summer with a hard question. The Week 2 lessons go along with that story.",
     starter: "/starter/seedlings",
     onlineYear: "/online-year/seedlings",
     files: [
@@ -67,7 +72,7 @@ const b = BANDS[band];
 const saveName = (name: string) => `Eden's Table - ${b.name} Week 1 - ${name.replace(/:/g, "")}.pdf`;
 ---
 
-<section class="pt-20 pb-10 px-6" style="background-color:hsl(var(--eden-cream))">
+<section class="pt-12 pb-8 md:pt-20 md:pb-10 px-6" style="background-color:hsl(var(--eden-cream))">
   <div class="max-w-2xl mx-auto text-center">
     <p class="font-accent text-sm tracking-[0.3em] uppercase mb-4" style="color:hsl(var(--eden-gold-ink))">
       Free Sample Week
@@ -79,6 +84,11 @@ const saveName = (name: string) => `Eden's Table - ${b.name} Week 1 - ${name.rep
     <p class="font-body text-lg text-muted-foreground leading-relaxed">
       All three files are here. Open them, or save them to your device, and come back to
       this page any time, on any device.
+    </p>
+    {/* 2026-12-12: the first thing a phone shows is this block and one file. Tapping a file opens the PDF in place of
+        this page, so a family can leave without ever scrolling. This line is the only sign of Week 2 they all see. */}
+    <p class="font-body text-base mt-4">
+      <a href="#week-2" data-cta={`freebies-dl-${band}-week2-jump`} class="inline-flex items-center min-h-[44px] underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))">Curious what comes next? Peek at Week 2</a>
     </p>
   </div>
 </section>
@@ -105,9 +115,36 @@ const saveName = (name: string) => `Eden's Table - ${b.name} Week 1 - ${name.rep
       </div>
     ))}
 
-    {/* The next step, right under the downloads (2026-11-20, founder pick "Do it" on Lane SEO review page
-        FetkLKB83dGn6hyxaEAA7e): in 30 days 0 of 67 visitors clicked the small Starter line that used to sit at the
-        bottom of this page. Week 2 plants from web/lib/scopeAndSequence.ts. */}
+    {/* WEEK 2, right under the files. 0 clicks here in two tries: a small line at the very bottom (30 days, 0 of 67
+        visitors, replaced 2026-11-20), then this box as "When you finish Friday" with two buttons (Nov 20 - Dec 12, 0).
+        Measured 2026-12-12: at phone width (62% of the families who click through from email) the box started 1,805px
+        down, more than two screens, with two long quotes between it and the last file; two thirds of families first
+        open this page within a day of signing up, so "Friday" was not about today. Now: directly under the files,
+        Week 2's own story, one button. The Online Year moved to the last line of the page, so there is one thing to
+        do here, the same $39 Starter the free-week emails point to. Plants from web/lib/scopeAndSequence.ts. */}
+    <div id="week-2" data-week2-box class="p-6 rounded-sm text-center scroll-mt-24" style="background-color:hsl(var(--eden-cream));border:1px solid hsl(var(--eden-gold))">
+      <h2 class="font-serif text-2xl mb-2" style="color:hsl(var(--eden-bark))">Week 2 is {b.next}</h2>
+      <p class="font-body text-base leading-relaxed mb-3" style="color:hsl(var(--eden-bark))">{b.nextStory}</p>
+      <p class="font-body text-base leading-relaxed mb-5" style="color:hsl(var(--eden-bark))">
+        Weeks 1 to 9 are a $39 instant download. {STARTER_CREDIT_NOTE}
+      </p>
+      <a
+        href={b.starter}
+        data-cta={`freebies-dl-${band}-next-card`}
+        class="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-sm font-body text-base tracking-wide"
+        style="background-color:#2E3D32;color:#FAF8F3"
+      >Get Weeks 1 to 9 for $39</a>
+    </div>
+
+    <div class="p-5 rounded-sm" style="background-color:hsl(var(--eden-cream));border:1px solid hsl(var(--eden-gold))">
+      <p class="font-body text-sm leading-relaxed" style="color:hsl(var(--eden-bark))">
+        <strong>Seeing a blank white screen?</strong> That is your email app, not your files.
+        Some apps open links in a small built in browser that cannot display a PDF. Press and
+        hold the link instead of tapping it, choose Open in Safari or Open in Chrome, and it
+        will open properly.
+      </p>
+    </div>
+
     {week1Quotes.length > 0 && (
       <div class="pt-4">
         <h2 class="font-serif text-2xl mb-4 text-center" style="color:hsl(var(--eden-bark))">What other families said</h2>
@@ -124,38 +161,6 @@ const saveName = (name: string) => `Eden's Table - ${b.name} Week 1 - ${name.rep
       </div>
     )}
 
-    <div class="p-6 rounded-sm text-center" style="background-color:hsl(var(--eden-cream));border:1px solid hsl(var(--eden-gold))">
-      <h2 class="font-serif text-2xl mb-2" style="color:hsl(var(--eden-bark))">When you finish Friday</h2>
-      <p class="font-body text-base leading-relaxed mb-5" style="color:hsl(var(--eden-bark))">
-        Week 2 is {b.next}. Weeks 1 through 9 are $39 as an instant download, so next week is ready when you are.
-        Your $39 Starter comes off a full year later, printed or online.
-      </p>
-      <a
-        href={b.starter}
-        data-cta={`freebies-dl-${band}-next-card`}
-        class="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-sm font-body text-sm tracking-wide"
-        style="background-color:#2E3D32;color:#FAF8F3"
-      >Get Weeks 1 to 9 for $39</a>
-      {/* 2026-12-06, review page BPnhw1JBgfzA5ixJDSjqXL card 2: the Online Year gets its own button beside the $39 one
-          (it was a small text link here, 0 clicks Nov 28 - Dec 6). Was: "Ready for all 36 weeks now? Start the Online
-          Year tonight, $149 for your first child. See the Online Year" (review page VWPzq4dVVrTMfbToeSpXKr, card 1). */}
-      <a
-        href={b.onlineYear}
-        data-cta={`freebies-dl-${band}-online-year`}
-        class="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-sm font-body text-sm tracking-wide mt-3 sm:mt-0 sm:ml-3"
-        style="background-color:transparent;color:#2E3D32;border:1px solid #2E3D32"
-      >See the Online Year, $149</a>
-    </div>
-
-    <div class="p-5 rounded-sm" style="background-color:hsl(var(--eden-cream));border:1px solid hsl(var(--eden-gold))">
-      <p class="font-body text-sm leading-relaxed" style="color:hsl(var(--eden-bark))">
-        <strong>Seeing a blank white screen?</strong> That is your email app, not your files.
-        Some apps open links in a small built in browser that cannot display a PDF. Press and
-        hold the link instead of tapping it, choose Open in Safari or Open in Chrome, and it
-        will open properly.
-      </p>
-    </div>
-
     {/* The whole year's plan, so a family that likes Week 1 can see where it goes
         (2026-11-16, Lane SEO batch 5, b5_week1). */}
     <p class="font-body text-sm text-muted-foreground text-center pt-6">
@@ -163,6 +168,8 @@ const saveName = (name: string) => `Eden's Table - ${b.name} Week 1 - ${name.rep
       <a href={`/homeschool/scope-and-sequence#${band}`} data-cta={`freebies-dl-${band}-year-plan`} class="underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))">
         See the whole {b.name} year: all 36 plants, week by week
       </a>.
+      Want it all now?
+      <a href={b.onlineYear} data-cta={`freebies-dl-${band}-online-year`} class="underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))">See the Online Year, $149</a>.
     </p>
 
   </div>
