@@ -111,7 +111,7 @@ export function buildDeliveryEmail(kind: DeliveryKind, o: { firstName: string | 
     if (!o.resultsToken) throw new Error(`${KEYS[kind]}: the button needs her private link (results token)`);
     buttonUrl = privateLink(o.resultsToken, btnTarget);
     // 2026-12-12: "Invite someone who knows [Nickname]" opens ON the invite form for that child (WiredResults.tsx
-    // inviteIntent). The id alone opens nothing; the page needs her token too.
+    // emailLanding). The id alone opens nothing; the page needs her token too.
     if (kind === "blueprint" && o.childId) buttonUrl += `#invite=${o.childId}`;
   }
   const greeting = o.firstName ? fill(it[start].s, v) : "Hi,";

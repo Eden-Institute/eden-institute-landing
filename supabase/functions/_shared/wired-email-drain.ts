@@ -249,7 +249,7 @@ export async function buildLearner(db: Db, row: QueueRow, now: Date = new Date()
   const topId = child.top3[0];
   const key = `em-${pos}` as Parameters<typeof buildLearnerEmail>[0];
   const input: Parameters<typeof buildLearnerEmail>[1] = {
-    firstName: loaded.firstName, resultsToken: token,
+    firstName: loaded.firstName, resultsToken: token, childId: row.child_id,
     child: { nickname: child.nickname, topId, lowest3: lowest3(child.scores) },
   };
   if (pos === 4) input.blueprintPageImageUrl = EM4_IMAGE(topId);
@@ -451,7 +451,7 @@ async function sendTransactional(
         }
         mail = buildTxEmail(row.kind === "teen_ready" ? "em-teen" : "em-update", {
           firstName: fam.first_name, nickname: kid.nickname, role: role ? ROLE_WORDS[role] ?? "someone you invited" : undefined,
-          buttonUrl: `${TX_SITE}/wired/results?t=${encodeURIComponent(token)}`,
+          buttonUrl: `${TX_SITE}/wired/results?t=${encodeURIComponent(token)}`, childId: row.child_id,
           // em-update for a tester's child (unlocked through the pilot): the approved pilot footer (2026-11-21).
           pilot: row.kind === "pdf_update" && kid.unlocked_via === "pilot",
         });
