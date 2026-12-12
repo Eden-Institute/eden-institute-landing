@@ -124,7 +124,7 @@ export async function drainEmailQueue(db: Db, o: EmailDrainOptions): Promise<Rec
       if (pdf.bytes.length > 3 * 1024 * 1024) throw new Error(`free PDF is ${pdf.bytes.length} bytes, over the 3 MB budget`);
       const token = await signWiredToken({ familyId: row.family_id, purpose: "results" });
       const pilotNextStep = await pilotSurveyOneNext(db, row.email, row.family_id, row.child_id);
-      const mail = buildEmailOne({ firstName: loaded.firstName, nickname: child.nickname, top3: child.top3.slice(0, 3).map(wiringName), resultsToken: token, pilotNextStep, headline: child.headline, renaissance: child.renaissance });
+      const mail = buildEmailOne({ childId: row.child_id, firstName: loaded.firstName, nickname: child.nickname, top3: child.top3.slice(0, 3).map(wiringName), resultsToken: token, pilotNextStep, headline: child.headline, renaissance: child.renaissance });
       if (o.dryRun) {
         await putBack();
         out.details.push({ id: row.id, dry_run: true, subject: mail.subject, bytes: pdf.bytes.length, pages: pdf.pages, filename: pdf.filename });
@@ -249,7 +249,7 @@ export async function buildLearner(db: Db, row: QueueRow, now: Date = new Date()
   const topId = child.top3[0];
   const key = `em-${pos}` as Parameters<typeof buildLearnerEmail>[0];
   const input: Parameters<typeof buildLearnerEmail>[1] = {
-    firstName: loaded.firstName, resultsToken: token,
+    firstName: loaded.firstName, resultsToken: token, childId: row.child_id,
     child: { nickname: child.nickname, topId, lowest3: lowest3(child.scores) },
   };
   if (pos === 4) input.blueprintPageImageUrl = EM4_IMAGE(topId);
@@ -451,7 +451,7 @@ async function sendTransactional(
         }
         mail = buildTxEmail(row.kind === "teen_ready" ? "em-teen" : "em-update", {
           firstName: fam.first_name, nickname: kid.nickname, role: role ? ROLE_WORDS[role] ?? "someone you invited" : undefined,
-          buttonUrl: `${TX_SITE}/wired/results?t=${encodeURIComponent(token)}`,
+          buttonUrl: `${TX_SITE}/wired/results?t=${encodeURIComponent(token)}`, childId: row.child_id,
           // em-update for a tester's child (unlocked through the pilot): the approved pilot footer (2026-11-21).
           pilot: row.kind === "pdf_update" && kid.unlocked_via === "pilot",
         });

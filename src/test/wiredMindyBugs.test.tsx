@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/trackCta", () => ({ trackCta: vi.fn() }));
 
 import WiredResults from "../../web/components/islands/WiredResults";
+import { forObserver } from "../../web/components/islands/WiredRater";
 import { RESULTS_KEY } from "../../web/lib/wiredApi";
 import { V2 } from "../../web/lib/wiredCopyV2";
 import { OWN_QUESTIONS } from "../../web/lib/wiredCopy";
@@ -136,5 +137,93 @@ describe("2. Invite someone who knows Violet", () => {
     render(<WiredResults />);
     expect(await screen.findByText("How God wired Violet")).toBeTruthy();
     expect(screen.queryByText("Invite someone who knows Violet")).toBeNull();
+  });
+});
+
+describe("the other email buttons land on their own part of the page, for the child the email was about", () => {
+  const RATERS = [{ role: "mom", label: null, scores, top3: ["maker"] }, { role: "observer", label: "Grandparent", scores, top3: ["maker"] }];
+  const scrolled: string[] = [];
+  beforeEach(() => { scrolled.length = 0; Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.id); }; });
+
+  it.each([
+    ["teen_answered", "views"], ["pdf_update", "views"], ["email_4", "blueprint"], ["email_9", "blueprint"], ["email_6", "family-map"],
+  ])("%s -> %s", async (utm, id) => {
+    at(`/wired/results?utm_source=email&utm_content=${utm}#child=${BEN}`);
+    serve([{ ...kid(VIOLET, "Violet"), raters: RATERS }, { ...kid(BEN, "Ben"), raters: RATERS }]);
+    render(<WiredResults />);
+    expect(await screen.findByText("How God wired Ben")).toBeTruthy();
+    await waitFor(() => expect(scrolled).toContain(id));
+    expect(document.getElementById(id)).toBeTruthy();
+    expect(new Set(scrolled)).toEqual(new Set([id]));
+  });
+
+  it("an email already sent (no child in the link) opens the child who has two views", async () => {
+    at("/wired/results?utm_content=pdf_update");
+    serve([kid(VIOLET, "Violet"), { ...kid(BEN, "Ben"), raters: RATERS }]);
+    render(<WiredResults />);
+    expect(await screen.findByText("How God wired Ben")).toBeTruthy();
+    await waitFor(() => expect(scrolled).toContain("views"));
+  });
+
+  it("the child the email was about is picked even when that part isn't there for them; then no jump", async () => {
+    at(`/wired/results?utm_content=teen_answered#child=${BEN}`);
+    serve([{ ...kid(VIOLET, "Violet"), raters: RATERS }, kid(BEN, "Ben")]);
+    render(<WiredResults />);
+    expect(await screen.findByText("How God wired Ben")).toBeTruthy();
+    expect(scrolled).toEqual([]);
+  });
+
+  it("an old Blueprint email in a family with two children never jumps to the wrong child's buy box", async () => {
+    at("/wired/results?utm_content=email_4");
+    serve([kid(VIOLET, "Violet"), kid(BEN, "Ben")]);
+    render(<WiredResults />);
+    expect(await screen.findByText("How God wired Violet")).toBeTruthy();
+    expect(scrolled).toEqual([]);
+  });
+
+  it("the second scroll is dropped once she starts to move", async () => {
+    at("/wired/results?utm_content=email_6");
+    serve([kid(VIOLET, "Violet")]);
+    render(<WiredResults />);
+    await waitFor(() => expect(scrolled).toEqual(["family-map"]));
+    fireEvent.wheel(window);
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(scrolled).toEqual(["family-map"]);
+  });
+
+  it("a plain results email picks the child and stays at the top; no email at all changes nothing", async () => {
+    at(`/wired/results?utm_content=email_2#child=${BEN}`);
+    serve([kid(VIOLET, "Violet"), kid(BEN, "Ben")]);
+    const { unmount } = render(<WiredResults />);
+    expect(await screen.findByText("How God wired Ben")).toBeTruthy();
+    unmount();
+    at("/wired/results");
+    render(<WiredResults />);
+    expect(await screen.findByText("How God wired Violet")).toBeTruthy();
+    expect(scrolled).toEqual([]);
+  });
+
+  it("buying is closed (a tester): no Blueprint box to land on, so the page just opens", async () => {
+    at("/wired/results?utm_content=email_4");
+    serve([kid(VIOLET, "Violet")], { has_family_map: false, own_questions_answered: false, buy_closed: true } as never);
+    render(<WiredResults />);
+    expect(await screen.findByText("How God wired Violet")).toBeTruthy();
+    expect(scrolled).toEqual([]);
+  });
+});
+
+describe("an invited adult reads the child's name, never \"your child\"", () => {
+  it.each(["k2-v2", "g35-v2", "g68-v2", "g912-v2"])("%s", (v) => {
+    const set = publicBank(JSON.parse(readFileSync(`supabase/functions/_shared/wired-banks/${v}.json`, "utf8")) as Bank);
+    const out = forObserver(set, "Violet");
+    const text = JSON.stringify(out);
+    expect(text).not.toMatch(/your (child|teen)\b/i);
+    expect(text).toContain("Violet");
+    expect(out.scenarios.map((s) => [s.id, s.options.map((o) => o.id)])).toEqual(set.scenarios.map((s) => [s.id, s.options.map((o) => o.id)]));
+    expect(out.version).toBe(set.version);
+    expect(forObserver(set, " ")).toBe(set);
+  });
+  it("keeps possessives and odd names", () => {
+    expect(forObserver({ a: "Your child is most likely to...", b: "your child's room" }, "$& Jo")).toEqual({ a: "$& Jo is most likely to...", b: "$& Jo's room" });
   });
 });

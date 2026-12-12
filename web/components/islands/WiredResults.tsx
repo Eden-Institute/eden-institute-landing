@@ -73,20 +73,42 @@ function takeToken(): string | null {
   return savedResultsToken();
 }
 
+/** The part of the page an email button is about, by the button's utm_content (it is in every email already sent too). */
+const SECTION_OF: Record<string, "invite" | "views" | "blueprint" | "family-map"> = {
+  blueprint_delivery: "invite", teen_answered: "views", pdf_update: "views", email_4: "blueprint", email_9: "blueprint", email_6: "family-map",
+};
+
 /**
- * She came from the Blueprint email's "Invite someone who knows [Nickname]" button: the invite form goes first on the
- * page (2026-12-12; it sat at the very bottom, and a Family Map family met her OWN questions first, so a tester thought
- * the link was wrong). New emails say so with #invite=<child id>; emails already sent are known by their utm_content.
+ * Which email button brought her (2026-12-12): every button used to open the top of the page. "Invite someone who knows
+ * [Nickname]" puts the invite form first (it sat at the very bottom, and a tester met her OWN questions instead); the
+ * others scroll to their own part. Newer emails also say which child: #invite=<child id> or #child=<child id>.
  */
-export function inviteIntent(): { childId: string | null } | null {
+export function emailLanding(): { section: "invite" | "views" | "blueprint" | "family-map" | null; childId: string | null } | null {
   try {
     const url = new URL(window.location.href);
-    const m = /^#invite(?:=([0-9a-f-]{36}))?$/i.exec(url.hash);
-    if (m) return { childId: m[1] ?? null };
-    return url.searchParams.get("utm_content") === "blueprint_delivery" ? { childId: null } : null;
+    const m = /^#(invite|child)=([0-9a-f-]{36})$/i.exec(url.hash);
+    const section = m?.[1] === "invite" || url.hash === "#invite" ? "invite" : SECTION_OF[url.searchParams.get("utm_content") ?? ""] ?? null;
+    return section || m ? { section, childId: m?.[2] ?? null } : null;
   } catch {
     return null;
   }
+}
+
+type Landing = NonNullable<ReturnType<typeof emailLanding>>;
+/**
+ * The child the button was about, and whether that part of the page is there for them. With an id: that child, even when
+ * the part isn't there (then no jump). Without one (older emails): the first child who has the part, except the Blueprint
+ * box, which with several children could be the wrong child's, so the page just opens at the top.
+ */
+function landingChild(kids: ChildResults[], l: Landing): { index: number; landing: Landing | null } {
+  const has = (c: ChildResults) => l.section === "invite" ? !!c.observers_allowed : l.section === "views" ? (c.raters ?? []).length > 1 : true;
+  if (l.childId) {
+    const index = kids.findIndex((c) => c.child_id === l.childId);
+    return { index, landing: index >= 0 && has(kids[index]) ? l : null };
+  }
+  if (l.section === "blueprint" && kids.length > 1) return { index: -1, landing: null };
+  const index = kids.findIndex(has);
+  return { index, landing: index >= 0 ? l : null };
 }
 
 /** True once when Stripe sent her back (?paid=cs_...); the parameter is removed from the address bar. */
@@ -142,7 +164,7 @@ export default function WiredResults() {
   const [upsell, setUpsell] = useState(false);
   // The store's one-reminder box, same approved words (answer 20): her email is already known from the quiz.
   const [remind, setRemind] = useState(false);
-  const [invite, setInvite] = useState(inviteIntent);
+  const [landing, setLanding] = useState(emailLanding);
 
   useEffect(() => {
     const t = takeToken();
@@ -155,10 +177,10 @@ export default function WiredResults() {
         if (status !== 200) return setState("error");
         const kids = ((data as { children?: ChildResults[] }).children) ?? [];
         setChildren(kids);
-        if (invite) {
-          const k = kids.findIndex((c) => c.observers_allowed && (!invite.childId || c.child_id === invite.childId));
-          if (k >= 0) setSel(k);
-          else setInvite(null); // never lead with another child's invite form
+        if (landing) {
+          const at = landingChild(kids, landing);
+          if (at.index >= 0) setSel(at.index);
+          if (!at.landing) setLanding(null); // never lead with another child's part of the page
         }
         setUpgrade((data as { family_map_upgrade?: { blueprint_nickname: string } | null }).family_map_upgrade ?? null);
         const own = data as { has_family_map?: boolean; own_questions_answered?: boolean };
@@ -175,6 +197,20 @@ export default function WiredResults() {
       setTimeout(load, 12000);
     }
   }, []);
+
+  // Scroll to the part her email button was about. Once more a moment later (a box above may still be loading in),
+  // unless she has already started to move.
+  useEffect(() => {
+    const id = landing?.section;
+    if (state !== "ready" || !id || id === "invite") return;
+    const go = () => document.getElementById(id)?.scrollIntoView({ block: "start" });
+    go();
+    const again = setTimeout(go, 900);
+    const stop = () => clearTimeout(again);
+    const moves = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    moves.forEach((e) => window.addEventListener(e, stop, { once: true, passive: true }));
+    return () => { stop(); moves.forEach((e) => window.removeEventListener(e, stop)); };
+  }, [state, landing]);
 
   async function buy(product: WiredBuy, childIds?: string[]) {
     if (!token || buying) return;
@@ -258,7 +294,7 @@ export default function WiredResults() {
   const extras = live?.extras ?? child.extras ?? [];
   const budgetOffered = live?.budget_filter_offered ?? true;
 
-  const inviteFirst = !!invite && !!token && !!child.observers_allowed;
+  const inviteFirst = landing?.section === "invite" && !!token && !!child.observers_allowed;
   const observersPanel = token && child.observers_allowed && <Observers key={child.child_id} token={token} childId={child.child_id} name={name} first={inviteFirst} />;
 
   return wrap(<>
@@ -363,7 +399,7 @@ export default function WiredResults() {
     </section>
     <BandWaitlistModal band={waitlist} formName={waitlist ? `wired_results_${waitlist}_waitlist` : ""} onClose={() => setWaitlist(null)} />
 
-    {!buyClosed && (<section className="mt-8 rounded-md p-5" style={{ backgroundColor: "hsl(var(--eden-cream))" }} data-offer="blueprint">
+    {!buyClosed && (<section id="blueprint" className="mt-8 rounded-md p-5 scroll-mt-28 min-[1024px]:scroll-mt-36" style={{ backgroundColor: "hsl(var(--eden-cream))" }} data-offer="blueprint">
       <p>{fill(RESULTS.blueprintOffer, { name })}</p>
       <p className="mt-2 text-sm">{fill(RESULTS.blueprintObservers, { name })}</p>
       {!upsell ? (
@@ -384,7 +420,7 @@ export default function WiredResults() {
       {!child.offers.family_map && buyNote}
     </section>)}
     {!buyClosed && child.offers.family_map && (
-      <section className="mt-4 rounded-md p-5" style={{ backgroundColor: "hsl(var(--eden-cream))" }} data-offer="family_map">
+      <section id="family-map" className="mt-4 rounded-md p-5 scroll-mt-28 min-[1024px]:scroll-mt-36" style={{ backgroundColor: "hsl(var(--eden-cream))" }} data-offer="family_map">
         <p>{RESULTS.familyMapOffer}</p>
         {upgrade ? (<>
           {/* The later $28 upgrade (approved 2026-11-21): a Blueprint bought this quiz year; create-checkout re-checks it. */}

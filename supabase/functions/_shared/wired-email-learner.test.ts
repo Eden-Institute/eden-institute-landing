@@ -135,3 +135,15 @@ Deno.test("em-2 subject reads 'an Organizer' (a/an fixed in the subject and prev
   assertEquals(m.subject, "What an Organizer looks like at home");
   assertEquals(m.preview.includes(" a O"), false);
 });
+
+// 2026-12-12: the results buttons say which child (#child=<id>, after the UTM tags); nothing else in the email moves.
+Deno.test("results buttons carry #child=<id> last; em-7 and em-10 (other pages) never do", () => {
+  const id = "16fec4af-173d-4ddd-aadb-65d9add54a62";
+  for (const k of ["em-2", "em-4", "em-5", "em-6", "em-8"] as const) {
+    const m = buildLearnerEmail(k, { ...base, childId: id });
+    assert(m.buttonUrls[0].endsWith(`utm_content=email_${k.slice(3)}#child=${id}`), m.buttonUrls[0]);
+    assertStringIncludes(m.html, `#child=${id}"`);
+    assertEquals(m.text.replace(`#child=${id}`, ""), buildLearnerEmail(k, base).text);
+  }
+  for (const k of ["em-7", "em-10"] as const) assert(!buildLearnerEmail(k, { ...base, childId: id }).html.includes("#child="), k);
+});

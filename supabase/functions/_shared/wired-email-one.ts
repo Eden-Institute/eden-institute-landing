@@ -54,14 +54,14 @@ export interface EmailOne { subject: string; preview: string; html: string; text
  * PDF carry ("Lily is a Maker, right now."), on its own bold line under the greeting. `renaissance` (card 2): that
  * child gets the first sentence of the approved Renaissance line instead. Neither = the email as it was.
  */
-export function buildEmailOne(o: { firstName: string | null; nickname: string; top3: string[]; resultsToken: string; pilotNextStep?: boolean; headline?: string | null; renaissance?: boolean }): EmailOne {
+export function buildEmailOne(o: { firstName: string | null; nickname: string; top3: string[]; resultsToken: string; pilotNextStep?: boolean; headline?: string | null; renaissance?: boolean; childId?: string | null }): EmailOne {
   const it = items();
   const v: Record<string, string> = { Nickname: o.nickname, "first name": o.firstName ?? "", A: o.top3[0] ?? "", B: o.top3[1] ?? "", C: o.top3[2] ?? "" };
   const subject = fill(field(it, "Subject:"), v);
   const preview = fill(field(it, "Preview:"), v);
   const [btnLabel, btnTarget] = field(it, "Button:").split(" -> ");
   const utm = btnTarget.slice(btnTarget.indexOf("?") + 1);
-  const buttonUrl = `${SITE}/wired/results?t=${encodeURIComponent(o.resultsToken)}&${utm}`;
+  const buttonUrl = `${SITE}/wired/results?t=${encodeURIComponent(o.resultsToken)}&${utm}${o.childId ? `#child=${o.childId}` : ""}`;
 
   const start = it.findIndex((i) => i.s.startsWith("Hi "));
   const end = it.findIndex((i) => i.s === "Camila");

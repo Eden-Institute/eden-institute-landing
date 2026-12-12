@@ -44,6 +44,7 @@ export interface TxInput {
   nickname?: string;
   role?: string;               // observer label
   buttonUrl?: string;          // the private link (observer, results, delete confirm); the copy's UTM query is added
+  childId?: string | null;     // a results link opens on this child (after the UTM query, so the # stays last)
   pilot?: boolean;             // a pilot tester's family: the approved pilot footer (em-update only has one)
 }
 export interface TxEmail { subject: string; preview: string; html: string; text: string; buttonUrl: string | null; unsubscribe: boolean }
@@ -111,7 +112,7 @@ export function buildTxEmail(key: TxKey, o: TxInput): TxEmail {
     btnLabel = fill(label, v);
     const q = target.indexOf("?");
     if (!o.buttonUrl) throw new Error(`${key} needs its private link`);
-    buttonUrl = `${o.buttonUrl}${q >= 0 ? `${o.buttonUrl.includes("?") ? "&" : "?"}${target.slice(q + 1)}` : ""}`;
+    buttonUrl = `${o.buttonUrl}${q >= 0 ? `${o.buttonUrl.includes("?") ? "&" : "?"}${target.slice(q + 1)}` : ""}${o.childId ? `#child=${o.childId}` : ""}`;
   }
   const start = it.findIndex((i) => i.s.startsWith("Hi"));
   const end = it.findIndex((i) => i.s === "Camila");

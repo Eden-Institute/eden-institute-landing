@@ -191,3 +191,13 @@ Deno.test("sweep: an observer email is deleted after 2 Julys with no retest of t
   assertEquals([wiped.email, wiped.token_hash], [null, null]);
   assert(!seen.some((s) => s.method === "PATCH" && s.url.includes("wired_observers?id=eq.new")));
 });
+
+Deno.test("2026-12-12: 'See both views' and 'See all the views' say which child, after the UTM tags", () => {
+  const id = "16fec4af-173d-4ddd-aadb-65d9add54a62";
+  const buttonUrl = "https://edeninstitute.health/wired/results?t=tok";
+  for (const [k, utm] of [["em-teen", "teen_answered"], ["em-update", "pdf_update"]] as const) {
+    const m = buildTxEmail(k, { firstName: "Sarah", nickname: "Ben", role: "a grandparent", buttonUrl, childId: id });
+    assert(m.buttonUrl!.endsWith(`utm_content=${utm}#child=${id}`), m.buttonUrl!);
+    assert(!buildTxEmail(k, { firstName: "Sarah", nickname: "Ben", role: "a grandparent", buttonUrl }).buttonUrl!.includes("#"));
+  }
+});

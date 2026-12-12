@@ -90,3 +90,12 @@ Deno.test("em-1: every edeninstitute.health link carries all four UTMs, in the H
     for (const l of links) for (const k of ["utm_source=email", "utm_medium=nurture", "utm_campaign=learner_quiz", "utm_content=email_1"]) assertEquals(l.split(k).length, 2, `${name}: ${l} ${k}`);
   }
 });
+
+Deno.test("2026-12-12: 'See [Nickname]'s results' says which child, after the UTM tags; nothing else moves", () => {
+  const id = "16fec4af-173d-4ddd-aadb-65d9add54a62";
+  const o = { firstName: "Sarah", nickname: "Ben", top3: ["Maker", "Designer", "Cultivator"], resultsToken: "tok.en" };
+  const m = buildEmailOne({ ...o, childId: id });
+  assertStringIncludes(m.html, `utm_content=email_1#child=${id}"`);
+  assertEquals(m.html.replaceAll(`#child=${id}`, ""), buildEmailOne(o).html);
+  assertEquals(m.text.replaceAll(`#child=${id}`, ""), buildEmailOne(o).text);
+});

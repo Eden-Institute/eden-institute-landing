@@ -98,6 +98,7 @@ export interface LearnerInput {
   firstName: string | null;
   child: ChildBits;
   resultsToken: string;
+  childId?: string | null;                        // the results buttons open on this child (#child=<id>)
   kids?: number;                                  // em-6: 1 = the one-child paragraph
   blueprintNickname?: string | null;              // em-6: the $28 upgrade applies (the child whose Blueprint she has)
   blueprintPageImageUrl?: string;                 // em-4: the real Blueprint Math page for the top wiring
@@ -154,7 +155,8 @@ function buttonSpec(key: LearnerKey): { label: string; utm: string; path: string
   const q = target.indexOf("?");
   return { label, utm: q >= 0 ? target.slice(q + 1) : "", path: target.split(" ")[0] };
 }
-const resultsUrl = (token: string, utm: string) => `${SITE}/wired/results?t=${encodeURIComponent(token)}${utm ? `&${utm}` : ""}`;
+const resultsUrl = (token: string, utm: string, childId?: string | null) =>
+  `${SITE}/wired/results?t=${encodeURIComponent(token)}${utm ? `&${utm}` : ""}${childId ? `#child=${childId}` : ""}`;
 
 /**
  * em-6, Blueprint buyers (approved note, 2026-11-21): the sentence that is replaced and its replacement, both read
@@ -182,7 +184,7 @@ export function buildLearnerEmail(key: Exclude<LearnerKey, "em-9" | "em-july1" |
       } else if (key === "em-10") {
         blocks.push({ kind: "button", label: fill(btn.label, v), url: `${SITE}/wired${btn.utm ? `?${btn.utm}` : ""}` });
       } else {
-        blocks.push({ kind: "button", label: fill(btn.label, v), url: resultsUrl(o.resultsToken, btn.utm) });
+        blocks.push({ kind: "button", label: fill(btn.label, v), url: resultsUrl(o.resultsToken, btn.utm, o.childId) });
       }
       continue;
     }
