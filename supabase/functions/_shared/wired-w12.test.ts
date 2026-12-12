@@ -133,3 +133,54 @@ Deno.test("Founding Families name and the quote are kept only with her permissio
   const patch = seen.find((s) => s.method === "PATCH" && s.url.includes("wired_pilot_progress"))!.body as Record<string, unknown>;
   assertEquals([patch.badge_permission, patch.badge_name, patch.quote_permission], [false, null, false]);
 });
+
+// 2026-12-12 (Camila: "pick moms automatically while there's room"): applying picks a NEW family with room in a group.
+import { applyToPilot, type Application, GROUP_LIMIT, hasRoom } from "./wired-pilot.ts";
+import { verifyWiredToken } from "./wired-token.ts";
+
+function applyWorld(o: { existing?: { id: string; status: string }; selected?: string[][] }) {
+  Deno.env.set("WIRED_LINK_SECRET", "a".repeat(64));
+  const writes: { url: string; method: string; body: Record<string, unknown> }[] = [];
+  globalThis.fetch = ((input: string | URL, init: RequestInit = {}) => {
+    const url = String(input); const method = init.method ?? "GET";
+    if (method !== "GET") { writes.push({ url, method, body: JSON.parse(String(init.body)) }); return Promise.resolve(new Response(null, { status: 201 })); }
+    const v = url.includes("email=eq.") ? (o.existing ? [o.existing] : []) : (o.selected ?? []).map((bands) => ({ bands }));
+    return Promise.resolve(new Response(JSON.stringify(v), { status: 200 }));
+  }) as typeof fetch;
+  return writes;
+}
+const DB2 = { url: "https://db", key: "k" };
+const APP = (bands: string[]) => ({ ...(parseApplication(app) as { value: Application }).value, bands });
+const full = (b: string) => Array.from({ length: GROUP_LIMIT }, () => [b]);
+
+Deno.test("room: 12 families per grade group; one open group is enough; a family counts in each of her groups", () => {
+  assertEquals(GROUP_LIMIT, 12);
+  assert(hasRoom(["K-2"], full("K-2").slice(1).map((bands) => ({ bands }))));
+  assert(!hasRoom(["K-2"], full("K-2").map((bands) => ({ bands }))));
+  assert(hasRoom(["K-2", "6-8"], full("K-2").map((bands) => ({ bands }))));
+  assert(!hasRoom(["K-2", "6-8"], full("K-2").map(() => ({ bands: ["K-2", "6-8"] }))));
+  assert(!hasRoom([], []));
+});
+
+Deno.test("apply: a new family with room is picked, dated (so her email still goes) and gets HER pass", async () => {
+  const writes = applyWorld({ selected: full("K-2") });
+  const out = await applyToPilot(DB2, APP(["K-2", "6-8"]), null, new Date("2026-12-12T16:00:00Z"));
+  assert(out.picked);
+  assertEquals([writes.length, writes[0].body.status, writes[0].body.decided_at], [1, "selected", "2026-12-12T16:00:00.000Z"]);
+  if (out.picked) assertEquals((await verifyWiredToken(out.pass, "pilot"))?.familyId, writes[0].body.id);
+});
+
+Deno.test("apply: no room = saved as 'applied' with no pass, Camila decides", async () => {
+  const writes = applyWorld({ selected: full("K-2") });
+  assertEquals(await applyToPilot(DB2, APP(["K-2"]), null), { picked: false });
+  assertEquals([writes[0].method, "status" in writes[0].body, "decided_at" in writes[0].body], ["POST", false, false]);
+});
+
+Deno.test("apply: an address that already applied never gets a pass, whatever its status, and is never picked here", async () => {
+  for (const status of ["applied", "selected", "declined", "withdrawn"]) {
+    const writes = applyWorld({ existing: { id: "11111111-1111-4111-8111-111111111111", status }, selected: [] });
+    assertEquals(await applyToPilot(DB2, APP(["K-2"]), null), { picked: false }, status);
+    assertEquals(writes.length, status === "applied" ? 1 : 0, status);
+    if (writes[0]) assert(!("status" in writes[0].body));
+  }
+});

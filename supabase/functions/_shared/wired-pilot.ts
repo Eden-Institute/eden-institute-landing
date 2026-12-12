@@ -13,6 +13,7 @@
 // on the tester page + a chapter-ready email), each once its file is uploaded; until then the step is recorded.
 
 import { type Db, loadBank, pg, rpc, v2Answers } from "./wired-submit-flow.ts";
+import { signWiredToken } from "./wired-token.ts";
 import { quizYear, scoreRater, setKindForGrade, type RaterAnswers } from "./wired-engine.ts";
 
 export type SurveyKind = "ux" | "accuracy" | "family_map" | "retake";
@@ -67,6 +68,46 @@ export function parseApplication(b: Record<string, unknown>): { ok: true; value:
   if (errors.length) return { ok: false, errors };
   const bands = [...new Set(children.map((c) => bandOfGrade(c.grade)))];
   return { ok: true, value: { email, first_name: first, state, years, kids, children, bands, approach, heard, commitment: true } };
+}
+
+/** Families picked per grade group before applying stops picking her (2026-12-12). From the approved application page:
+ *  "about 10 to 12 families for each grade group". A family counts in every group she has a child in. */
+export const GROUP_LIMIT = 12;
+const BANDS = ["K-2", "3-5", "6-8", "9-12"];
+
+/** True while at least one of her children's groups has fewer than GROUP_LIMIT selected families. */
+export function hasRoom(bands: string[], selected: { bands: string[] | null }[]): boolean {
+  return bands.some((b) => BANDS.includes(b) && selected.filter((s) => (s.bands ?? []).includes(b)).length < GROUP_LIMIT);
+}
+
+/**
+ * Save an application. Since 2026-12-12 (Camila: pick moms automatically while there's room) a NEW applicant with room
+ * in a group is picked on the spot and gets her pilot pass back, so the thank-you screen can start the quiz. Her
+ * "You're in" email still goes out 15 minutes later (wired-pilot-email.ts reads status + decided_at).
+ * An address that already has an application NEVER gets a pass here, whatever its status: anyone can type an address,
+ * and the pass opens that family's quiz. An older 'applied' row stays Camila's to pick on the founder page.
+ * Two people applying in the same second can both see the last place, so a group can end one over the limit.
+ */
+export async function applyToPilot(db: Db, a: Application, attribution: unknown, now: Date = new Date()): Promise<{ picked: false } | { picked: true; pass: string }> {
+  const existing = (await pg<{ id: string; status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(a.email)}&select=id,status&limit=1`))?.[0];
+  const row = { ...a, attribution, updated_at: now.toISOString() };
+  if (existing) {
+    if (existing.status === "applied") {
+      await pg(db, `wired_pilot_applications?id=eq.${existing.id}&status=eq.applied`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) });
+    }
+    return { picked: false };
+  }
+  const selected = (await pg<{ bands: string[] | null }[]>(db, "wired_pilot_applications?status=eq.selected&select=bands")) ?? [];
+  const post = (body: Record<string, unknown>) => pg(db, "wired_pilot_applications", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
+  if (!hasRoom(a.bands, selected)) {
+    await post(row);
+    return { picked: false };
+  }
+  // The pass is signed before the row is saved, so a server fault can never leave a picked family without one.
+  const id = crypto.randomUUID();
+  const pass = await signWiredToken({ familyId: id, purpose: "pilot" });
+  await post({ ...row, id, status: "selected", decided_at: now.toISOString() });
+  return { picked: true, pass };
 }
 
 /**

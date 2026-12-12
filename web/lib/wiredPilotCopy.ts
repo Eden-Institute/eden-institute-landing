@@ -34,6 +34,14 @@ export const CHAPTERS_COPY = {
   button: { 1: "Read Chapter 1: The Mouth of the South", 4: "Read Chapter 4: Judge a Fish" } as Record<1 | 4, string>,
 };
 
+/** The thank-you screen when applying picks her (2026-12-12): words from the approved "You're in" email
+ *  (Wired_Quiz_Pilot_Pieces.md section 5, shorter version approved 12/12). */
+export const PICKED_COPY = {
+  line: "You're in! Thank you for raising your hand to test Fearfully & Wonderfully Wired before it opens to everyone.",
+  time: "You can start with just one child, and it takes about 10 minutes.",
+  button: "Start the quiz",
+} as const;
+
 /** The thank-you line: the approved sentence with her date, or (until she gives one) the same sentence without it. */
 export function pilotThanks(): string {
   return PILOT_REPLY_BY ? PILOT.thanksWithDate.replace("[date]", PILOT_REPLY_BY) : PILOT.thanksWithDate.replace(" by [date]", "");

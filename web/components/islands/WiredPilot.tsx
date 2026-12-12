@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getBank, pilot, RESULTS_KEY, savedResultsToken, WiredDark, writeStore } from "../../lib/wiredApi";
 import { FAMILY_QUESTIONS } from "../../lib/wiredCopy";
-import { CHAPTERS_COPY, PILOT, pilotThanks, SURVEYS, type Q } from "../../lib/wiredPilotCopy";
+import { CHAPTERS_COPY, PICKED_COPY, PILOT, pilotThanks, SURVEYS, type Q } from "../../lib/wiredPilotCopy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import WiredNotOpen from "./WiredNotOpen";
 import WiredMoment, { type MomentAnswer } from "./WiredMoment";
@@ -34,6 +34,9 @@ function Apply() {
   const [commit, setCommit] = useState(false);
   const [state, setState] = useState<"form" | "sending" | "done">("form");
   const [err, setErr] = useState<string | null>(null);
+  // Her pilot pass, only when applying picked her (2026-12-12). It rides after the # like the email's button: the /wired
+  // head script saves it on this device and wipes it from the address bar.
+  const [pass, setPass] = useState<string | null>(null);
   const n = f.kids === "5plus" ? 5 : Number(f.kids || 1);
   useEffect(() => setKids((k) => Array.from({ length: n }, (_, i) => k[i] ?? { nickname: "", grade: "" })), [n]);
   const set = (k: string, v: string) => setF({ ...f, [k]: v });
@@ -47,15 +50,28 @@ function Apply() {
         action: "apply", email: f.email, first_name: f.first_name, state: f.state, years: f.years, kids: f.kids, approach: f.approach, heard: f.heard,
         children: kids.map((k) => ({ nickname: k.nickname, grade: Number(k.grade) })), commitment: commit, attribution,
       });
-      if (status === 200) return setState("done");
+      if (status === 200) {
+        const d = data as { picked?: boolean; pass?: string };
+        if (d.picked === true && typeof d.pass === "string" && d.pass) setPass(d.pass);
+        return setState("done");
+      }
       setErr(status === 400 ? "Please check the highlighted answers and try again." : status === 429 ? "Please try again a little later." : "We could not send your application. Please try again.");
-      void data;
     } catch (e) {
       setErr(e instanceof WiredDark ? "This page isn't open yet." : "We could not send your application. Please try again.");
     }
     setState("form");
   }
 
+  if (state === "done" && pass) {
+    return (
+      <>
+        <p className="text-lg mb-4" role="status">{PICKED_COPY.line}</p>
+        <p className="mb-6">{PICKED_COPY.time}</p>
+        <a href={`/wired#pilot=${encodeURIComponent(pass)}`} data-cta="wired-pilot-start" data-cta-placement="apply_thanks" className={btn} style={forest}>{PICKED_COPY.button}</a>
+        <p className="text-xs mt-6">{PILOT.smallPrint}</p>
+      </>
+    );
+  }
   if (state === "done") return <><p className="text-lg">{pilotThanks()}</p><p className="text-xs mt-3">{PILOT.smallPrint}</p></>;
   const ready = f.first_name && f.email && f.state && f.years && f.kids && f.approach && f.heard && commit && kids.every((k) => k.nickname.trim() && k.grade !== "");
   return (
