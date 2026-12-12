@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getBank, pilot, RESULTS_KEY, savedResultsToken, WiredDark, writeStore } from "../../lib/wiredApi";
 import { FAMILY_QUESTIONS } from "../../lib/wiredCopy";
-import { CHAPTERS_COPY, PILOT, pilotThanks, SURVEYS, type Q } from "../../lib/wiredPilotCopy";
+import { CHAPTERS_COPY, PICKED_COPY, PILOT, pilotThanks, SURVEYS, type Q } from "../../lib/wiredPilotCopy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import WiredNotOpen from "./WiredNotOpen";
 import WiredMoment, { type MomentAnswer } from "./WiredMoment";
@@ -34,6 +34,8 @@ function Apply() {
   const [commit, setCommit] = useState(false);
   const [state, setState] = useState<"form" | "sending" | "done">("form");
   const [err, setErr] = useState<string | null>(null);
+  // Picked on the spot (2026-12-12): her quiz link goes to this address, never to this screen.
+  const [picked, setPicked] = useState(false);
   const n = f.kids === "5plus" ? 5 : Number(f.kids || 1);
   useEffect(() => setKids((k) => Array.from({ length: n }, (_, i) => k[i] ?? { nickname: "", grade: "" })), [n]);
   const set = (k: string, v: string) => setF({ ...f, [k]: v });
@@ -47,15 +49,27 @@ function Apply() {
         action: "apply", email: f.email, first_name: f.first_name, state: f.state, years: f.years, kids: f.kids, approach: f.approach, heard: f.heard,
         children: kids.map((k) => ({ nickname: k.nickname, grade: Number(k.grade) })), commitment: commit, attribution,
       });
-      if (status === 200) return setState("done");
+      if (status === 200) {
+        setPicked((data as { picked?: boolean }).picked === true);
+        return setState("done");
+      }
       setErr(status === 400 ? "Please check the highlighted answers and try again." : status === 429 ? "Please try again a little later." : "We could not send your application. Please try again.");
-      void data;
     } catch (e) {
       setErr(e instanceof WiredDark ? "This page isn't open yet." : "We could not send your application. Please try again.");
     }
     setState("form");
   }
 
+  if (state === "done" && picked) {
+    return (
+      <>
+        <p className="text-lg mb-4 break-words" role="status">{PICKED_COPY.line.replace("[email]", () => (f.email ?? "").trim())}</p>
+        <p className="mb-4">{PICKED_COPY.time}</p>
+        <p className="mb-6">{PICKED_COPY.missing}</p>
+        <p className="text-xs">{PILOT.smallPrint}</p>
+      </>
+    );
+  }
   if (state === "done") return <><p className="text-lg">{pilotThanks()}</p><p className="text-xs mt-3">{PILOT.smallPrint}</p></>;
   const ready = f.first_name && f.email && f.state && f.years && f.kids && f.approach && f.heard && commit && kids.every((k) => k.nickname.trim() && k.grade !== "");
   return (

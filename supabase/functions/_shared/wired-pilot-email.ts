@@ -17,8 +17,9 @@ import { BRAND, emailShell } from "./nurture-email-templates.ts";
 import { tagEmailHtml, tagEmailText } from "./email-utm.ts";
 import { SITE } from "./wired-email-tx.ts";
 import { signWiredToken } from "./wired-token.ts";
+import { SELECTION_UNDO_MINUTES } from "./wired-pilot.ts";
 
-export const UNDO_MINUTES = 15;
+export const UNDO_MINUTES = SELECTION_UNDO_MINUTES;
 export type SelectionKind = "selected" | "declined";
 const ADDRESS = "Rooted in Faith Ventures LLC · 303 Holly Cir, Unit 3262, Clarksville, TN 37043";
 const INK = "#E8E3DA";

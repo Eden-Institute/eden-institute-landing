@@ -5,6 +5,8 @@
 //
 //   {action: 'apply', ...form}                 the approved application (one per email; a re-send updates it
 //                                              while it is still 'applied'). Rate limited 10 per IP an hour.
+//                                              Since 2026-12-12 a NEW applicant with room in her group is picked at
+//                                              once: {picked: true}, and her quiz link is EMAILED at once (applyToPilot, _shared/wired-pilot.ts).
 //   {action: 'status', token}                  her pilot state: selected?, each child's ladder step, next survey,
 //                                              when it opens, whether the retake quiz is due.
 //   {action: 'survey', token, child_id, kind, answers}   records a survey and gives its reward.
@@ -14,7 +16,7 @@
 // Tokens are her results token (family id). Only a SELECTED tester can take surveys or the retake.
 
 import { bumpRateBucket, clientIp } from "../_shared/rate-bucket.ts";
-import { nextStep, parseApplication, selectedPilot, submitRetake, submitSurvey, SURVEY_ORDER, type SurveyKind } from "../_shared/wired-pilot.ts";
+import { applyToPilot, nextStep, parseApplication, selectedPilot, submitRetake, submitSurvey, SURVEY_ORDER, type SurveyKind } from "../_shared/wired-pilot.ts";
 import { cleanAnswers, cleanAttribution, cleanStartedAt } from "../_shared/wired-submit-core.ts";
 import { type Db, pg } from "../_shared/wired-submit-flow.ts";
 import { availableChapters, signChapter, type ChapterNo } from "../_shared/wired-pilot-chapters.ts";
@@ -56,15 +58,10 @@ Deno.serve(async (req) => {
       if ((n ?? 0) > 10) return wiredJson(429, { error: "too_many" });
       const parsed = parseApplication(body);
       if (!parsed.ok) return wiredJson(400, { error: "invalid", fields: parsed.errors });
-      const a = parsed.value;
-      const existing = (await pg<{ id: string; status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(a.email)}&select=id,status&limit=1`))?.[0];
-      const row = { ...a, attribution: cleanAttribution(body.attribution), updated_at: new Date().toISOString() };
-      if (!existing) {
-        await pg(db, "wired_pilot_applications", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) });
-      } else if (existing.status === "applied") {
-        await pg(db, `wired_pilot_applications?id=eq.${existing.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) });
-      }
-      return wiredJson(200, { ok: true });
+      const out = await applyToPilot(db, parsed.value, cleanAttribution(body.attribution));
+      // Never her pass: the quiz link goes to her inbox only (see applyToPilot).
+      if (out.picked) runInBackground(kickWiredPdf(db));
+      return wiredJson(200, out.picked ? { ok: true, picked: true } : { ok: true });
     }
 
     const grant = await verifyWiredToken(body.token, "results");
@@ -115,3 +112,21 @@ Deno.serve(async (req) => {
     return wiredJson(500, { error: "could_not_save" });
   }
 });
+
+function runInBackground(p: Promise<unknown>): void {
+  const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;
+  if (rt && typeof rt.waitUntil === "function") rt.waitUntil(p);
+  else void p;
+}
+
+/** Nudge wired-pdf so her "You're in" email leaves in seconds; its 5-minute cron is the backstop. Never throws. */
+async function kickWiredPdf(db: Db): Promise<void> {
+  try {
+    const res = await fetch(`${db.url}/functions/v1/wired-pdf`, {
+      method: "POST", headers: { Authorization: `Bearer ${db.key}`, "Content-Type": "application/json" }, body: "{}",
+    });
+    if (!res.ok) console.warn(`wired-pilot: wired-pdf kick returned ${res.status}; cron will pick it up`);
+  } catch (err) {
+    console.warn("wired-pilot: wired-pdf kick failed; cron will pick it up:", err instanceof Error ? err.message : String(err));
+  }
+}

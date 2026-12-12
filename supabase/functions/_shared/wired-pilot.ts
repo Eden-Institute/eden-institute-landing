@@ -69,6 +69,59 @@ export function parseApplication(b: Record<string, unknown>): { ok: true; value:
   return { ok: true, value: { email, first_name: first, state, years, kids, children, bands, approach, heard, commitment: true } };
 }
 
+/** Families picked per grade group before applying stops picking her (2026-12-12). From the approved application page:
+ *  "about 10 to 12 families for each grade group". A family counts in every group she has a child in. */
+export const GROUP_LIMIT = 12;
+const BANDS = ["K-2", "3-5", "6-8", "9-12"];
+
+/** Minutes Camila's own pick (or "not this round") can be undone before the email goes (wired-pilot-email.ts). */
+export const SELECTION_UNDO_MINUTES = 15;
+/** Automatic picks in any 24 hours (Lane NP, 2026-12-12). It slows made-up applications down, it does not stop them:
+ *  a few with a child in every group can still take the places. The quiz link only goes to the inbox, and Camila can
+ *  Remove a fake, which frees its place. Posts at the same second can go slightly over. */
+export const AUTO_PICKS_PER_DAY = 5;
+/** Kept in the application's attribution, to count the automatic picks. A visitor cannot set it (cleanAttribution). */
+export const AUTO_PICK = { picked_by: "auto" } as const;
+
+/** True while at least one of her children's groups has fewer than GROUP_LIMIT selected families. One open group is
+ *  enough, and she then counts in all of her groups, so a group that is already full can go over the limit that way. */
+export function hasRoom(bands: string[], selected: { bands: string[] | null }[]): boolean {
+  return bands.some((b) => BANDS.includes(b) && selected.filter((s) => (s.bands ?? []).includes(b)).length < GROUP_LIMIT);
+}
+
+/**
+ * Save an application. Since 2026-12-12 (Camila: pick moms automatically while there's room) a NEW applicant with room
+ * in a group is picked on the spot, and her "You're in" email with the quiz link goes out at once.
+ * NEVER return her pilot pass, or anything that opens the quiz, from here: nobody has shown the address is hers. The
+ * quiz saves under the application's email and answers with that family's results, so a pass on this screen would open
+ * another mom's children to anyone who typed her address first (review, 2026-12-12). Opening her inbox is the proof.
+ * An address that already applied is never picked here; an older 'applied' row stays Camila's to pick.
+ */
+export async function applyToPilot(db: Db, a: Application, attribution: Record<string, unknown> | null, now: Date = new Date()): Promise<{ picked: boolean }> {
+  const existing = (await pg<{ id: string; status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(a.email)}&select=id,status&limit=1`))?.[0];
+  const row = { ...a, attribution, updated_at: now.toISOString() };
+  if (existing) {
+    if (existing.status === "applied") {
+      await pg(db, `wired_pilot_applications?id=eq.${existing.id}&status=eq.applied`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) });
+    }
+    return { picked: false };
+  }
+  const since = encodeURIComponent(new Date(now.getTime() - 86_400_000).toISOString());
+  const [selected, today] = await Promise.all([
+    pg<{ bands: string[] | null }[]>(db, "wired_pilot_applications?status=eq.selected&select=bands"),
+    // Any status: a pick Camila removed still counts today, or removing fakes would let more in.
+    pg<{ id: string }[]>(db, `wired_pilot_applications?attribution->>picked_by=eq.auto&created_at=gte.${since}&select=id`),
+  ]);
+  const picked = hasRoom(a.bands, selected ?? []) && (today ?? []).length < AUTO_PICKS_PER_DAY;
+  await pg(db, "wired_pilot_applications", {
+    method: "POST", headers: { Prefer: "return=minimal" },
+    // Dated back by the undo window, so the sender mails her at its next run (seconds). If Camila undoes it and picks
+    // her again, the founder page writes a fresh decided_at and the usual 15 minutes apply.
+    body: JSON.stringify(picked ? { ...row, attribution: { ...(attribution ?? {}), ...AUTO_PICK }, status: "selected", decided_at: new Date(now.getTime() - SELECTION_UNDO_MINUTES * 60_000).toISOString() } : row),
+  });
+  return { picked };
+}
+
 /**
  * UMUX-LITE (Lewis, Utesch and Maher, CHI 2013): two 7-point items. raw = ((a-1)+(b-1)) * 100/12;
  * the published regression-adjusted score = 0.65 * raw + 22.9 (answer 33). Both kept with the answers.
@@ -104,6 +157,12 @@ interface Progress { family_id: string; child_id: string | null; step1_at: strin
 export async function selectedPilot(db: Db, email: string): Promise<boolean> {
   const a = (await pg<{ status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(email.trim().toLowerCase())}&select=status&limit=1`))?.[0];
   return a?.status === "selected";
+}
+
+/** Has she ever been picked? A tester Camila removed ('withdrawn') must not start getting the sales emails (2026-12-12). */
+export async function everPilot(db: Db, email: string): Promise<boolean> {
+  const a = (await pg<{ status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(email.trim().toLowerCase())}&select=status&limit=1`))?.[0];
+  return a?.status === "selected" || a?.status === "withdrawn";
 }
 
 export async function getProgress(db: Db, familyId: string): Promise<Progress | null> {

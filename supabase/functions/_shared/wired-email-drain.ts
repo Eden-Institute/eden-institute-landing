@@ -29,7 +29,7 @@ import { claimSendDay, nextCentralMorning, releaseSendDay } from "./send-day-gua
 import { buildTxEmail, SITE as TX_SITE, type TxEmail } from "./wired-email-tx.ts";
 import { observerCode } from "./wired-raters.ts";
 import { quizYear } from "./wired-engine.ts";
-import { nextStep, PILOT_TESTER_SKIPS, selectedPilot } from "./wired-pilot.ts";
+import { everPilot, nextStep, PILOT_TESTER_SKIPS, selectedPilot } from "./wired-pilot.ts";
 import { notifyFounder } from "./lulu-fulfillment.ts";
 import { classifyResendResponse } from "./resend-idempotency.ts";
 import { PILOT_STEP_KINDS, sendPilotStep } from "./wired-pilot-step-email.ts";
@@ -241,7 +241,7 @@ export async function buildLearner(db: Db, row: QueueRow, now: Date = new Date()
   if (pos === 4 && (kid.unlocked_via === "blueprint" || kid.unlocked_via === "family_map" || kid.unlocked_via === "pilot")) return { skip: "already_has_blueprint" };
   // 2026-11-22, Camila (tap via Lane NP 09:08, "Skip the 3 sales emails"): a selected pilot tester gets the content
   // emails (2, 3, 5, 7, 8) but never the sales emails 4, 6 and 10 (buying is closed for testers). Skip, not delay.
-  if (PILOT_TESTER_SKIPS.has(pos) && (await selectedPilot(db, fam.email ?? ""))) return { skip: "pilot_tester_no_sales" };
+  if (PILOT_TESTER_SKIPS.has(pos) && (await everPilot(db, fam.email ?? ""))) return { skip: "pilot_tester_no_sales" };
 
   const job: PdfJob = { id: row.id, family_id: row.family_id, child_id: row.child_id, order_id: null, buyer_id: null, kind: "free", quiz_year: 0, attempts: 0, status: "queued" };
   const loaded = await loadBlueprintData(db, job);

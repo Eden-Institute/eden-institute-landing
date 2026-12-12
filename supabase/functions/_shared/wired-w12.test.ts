@@ -133,3 +133,63 @@ Deno.test("Founding Families name and the quote are kept only with her permissio
   const patch = seen.find((s) => s.method === "PATCH" && s.url.includes("wired_pilot_progress"))!.body as Record<string, unknown>;
   assertEquals([patch.badge_permission, patch.badge_name, patch.quote_permission], [false, null, false]);
 });
+
+// 2026-12-12 (Camila: "pick moms automatically while there's room"): applying picks a NEW family with room in a group.
+import { applyToPilot, type Application, AUTO_PICKS_PER_DAY, everPilot, GROUP_LIMIT, hasRoom } from "./wired-pilot.ts";
+
+function applyWorld(o: { existing?: { id: string; status: string }; selected?: string[][]; autoToday?: number }) {
+  const writes: { url: string; method: string; body: Record<string, unknown> }[] = [];
+  globalThis.fetch = ((input: string | URL, init: RequestInit = {}) => {
+    const url = String(input); const method = init.method ?? "GET";
+    if (method !== "GET") { writes.push({ url, method, body: JSON.parse(String(init.body)) }); return Promise.resolve(new Response(null, { status: 201 })); }
+    const v = url.includes("email=eq.") ? (o.existing ? [o.existing] : [])
+      : url.includes("picked_by=eq.auto") ? Array.from({ length: o.autoToday ?? 0 }, (_, i) => ({ id: String(i) }))
+      : (o.selected ?? []).map((bands) => ({ bands }));
+    return Promise.resolve(new Response(JSON.stringify(v), { status: 200 }));
+  }) as typeof fetch;
+  return writes;
+}
+const DB2 = { url: "https://db", key: "k" };
+const APP = (bands: string[]) => ({ ...(parseApplication(app) as { value: Application }).value, bands });
+const full = (b: string) => Array.from({ length: GROUP_LIMIT }, () => [b]);
+
+Deno.test("room: 12 families per grade group; one open group is enough; a family counts in each of her groups", () => {
+  assertEquals([GROUP_LIMIT, AUTO_PICKS_PER_DAY], [12, 5]);
+  assert(hasRoom(["K-2"], full("K-2").slice(1).map((bands) => ({ bands }))));
+  assert(!hasRoom(["K-2"], full("K-2").map((bands) => ({ bands }))));
+  assert(hasRoom(["K-2", "6-8"], full("K-2").map((bands) => ({ bands }))));
+  assert(!hasRoom(["K-2", "6-8"], full("K-2").map(() => ({ bands: ["K-2", "6-8"] }))));
+  assert(!hasRoom([], []));
+});
+
+Deno.test("apply: a new family with room is picked and marked automatic; the answer carries NOTHING but picked", async () => {
+  const writes = applyWorld({ selected: full("K-2"), autoToday: AUTO_PICKS_PER_DAY - 1 });
+  const out = await applyToPilot(DB2, APP(["K-2", "6-8"]), { utm_source: "facebook" }, new Date("2026-12-12T16:00:00Z"));
+  assertEquals(out, { picked: true }); // never a pass or an id: nobody has shown the address is hers
+  assertEquals([writes.length, writes[0].body.status, writes[0].body.decided_at], [1, "selected", "2026-12-12T15:45:00.000Z"]); // due now: the sender waits 15 minutes from decided_at
+  assertEquals(writes[0].body.attribution, { utm_source: "facebook", picked_by: "auto" });
+});
+
+Deno.test("apply: no room, or the 24-hour limit of automatic picks reached = saved as 'applied', Camila decides", async () => {
+  for (const world of [{ selected: full("K-2") }, { selected: [], autoToday: AUTO_PICKS_PER_DAY }]) {
+    const writes = applyWorld(world);
+    assertEquals(await applyToPilot(DB2, APP(["K-2"]), null), { picked: false });
+    assertEquals([writes[0].method, "status" in writes[0].body, "decided_at" in writes[0].body, writes[0].body.attribution], ["POST", false, false, null]);
+  }
+});
+
+Deno.test("apply: an address that already applied is never picked here, whatever its status", async () => {
+  for (const status of ["applied", "selected", "declined", "withdrawn"]) {
+    const writes = applyWorld({ existing: { id: "11111111-1111-4111-8111-111111111111", status }, selected: [] });
+    assertEquals(await applyToPilot(DB2, APP(["K-2"]), null), { picked: false }, status);
+    assertEquals(writes.length, status === "applied" ? 1 : 0, status);
+    if (writes[0]) assert(!("status" in writes[0].body));
+  }
+});
+
+Deno.test("a tester Camila removed still never gets the sales emails", async () => {
+  for (const [status, want] of [["selected", true], ["withdrawn", true], ["applied", false], ["declined", false]] as const) {
+    applyWorld({ existing: { id: "x", status } });
+    assertEquals(await everPilot(DB2, "mom@x.com"), want, status);
+  }
+});

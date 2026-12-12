@@ -294,6 +294,8 @@ function PilotBox({ act }: { act: (msg: string, fn: () => Promise<unknown>) => P
                   <td className="whitespace-nowrap">
                     {!a.emailed && a.status !== "applied" && <button type="button" className="underline mr-2" onClick={() => setStatus(a.id, "applied")}>Undo</button>}
                     {!a.emailed && a.status !== "selected" && <button type="button" className="underline mr-2" onClick={() => setStatus(a.id, "selected")}>Pick</button>}
+                    {/* Her email has gone, so the database allows only "withdrawn" now: it closes her pass at once (2026-12-12, automatic picks). */}
+                    {a.emailed === "selected" && a.status === "selected" && <button type="button" className="underline" onClick={() => { if (window.confirm(`Remove ${a.first_name ?? a.email} from the test? Her quiz link stops working.`)) setStatus(a.id, "withdrawn"); }}>Remove</button>}
                     {!a.emailed && a.status !== "declined" && <button type="button" className="underline" onClick={() => setStatus(a.id, "declined")}>Not this round</button>}
                   </td>
                 </tr>
