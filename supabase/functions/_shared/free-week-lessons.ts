@@ -314,7 +314,8 @@ export function freeWeekLesson5Next(band: FreeWeekBand, nowMs: number): { paragr
     paragraphs: [
       `That's Week 1! Your ${plant} week can be on the table ${mon.afterChristmas ? `after Christmas, on ${mon.label}` : `on ${mon.label}`}.${done ? ` Go one plant a week from there and you'll finish Week 9 on ${done}.` : ''}`,
       // The Week 1 syrup keeps about two weeks in the fridge (Seedlings guide, Week 1 Wednesday), so it cannot wait for January.
-      ...(band === 'seedlings' && mon.afterChristmas ? ['Made the elderberry syrup? Open it over Christmas, because it keeps about two weeks in the fridge.'] : []),
+      // From Dec 26 the line goes: Christmas is past, and a jar made that week still keeps until the January start.
+      ...(band === 'seedlings' && mon.afterChristmas && centralParts(nowMs).d < 26 ? ['Made the elderberry syrup? Open it over Christmas, because it keeps about two weeks in the fridge.'] : []),
       `Weeks 1 through 9 are $39 to download and print at home. You get ${STARTER_BOOKS[band]}.${code ? ` ${code}` : ''}`,
     ],
     button: 'Get Weeks 1 to 9 for $39',

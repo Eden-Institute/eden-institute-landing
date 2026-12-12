@@ -181,6 +181,12 @@ Deno.test('2026-12-12: one paid path, the Starter; ESA in Lesson 4; group in Les
   assert(!freeWeekLessonPs('sprouts', 4, at(2027, 5, 10))!.after.includes('April'));
 });
 
+Deno.test('Seedlings Lesson 5: the syrup line runs to Christmas Day, then stops', () => {
+  const line = 'Open it over Christmas';
+  const on = (m: number, d: number) => buildFreeWeekLessonEmail('Camila', 'seedlings', 5, { nowMs: at(2026, m, d) }).html.includes(line);
+  assertEquals([on(12, 13), on(12, 14), on(12, 25), on(12, 26), on(12, 27), on(12, 28)], [false, true, true, false, false, false]);
+});
+
 Deno.test('next-morning P.S.: a start day, no link, never tomorrow', () => {
   const sun = freeWeekNextMorningPs('sprouts', at(2027, 1, 10));
   assertEquals([sun.kind, sun.href], ['start_day', '']);
@@ -370,9 +376,12 @@ Deno.test('nurture-emails dispatches 11-15 before the unknown-position branch an
   const iUnknown = drain.indexOf('Unknown sequence_position');
   assert(iLesson > 0, 'lesson dispatch present in drainMagnetQueue');
   assert(iUnknown > iLesson, 'lesson dispatch comes before the unknown-position failure');
-  // Lessons go to owners too: the ownsBand skip stays inside the position-8 branch only. Since 2026-12-06 the
-  // P.S. (not the email) is left off for owners via ownsBandOrOnlineYear.
-  assertEquals(drain.match(/ownsBand\(/g)?.length, 1);
+  // Lessons go to owners too: the owner skip stays inside the position-8 branch only. Since 2026-12-06 the
+  // P.S. (not the email) is left off for owners. Since 2026-12-12 both use ownsBandOrOnlineYear, and a Complete Kit counts.
+  assertEquals(drain.match(/ownsBand\(/g), null);
+  assertEquals(drain.match(/ownsBandOrOnlineYear\(/g)?.length, 2);
+  assert(drain.indexOf('} else if (pos === 8) {') < drain.lastIndexOf('ownsBandOrOnlineYear('), 'Day 10 skips Online Year families');
+  assertStringIncludes(src, "sprouts: ['sprouts_starter_unit', 'sprouts_print_set', 'both_bands_print_set', 'sprouts_kit'],");
   assertStringIncludes(drain, 'buildFreeWeekLessonForPosition(pos, row.first_name, band, { nowMs: Date.now(), showPs })');
   // The dormant chain is untouched.
   assertStringIncludes(src, 'const MAGNET_CHAIN_NEXT: Record<number, number> = { 3: 4, 4: 5, 5: 6, 6: 7 };');
