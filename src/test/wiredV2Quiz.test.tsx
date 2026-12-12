@@ -66,7 +66,7 @@ async function submitted(fetchMock: ReturnType<typeof stubServer>) {
 }
 
 describe("Wired quiz v2", () => {
-  it("two taps per moment: MOST (a second tap takes it back), then LEAST", async () => {
+  it("two taps per moment: MOST ('Change my first pick' takes it back), then LEAST", async () => {
     stubServer();
     await toMoments();
     expect(screen.getByText("Tap the one MOST like Lily.")).toBeTruthy();
@@ -74,6 +74,8 @@ describe("Wired quiz v2", () => {
     expect(screen.getByText("Now tap the one LEAST like Lily.")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Builds something/ }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: /Builds something/ }));
+    expect(screen.getByText("Now tap the one LEAST like Lily.")).toBeTruthy(); // 2026-12-12: never un-picks by itself
+    fireEvent.click(screen.getByRole("button", { name: "Change my first pick" }));
     expect(screen.getByText("Tap the one MOST like Lily.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Reads" }));
     fireEvent.click(screen.getByRole("button", { name: "Sings" }));

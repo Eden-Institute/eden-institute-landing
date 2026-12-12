@@ -94,7 +94,8 @@ export function TeenLink({ token, childId, name }: { token: string; childId: str
   );
 }
 
-export function Observers({ token, childId, name }: { token: string; childId: string; name: string }) {
+/** `first` = she came from the "Invite someone" button, so this leads the page in its own box. */
+export function Observers({ token, childId, name, first = false }: { token: string; childId: string; name: string; first?: boolean }) {
   const [rows, setRows] = useState<ObserverRow[]>([]);
   const [max, setMax] = useState(3);
   const [email, setEmail] = useState("");
@@ -116,8 +117,9 @@ export function Observers({ token, childId, name }: { token: string; childId: st
     setBusy(false);
   }
   return (
-    <section className="mt-8">
+    <section id="invite" className={first ? "mb-8 rounded-md p-5" : "mt-8"} style={first ? { backgroundColor: "hsl(var(--eden-cream))" } : undefined}>
       <h2 className="font-display text-2xl">{w9fill(W9.obsHeading, { name })}</h2>
+      <p className="mt-2">{w9fill(W9.obsHow, { name })}</p>
       <p className="mt-2 text-sm">{W9.obsBody}</p>
       {rows.length > 0 && (
         <ul className="mt-4">
