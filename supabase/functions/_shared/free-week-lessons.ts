@@ -111,9 +111,15 @@ export function freeWeekLessonSchedule(signupMs: number): { sequence_position: n
 //     (TX Dec 8-Mar 4, TN Jan 12-29, AL Jan 4-Mar 31, NC Feb 1, FL renewals Feb 1-Apr 30); no state is named,
 //     so a P.S. never claims an approval that is not on /esa;
 //   - holiday code: a sentence only while a live Stripe code is real (EDEN15 to Dec 15, EDENGIFT10 to Dec 31).
+// 2026-12-12 (Lane 1, spring plan item 10, "fix free week to paid first"; Camila's yes 12/12 after 12 inbox proofs): in the 30 days to 12/12, 143 new
+// families -> 113 opened an email -> 50 opened Week 1 -> 1 clicked to the Starter -> 0 bought, while the P.S. lines
+// pointed at three different products. Now ONE paid path, the $39 Starter, and each reason comes from the curriculum
+// itself (Week 2's story, its supply list, the syrup jar that opens in Week 2): Day 1 = pick a start day, L1 and L3 =
+// Starter, L2 = the Facebook group once it is open, L4 = ESA (the only P.S. anyone clicked), L5 = the Starter is the
+// button. The Online Year P.S. lines came out; the Starter page still sells it.
 // nurture-emails leaves the P.S. off for a family who already owns that band (Starter, printed set or Online
 // Year): the lesson still goes, the offer does not.
-export type FreeWeekPsKind = 'starter' | 'online_year' | 'esa';
+export type FreeWeekPsKind = 'starter' | 'esa' | 'start_day' | 'group';
 export type FreeWeekPs = { kind: FreeWeekPsKind; before: string; linkText: string; href: string; after: string };
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -150,6 +156,19 @@ export function nextStartMonday(nowMs: number): { y: number; m: number; d: numbe
   }
   const ry = t.getUTCFullYear(), rm = t.getUTCMonth() + 1, rd = t.getUTCDate();
   return { y: ry, m: rm, d: rd, label: centralDateLabel(ry, rm, rd), afterChristmas };
+}
+
+/**
+ * "Friday, February 26": the Friday that ends `weeks` school weeks begun on the Monday `mon`, or null when that stretch
+ * runs through Christmas week (Dec 20 to Jan 2), because most families stop and the date would not be true.
+ */
+export function finishFridayLabel(mon: { y: number; m: number; d: number }, weeks: number): string | null {
+  const start = Date.UTC(mon.y, mon.m - 1, mon.d);
+  const end = start + ((weeks - 1) * 7 + 4) * 86400000;
+  const brk = Date.UTC(mon.m === 1 && mon.d <= 2 ? mon.y - 1 : mon.y, 11, 20);
+  if (start <= brk + 13 * 86400000 && end >= brk) return null;
+  const t = new Date(end);
+  return centralDateLabel(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
 }
 
 /** "December 2027": the Central month a 12-month Online Year bought at `nowMs` runs until. */
@@ -196,6 +215,13 @@ export function freeWeekEsaUrl(content: string): string {
   return `${SITE}/esa?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=${content}`;
 }
 
+/**
+ * Camila's own Facebook group (founder 2026-12-11: every free-week family is invited). FALSE until she has approved the
+ * group's description and it is relaunched; while false Lesson 2 carries no P.S. at all. The numeric link survives a rename.
+ */
+export const NATURE_STUDY_GROUP_OPEN = false;
+export const NATURE_STUDY_GROUP_URL = 'https://www.facebook.com/groups/1829109941797061';
+
 const BAND_NAME: Record<FreeWeekBand, string> = { sprouts: 'Sprouts', seedlings: 'Seedlings' };
 const WEEK1_PLANT: Record<FreeWeekBand, string> = { sprouts: 'lavender', seedlings: 'elderberry' };
 const WEEK2_PLANT: Record<FreeWeekBand, string> = { sprouts: 'chamomile', seedlings: 'tulsi' };
@@ -204,66 +230,61 @@ const STARTER_LINK_TEXT: Record<FreeWeekBand, string> = {
   seedlings: 'edeninstitute.health/starter/seedlings',
 };
 
-function mondayPhrase(nowMs: number): string {
-  const mon = nextStartMonday(nowMs);
-  return mon.afterChristmas ? `after Christmas, ${mon.label}` : mon.label;
-}
-
-// Lesson 5's wording: "ready for Monday, December 14", or over Christmas "ready to start after Christmas, on Monday,
-// January 4" (the reviewer caught "ready for after Christmas, Monday, ...").
-function readyPhrase(nowMs: number): string {
-  const mon = nextStartMonday(nowMs);
-  return mon.afterChristmas ? `ready to start after Christmas, on ${mon.label}` : `ready for ${mon.label}`;
-}
-
 function withCode(nowMs: number): string {
-  const s = starterHolidayCodeSentence(nowMs);
-  return s ? `. ${s}` : '';
+  const c = starterHolidayCodeSentence(nowMs);
+  return c ? `. ${c}` : '';
 }
 
 function esaClause(nowMs: number): string {
   return esaWindowOpen(nowMs) ? ' Many states open applications for next school year between now and April.' : '';
 }
 
-/** The ESA P.S. of the next-morning note (Day 1, magnet position 1). */
+/** The P.S. of the next-morning note (Day 1, position 1): no link, just a start day. Two days on, so a Sunday note never says "tomorrow". */
 export function freeWeekNextMorningPs(_band: FreeWeekBand, nowMs: number): FreeWeekPs {
-  const window = esaWindowOpen(nowMs) ? ', and many states take applications for next school year between now and April' : '';
+  const mon = nextStartMonday(nowMs + 2 * 86400000);
   return {
-    kind: 'esa',
-    before: `P.S. Does your state give you ESA or scholarship money for school? Eden's Table is an approved or registered vendor in several state programs${window}. Your state's page shows how to order: `,
-    linkText: 'edeninstitute.health/esa',
-    href: freeWeekEsaUrl('nextmorning_ps'),
+    kind: 'start_day',
+    before: mon.afterChristmas
+      ? `P.S. Lesson 1 comes to your inbox tomorrow morning, then one a day for five days. Saving it for after Christmas? Keep those five emails and open the first one on ${mon.label}.`
+      : `P.S. Lesson 1 comes to your inbox tomorrow morning, then one a day for five days. Need to start later? Keep those five emails and open the first one on ${mon.label}.`,
+    linkText: '',
+    href: '',
     after: '',
   };
 }
 
-/** The one P.S. of lesson k at `nowMs`. Every lesson has one. */
-export function freeWeekLessonPs(band: FreeWeekBand, k: LessonNumber, nowMs: number): FreeWeekPs {
-  const name = BAND_NAME[band];
+/** The one P.S. of lesson k at `nowMs`, or null: Lesson 5 carries the Starter as its button instead, Lesson 2 waits for the group. */
+export function freeWeekLessonPs(band: FreeWeekBand, k: LessonNumber, nowMs: number, groupOpen = NATURE_STUDY_GROUP_OPEN): FreeWeekPs | null {
   switch (k) {
     case 1:
       return {
-        kind: 'online_year',
-        before: `P.S. Want the whole year, not just this week? The Online Year opens all 36 weeks of ${name} on your phone, tablet or computer for 12 months, $149 for your first child and $29 for each brother or sister. Start it this week and it runs until ${onlineYearUntilLabel(nowMs)}: `,
-        linkText: `edeninstitute.health/online-year/${band}`,
-        href: freeWeekOnlineYearUrl(band, 'lesson_1_ps'),
-        after: '',
-      };
-    case 2:
-      return {
         kind: 'starter',
-        before: `P.S. If ${WEEK1_PLANT[band]} week is a hit, Weeks 1 through 9 are a $39 download, and ${WEEK2_PLANT[band]} could be on your table ${mondayPhrase(nowMs)}: `,
+        before: band === 'sprouts'
+          ? "P.S. In Week 2's story, Gracie pricks her finger in the garden, and the little cut starts to close before anyone can help. How did her body know what to do? That's the question you'll talk about together. Weeks 1 to 9 are a $39 download: "
+          : "P.S. You already have the story for Week 2! It's Be Still, the bonus read-aloud in your download, where Manny comes home from a long summer with a hard question. The lessons that go with it are in Weeks 1 to 9, a $39 download: ",
         linkText: STARTER_LINK_TEXT[band],
-        href: freeWeekLessonPsUrl(band, 2),
+        href: freeWeekLessonPsUrl(band, 1),
         after: withCode(nowMs),
       };
+    case 2:
+      return groupOpen
+        ? {
+          kind: 'group',
+          before: "P.S. I'd love to see that drawing! Come share it in my Facebook group, Biblically Rooted Nature Study. It's free, and it's for moms who want their kids to know the plants God made: ",
+          linkText: 'join us here',
+          href: NATURE_STUDY_GROUP_URL,
+          after: '',
+        }
+        : null;
     case 3:
       return {
-        kind: 'online_year',
-        before: `P.S. Teaching more than one? In the Online Year, each brother or sister in ${name} is $29 a year and gets their own Notebook pages with their name on every page, plus their own portfolio for your year-end records. Your first child's year is $149, and a year started this week runs until ${onlineYearUntilLabel(nowMs)}: `,
-        linkText: `edeninstitute.health/online-year/${band}`,
-        href: freeWeekOnlineYearUrl(band, 'lesson_3_ps'),
-        after: '',
+        kind: 'starter',
+        before: band === 'sprouts'
+          ? "P.S. Keep the mug and the honey out! Week 2's Kitchen Lab is chamomile tea, and dried chamomile flowers are the only new thing on the list. Weeks 1 to 9 are a $39 download: "
+          : "P.S. Your jar opens in Week 2, and it keeps about two weeks in the fridge, so have Week 2 printed before then. Weeks 1 to 9 are a $39 download: ",
+        linkText: STARTER_LINK_TEXT[band],
+        href: freeWeekLessonPsUrl(band, 3),
+        after: withCode(nowMs),
       };
     case 4:
       return {
@@ -274,18 +295,37 @@ export function freeWeekLessonPs(band: FreeWeekBand, k: LessonNumber, nowMs: num
         after: `.${esaClause(nowMs)}`,
       };
     case 5:
-      return {
-        kind: 'starter',
-        before: `P.S. If your kids are asking what's next, Weeks 1 through 9 are $39 as an instant download, and ${WEEK2_PLANT[band]} is ${readyPhrase(nowMs)}: `,
-        linkText: STARTER_LINK_TEXT[band],
-        href: freeWeekLessonPsUrl(band, 5),
-        after: withCode(nowMs),
-      };
+      return null;
   }
+}
+
+const STARTER_BOOKS: Record<FreeWeekBand, string> = {
+  sprouts: 'the Teacher\'s Guide with every word you say written out, the Student Notebook, and the four read-aloud stories that fall in those weeks',
+  seedlings: 'the Teacher\'s Guide with every daily lesson written out, the Student Notebook, and the read-aloud storybook for those weeks',
+};
+
+/** Lesson 5's Week 2 paragraphs and the Starter button, for a family who does not own the band. */
+export function freeWeekLesson5Next(band: FreeWeekBand, nowMs: number): { paragraphs: string[]; button: string; href: string } {
+  const mon = nextStartMonday(nowMs);
+  const done = finishFridayLabel(mon, 8);
+  const plant = WEEK2_PLANT[band];
+  const code = starterHolidayCodeSentence(nowMs);
+  return {
+    paragraphs: [
+      `That's Week 1! Your ${plant} week can be on the table ${mon.afterChristmas ? `after Christmas, on ${mon.label}` : `on ${mon.label}`}.${done ? ` Go one plant a week from there and you'll finish Week 9 on ${done}.` : ''}`,
+      // The Week 1 syrup keeps about two weeks in the fridge (Seedlings guide, Week 1 Wednesday), so it cannot wait for January.
+      // From Dec 26 the line goes: Christmas is past, and a jar made that week still keeps until the January start.
+      ...(band === 'seedlings' && mon.afterChristmas && centralParts(nowMs).d < 26 ? ['Made the elderberry syrup? Open it over Christmas, because it keeps about two weeks in the fridge.'] : []),
+      `Weeks 1 through 9 are $39 to download and print at home. You get ${STARTER_BOOKS[band]}.${code ? ` ${code}` : ''}`,
+    ],
+    button: 'Get Weeks 1 to 9 for $39',
+    href: `${freeWeekLessonPsUrl(band, 5).replace('lesson_5_ps', 'lesson_5_starter')}`,
+  };
 }
 
 /** One P.S. paragraph's inner HTML (text escaped, one link). */
 export function freeWeekPsHtml(ps: FreeWeekPs, linkColor = BRAND.forest): string {
+  if (!ps.href) return escapeText(ps.before);
   return `${escapeText(ps.before)}<a href="${ps.href.replace(/&/g, '&amp;')}" target="_blank" style="color:${linkColor};text-decoration:underline;">${escapeText(ps.linkText)}</a>${escapeText(ps.after)}`;
 }
 
@@ -412,11 +452,19 @@ export function buildFreeWeekLessonEmail(
   const small = (t: string) =>
     `<p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:#888888;margin:0 0 4px 0;">${t}</p>`;
   const href = freeWeekLessonUrl(band, k).replace(/&/g, '&amp;');
-  const button = `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px 0;">
+  const gold = (to: string, label: string) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px 0;">
 <tr><td align="center" style="background-color:${BRAND.forest};border-radius:8px;">
-<a href="${href}" target="_blank" style="display:inline-block;background-color:${BRAND.forest};color:${BRAND.gold};font-family:Georgia,serif;font-size:16px;font-weight:bold;text-decoration:none;text-align:center;padding:14px 40px;border-radius:8px;line-height:24px;mso-line-height-rule:exactly;">${escapeText(copy.button)}</a>
+<a href="${to.replace(/&/g, '&amp;')}" target="_blank" style="display:inline-block;background-color:${BRAND.forest};color:${BRAND.gold};font-family:Georgia,serif;font-size:16px;font-weight:bold;text-decoration:none;text-align:center;padding:14px 40px;border-radius:8px;line-height:24px;mso-line-height-rule:exactly;">${escapeText(label)}</a>
 </td></tr>
 </table>`;
+  // Lesson 5 ends the free week, so for a family who does not own the band the lesson is a text link and the one button
+  // is the Starter. Everyone else keeps the lesson button.
+  const next = k === 5 && opts.showPs !== false ? freeWeekLesson5Next(band, nowMs) : null;
+  const button = next
+    ? `${para(`<a href="${href}" target="_blank" style="color:${BRAND.forest};text-decoration:underline;">${escapeText(copy.button)}</a>`)}
+${next.paragraphs.map((t) => para(escapeText(t))).join('\n')}
+${gold(next.href, next.button)}`
+    : gold(freeWeekLessonUrl(band, k), copy.button);
   const html = `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
 <body style="margin:0;padding:16px;background-color:#ffffff;">
@@ -449,4 +497,59 @@ export function buildFreeWeekLessonForPosition(
   const k = lessonNumberForPosition(pos);
   if (k === null) return null;
   return { ...buildFreeWeekLessonEmail(rawFirstName, band, k, opts), emailKey: freeWeekLessonEmailKey(band, k) };
+}
+
+const NINE_PLANTS: Record<FreeWeekBand, string> = {
+  sprouts: 'lavender, chamomile, lemon balm, peppermint, calendula, plantain, fennel, slippery elm and marshmallow root',
+  seedlings: 'elderberry, tulsi, ginger, astragalus, echinacea, reishi, goldenrod, sage and willow bark',
+};
+
+/**
+ * Day 10 (position 8), 2026-12-12: one plan with a real start Monday and a real finish Friday, worked out at send
+ * time, and one button. It starts at Week 1 so it is right for a family who has not opened the free week yet, and gives
+ * the earlier finish to a family who has. Replaces both arms of the 12/5 A/B. Never sent to an owner.
+ */
+export function buildFreeWeekPlanEmail(rawFirstName: string | null, band: FreeWeekBand, nowMs: number): { subject: string; html: string } {
+  const mon = nextStartMonday(nowMs);
+  const all9 = finishFridayLabel(mon, 9);
+  const last8 = finishFridayLabel(mon, 8);
+  const code = starterHolidayCodeSentence(nowMs);
+  const name = BAND_NAME[band];
+  const url = `${SITE}${band === 'sprouts' ? '/starter' : '/starter/seedlings'}?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=day_10_plan`;
+  const para = (t: string) =>
+    `<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;margin:0 0 14px 0;">${t}</p>`;
+  const small = (t: string) =>
+    `<p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:#888888;margin:0 0 4px 0;">${t}</p>`;
+  const start = `Start ${mon.afterChristmas ? `after Christmas, on ${mon.label}` : `on ${mon.label}`}, and do one plant a week: ${NINE_PLANTS[band]}.${all9 ? ` You'll finish on ${all9}.` : ''}`;
+  const did = last8
+    ? `Already did ${WEEK1_PLANT[band]} week? Start with ${WEEK2_PLANT[band]} and you'll finish on ${last8}.`
+    : `Already did ${WEEK1_PLANT[band]} week? Start with ${WEEK2_PLANT[band]}.`;
+  const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:16px;background-color:#ffffff;">
+<div style="display:none;max-height:0;overflow:hidden;">Nine weeks of nature study, one plant at a time.</div>
+<div style="max-width:560px;">
+${para(freeWeekLessonGreeting(rawFirstName))}
+${para("Here's an easy plan for your next nine weeks of nature study.")}
+${para(escapeText(start))}
+${para(escapeText(did))}
+${para(escapeText(`Everything for those nine weeks of ${name} is a $39 download you print at home: ${STARTER_BOOKS[band]}.${code ? ` ${code}` : ''}`))}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px 0;">
+<tr><td align="center" style="background-color:${BRAND.forest};border-radius:8px;">
+<a href="${url.replace(/&/g, '&amp;')}" target="_blank" style="display:inline-block;background-color:${BRAND.forest};color:${BRAND.gold};font-family:Georgia,serif;font-size:16px;font-weight:bold;text-decoration:none;text-align:center;padding:14px 40px;border-radius:8px;line-height:24px;mso-line-height-rule:exactly;">Get Weeks 1 to 9 for $39</a>
+</td></tr>
+</table>
+${para('A mom of three who used the lessons with her kids wrote me this:')}
+<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;margin:0 0 4px 0;padding-left:12px;border-left:3px solid #DCE3D5;font-style:italic;">&ldquo;&hellip;My biggest takeaway, though, was realizing I didn&rsquo;t have to know everything to teach my children. I didn&rsquo;t need all the answers; I could learn right alongside them.&rdquo;</p>
+<p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.5;color:#555555;margin:0 0 14px 0;padding-left:12px;">Lynn Benson, The Roaming Mama, who used the free six-week sample</p>
+${para(`And if you go on to the printed ${name} year later, the $39 you paid comes off it, so the set is $210 instead of $249.`)}
+${para("Not ready? That's okay. Your free week is yours to keep, and I'll keep sending you a plant idea every Friday.")}
+${para('Camila')}
+<div style="border-top:1px solid #eeeeee;margin:28px 0 12px 0;"></div>
+${small('You&rsquo;re receiving this because you requested a free week of Eden&rsquo;s Table from The Eden Institute.')}
+${small('Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043')}
+${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;">Unsubscribe</a>')}
+</div>
+</body></html>`;
+  return { subject: 'Pick your Monday', html };
 }

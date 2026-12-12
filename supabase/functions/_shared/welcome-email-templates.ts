@@ -105,7 +105,8 @@ ${goldDivider()}
 ${heading('THIS IS A WHOLE WEEK')}
 ${p('Lavender is Week 1 of the curriculum exactly as it is taught. Five full days, the same pages families teach from all year, and it stands on its own. Everything you need to teach these five days is in the guide and the notebook. Teach it whenever the week suits you. Tomorrow morning I will send you a short note on how to get started, and in about a week I will check in to see how it went.')}
 ${p(`If you have children in grades 3 to 5 who already know the basics of herbs, they can start with Seedlings, the next thirty-six plants. ${link('Its Week 1 is free too', FREEBIES_URL)}.`)}
-${closingBlock()}`;
+${closingBlock()}
+${p(`P.S. Lavender is the first of nine weeks in the $39 Sprouts Starter. When your kids ask for the next plant, it's chamomile: ${link('see Weeks 1 to 9', 'https://edeninstitute.health/starter')}.`)}`;
   return { subject: 'Your Sprouts Week 1 (Lavender) is ready', html: magnetWrapper(body) };
 }
 
@@ -122,7 +123,8 @@ ${goldDivider()}
 ${heading('THIS IS A WHOLE WEEK')}
 ${p('Elderberry is Week 1 of the curriculum exactly as it is taught. Five full days, the same pages families teach from all year, and it stands on its own. Everything you need to teach these five days is in the guide and the notebook. The read-aloud is a bonus: Story Seven, Be Still, the first story of the Seedlings year, which families read together in Week 2. Teach it whenever the week suits you. Tomorrow morning I will send you a short note on how to get started, and in about a week I will check in to see how it went.')}
 ${p(`New to herbs? Even with a child in grades 3 to 5, most families start with Sprouts, because its thirty-six plants are the ones Seedlings builds on. ${link('Sprouts Week 1 is free too', FREEBIES_URL)}.`)}
-${closingBlock()}`;
+${closingBlock()}
+${p(`P.S. Elderberry is the first of nine weeks in the $39 Seedlings Starter. When your kids ask for the next plant, it's tulsi: ${link('see Weeks 1 to 9', 'https://edeninstitute.health/starter/seedlings')}.`)}`;
   return { subject: 'Your Seedlings Week 1 (Elderberry) is ready', html: magnetWrapper(body) };
 }
 

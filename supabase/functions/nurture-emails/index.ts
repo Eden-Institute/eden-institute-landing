@@ -95,6 +95,7 @@ import {
   buildFreeWeekLessonForPosition,
   FREE_WEEK_BAND_SPACED_POSITIONS,
   type FreeWeekPs,
+  buildFreeWeekPlanEmail,
   freeWeekNextMorningPs,
   freeWeekPsHtml,
   isFreeWeekLessonPosition,
@@ -1675,7 +1676,8 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
       } else if (pos === 8) {
         // 2026-10-14 (founder-approved by inbox proof): the Day-10 Starter note, three days
         // after the check-in. Never to a family who already owns that band.
-        if (await ownsBand(email, band)) {
+        // 2026-12-12: an Online Year family has all 36 weeks, so no $39 offer for nine of them either.
+        if (await ownsBandOrOnlineYear(email, band)) {
           await supabaseQuery(`magnet_email_queue?id=eq.${row.id}&status=eq.pending`, {
             method: 'PATCH',
             body: JSON.stringify({
@@ -1686,14 +1688,9 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
           });
           continue;
         }
-        // 2026-12-05: A/B (founder go on the Lane 1 review page). A = the 10/14 note, B = the rebuilt one.
-        if (day10Variant(email) === 'B') {
-          built = buildFreeWeekStarterEmailV2(row.first_name, band);
-          emailKey = `magnet_starter_v2_${band}`;
-        } else {
-          built = buildFreeWeekStarterEmail(row.first_name, band);
-          emailKey = `magnet_starter_${band}`;
-        }
+        // 2026-12-12: one plan email for everyone, replacing both arms of the 12/5 A/B (each arm near zero clicks).
+        built = buildFreeWeekPlanEmail(row.first_name, band, Date.now());
+        emailKey = `magnet_starter_v3_${band}`;
       } else if (pos === 3) {
         built = buildMagnetWeek3FacebookEmail(firstName);
         emailKey = MAGNET_KEY_BY_POS[3];
@@ -1786,9 +1783,10 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
 // are escaped to make this literal equality (jane_doe must not match janeadoe).
 // Day-10 Starter note (magnet position 8): skip a family who already owns that band, so
 // nobody is offered the Starter they just bought. Paid orders of the band's Starter Unit or
-// printed set (or the both-bands set). Exact, case-insensitive match on the address.
+// printed set (or the both-bands set). 2026-12-12: the Sprouts Complete Kit too (the founding families hold that year).
+// Exact, case-insensitive match on the address.
 const BAND_OWNER_KEYS: Record<'sprouts' | 'seedlings', string[]> = {
-  sprouts: ['sprouts_starter_unit', 'sprouts_print_set', 'both_bands_print_set'],
+  sprouts: ['sprouts_starter_unit', 'sprouts_print_set', 'both_bands_print_set', 'sprouts_kit'],
   seedlings: ['seedlings_starter_unit', 'seedlings_print_set', 'both_bands_print_set'],
 };
 
