@@ -102,3 +102,17 @@ describe("wired v2 results page", () => {
     expect(V2_RESULTS.isThisHeading).toBe("Is this {name}?");
   });
 });
+
+// 2026-12-12 (Camila): "a Organizer" -> "an Organizer", in the headline and the side line under it.
+describe("an Organizer reads right", () => {
+  it.each([
+    ["organizer", "maker", "Lily is an Organizer, right now.", "An Organizer with a Maker side"],
+    ["maker", "organizer", "Lily is a Maker, right now.", "A Maker with an Organizer side"],
+    ["maker", "designer", "Lily is a Maker, right now.", "A Maker with a Designer side"],
+  ])("%s with %s", async (wiring, side, headline, line) => {
+    const { default: WiredHomeBlock } = await import("../../web/components/islands/WiredHomeBlock");
+    render(<WiredHomeBlock name="Lily" home={{ kind: "home", wiring, side, by: "portrait" } as never} pairBlurb={null} top3={["organizer", "maker", "designer"] as never} />);
+    expect(screen.getByTestId("v2-headline").textContent).toBe(headline);
+    expect(screen.getByText(line)).toBeTruthy();
+  });
+});

@@ -183,15 +183,19 @@ What shows next to any pilot family's quote, and the rules behind it.
 ## 5. Selection emails (APPROVED by Camila 2026-11-20 ~5:44 PM CT, tap "Use both as written")
 
 ### You're in
-Subject: You're in! Testing Fearfully & Wonderfully Wired
+(Shorter version, APPROVED by Camila 2026-12-12 09:29 CT, COORD chat; New_Projects_Lane_Daily_Prompt.md section 1.4d. Replaces
+the 11/20 text.)
+Subject: You're in! Your quiz is ready
 
 Hi [First name],
 
 You're in! Thank you for raising your hand to test Fearfully & Wonderfully Wired before it opens to everyone.
 
-Here's how the next month works: take the quiz, answer 4 short surveys (a few minutes each), and retake the quiz once after 30 days. Each step unlocks the next gift: your child's full results and the Learner Blueprint, then the Family Learning Map, then two advance chapters of my upcoming book, Unschooled by Design.
+You can start with just one child, and it takes about 10 minutes.
 
 Button: Start the quiz
+
+When you finish, a short survey gets you your child's Learner Blueprint, free. After that there are 3 more short surveys and one retake after 30 days, with a gift for each step.
 
 If anything is confusing or not working, just reply to this email. I read every one.
 

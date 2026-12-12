@@ -11,12 +11,16 @@
 import type { Domain, Home } from "../../../supabase/functions/_shared/wired-engine";
 import { fill } from "../../lib/wiredCopy";
 import { DEEPER, V2_RESULTS, V2_RESULTS_DRAFT } from "../../lib/wiredResultsV2";
-import { headlineText, homeDots } from "../../../supabase/functions/_shared/wired-v2-copy";
+import { aOrAn, headlineText, homeDots } from "../../../supabase/functions/_shared/wired-v2-copy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import WiredShareCard from "./WiredShareCard";
 import WiredWheel from "./WiredWheel";
 
 const wname = (d: Domain) => WIRING_WRITEUPS[d].name;
+/** "A Maker with a Designer side" / "An Organizer with a Maker side" (2026-12-12). */
+function sideLine(wiring: string, side: string): string {
+  return V2_RESULTS.sideLine.replace("A {wiring}", aOrAn(wiring).replace(/^a/, "A")).replace("a {side}", aOrAn(side));
+}
 /** Approved copy writes [Nickname]; the shared copy layer uses {name}. */
 const nick = (s: string, name: string) => fill(s.replace(/\[Nickname\]/g, "{name}"), { name });
 
@@ -36,7 +40,7 @@ export default function WiredHomeBlock({ name, home, pairBlurb, top3 }: { name: 
       <p className="mt-2">{fill(deep.isThis, { name })}</p>
 
       {home.kind === "home" && (
-        <h3 className="font-display text-xl mt-6">{V2_RESULTS.sideLine.replace("{wiring}", wname(home.wiring)).replace("{side}", wname(home.side))}</h3>
+        <h3 className="font-display text-xl mt-6">{sideLine(wname(home.wiring), wname(home.side))}</h3>
       )}
       {pairBlurb && <p className={home.kind === "home" ? "mt-2" : "mt-6"}>{nick(pairBlurb, name)}</p>}
 

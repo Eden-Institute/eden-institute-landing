@@ -3,7 +3,8 @@
 // Fearfully & Wonderfully Wired, W12: the two pilot selection emails, word for word from Camila's approved copy
 // (Wired_Quiz_Pilot_Pieces.md section 5, APPROVED 2026-11-20 ~5:44 PM CT, "Use both as written"; snapshot in
 // docs/wired-copy/Wired_Quiz_Pilot_Pieces.md):
-//   selected -> "You're in! Testing Fearfully & Wonderfully Wired"   (button: Start the quiz -> /wired)
+//   selected -> "You're in! Your quiz is ready"   (button: Start the quiz -> /wired). SHORTER since 2026-12-12: 10 of the
+//               first 14 testers never clicked; the month of steps sat above the button. Approved by Camila 12/12.
 //   declined -> "Thank you for applying to test the Wired quiz"
 // One email per application, ever. Sent by wired-pdf (every 5 minutes) once her choice has stood for
 // UNDO_MINUTES, so a mis-tap on the founder page can be put back to "applied" before anything goes out.
@@ -25,11 +26,12 @@ const INK = "#E8E3DA";
 interface Copy { subject: string; body: string[]; button?: { label: string; url: string } }
 export const SELECTION_COPY: Record<SelectionKind, Copy> = {
   selected: {
-    subject: "You're in! Testing Fearfully & Wonderfully Wired",
+    subject: "You're in! Your quiz is ready",
     body: [
       "You're in! Thank you for raising your hand to test Fearfully & Wonderfully Wired before it opens to everyone.",
-      "Here's how the next month works: take the quiz, answer 4 short surveys (a few minutes each), and retake the quiz once after 30 days. Each step unlocks the next gift: your child's full results and the Learner Blueprint, then the Family Learning Map, then two advance chapters of my upcoming book, Unschooled by Design.",
+      "You can start with just one child, and it takes about 10 minutes.",
       "[button]",
+      "When you finish, a short survey gets you your child's Learner Blueprint, free. After that there are 3 more short surveys and one retake after 30 days, with a gift for each step.",
       "If anything is confusing or not working, just reply to this email. I read every one.",
     ],
     button: { label: "Start the quiz", url: `${SITE}/wired` },

@@ -9,6 +9,11 @@ import type { Domain, Home } from './wired-engine.ts';
 
 export const V2_HEADLINE = '{name} is a {wiring}, right now.';
 
+/** "a Maker" / "an Organizer" (2026-12-12): the approved templates say "a"; a wiring that starts with a vowel needs "an". */
+export function aOrAn(wiring: string): string {
+  return /^[aeiou]/i.test(wiring) ? `an ${wiring}` : `a ${wiring}`;
+}
+
 /** The three groups (presentation only, never measured), APPROVED 12/9 6:55 PM CT; the wheel goes round in this order. */
 export const WIRED_GROUPS: { key: 'thinkers' | 'doers' | 'wonderers'; name: string; blurb: string; wirings: Domain[] }[] = [
   { key: 'thinkers', name: 'Thinkers', blurb: 'words, numbers, pictures', wirings: ['storyteller', 'organizer', 'designer'] },
@@ -30,9 +35,9 @@ export const V2_HEADLINE_BLEND = '{name} is a {a}-{b} blend, right now.';
 export function headlineText(home: Home, name: string, wiringName: (d: Domain) => string): string | null {
   if (home.kind === 'renaissance') return null;
   if (home.kind === 'blend') {
-    return V2_HEADLINE_BLEND.replace('{name}', name).replace('{a}', wiringName(home.wirings[0])).replace('{b}', wiringName(home.wirings[1]));
+    return V2_HEADLINE_BLEND.replace('a {a}', aOrAn(wiringName(home.wirings[0]))).replace('{b}', wiringName(home.wirings[1])).replace('{name}', () => name);
   }
-  return V2_HEADLINE.replace('{name}', name).replace('{wiring}', wiringName(home.wiring));
+  return V2_HEADLINE.replace('a {wiring}', aOrAn(wiringName(home.wiring))).replace('{name}', () => name);
 }
 
 /** The wirings a wheel fills in as home: the home wiring, both halves of a blend, or the top 1 for Renaissance. */
