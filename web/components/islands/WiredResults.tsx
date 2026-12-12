@@ -94,10 +94,21 @@ export function emailLanding(): { section: "invite" | "views" | "blueprint" | "f
   }
 }
 
-/** The child the button was about: by id when the email says, else the first one that has that part of the page. */
-function landingChild(kids: ChildResults[], l: { section: string | null; childId: string | null }): number {
+type Landing = NonNullable<ReturnType<typeof emailLanding>>;
+/**
+ * The child the button was about, and whether that part of the page is there for them. With an id: that child, even when
+ * the part isn't there (then no jump). Without one (older emails): the first child who has the part, except the Blueprint
+ * box, which with several children could be the wrong child's, so the page just opens at the top.
+ */
+function landingChild(kids: ChildResults[], l: Landing): { index: number; landing: Landing | null } {
   const has = (c: ChildResults) => l.section === "invite" ? !!c.observers_allowed : l.section === "views" ? (c.raters ?? []).length > 1 : true;
-  return kids.findIndex((c) => (!l.childId || c.child_id === l.childId) && has(c));
+  if (l.childId) {
+    const index = kids.findIndex((c) => c.child_id === l.childId);
+    return { index, landing: index >= 0 && has(kids[index]) ? l : null };
+  }
+  if (l.section === "blueprint" && kids.length > 1) return { index: -1, landing: null };
+  const index = kids.findIndex(has);
+  return { index, landing: index >= 0 ? l : null };
 }
 
 /** True once when Stripe sent her back (?paid=cs_...); the parameter is removed from the address bar. */
@@ -167,9 +178,9 @@ export default function WiredResults() {
         const kids = ((data as { children?: ChildResults[] }).children) ?? [];
         setChildren(kids);
         if (landing) {
-          const k = landingChild(kids, landing);
-          if (k >= 0) setSel(k);
-          else setLanding(null); // never lead with another child's part of the page
+          const at = landingChild(kids, landing);
+          if (at.index >= 0) setSel(at.index);
+          if (!at.landing) setLanding(null); // never lead with another child's part of the page
         }
         setUpgrade((data as { family_map_upgrade?: { blueprint_nickname: string } | null }).family_map_upgrade ?? null);
         const own = data as { has_family_map?: boolean; own_questions_answered?: boolean };
@@ -388,7 +399,7 @@ export default function WiredResults() {
     </section>
     <BandWaitlistModal band={waitlist} formName={waitlist ? `wired_results_${waitlist}_waitlist` : ""} onClose={() => setWaitlist(null)} />
 
-    {!buyClosed && (<section id="blueprint" className="mt-8 rounded-md p-5 scroll-mt-6" style={{ backgroundColor: "hsl(var(--eden-cream))" }} data-offer="blueprint">
+    {!buyClosed && (<section id="blueprint" className="mt-8 rounded-md p-5 scroll-mt-28 min-[1024px]:scroll-mt-36" style={{ backgroundColor: "hsl(var(--eden-cream))" }} data-offer="blueprint">
       <p>{fill(RESULTS.blueprintOffer, { name })}</p>
       <p className="mt-2 text-sm">{fill(RESULTS.blueprintObservers, { name })}</p>
       {!upsell ? (
@@ -409,7 +420,7 @@ export default function WiredResults() {
       {!child.offers.family_map && buyNote}
     </section>)}
     {!buyClosed && child.offers.family_map && (
-      <section id="family-map" className="mt-4 rounded-md p-5 scroll-mt-6" style={{ backgroundColor: "hsl(var(--eden-cream))" }} data-offer="family_map">
+      <section id="family-map" className="mt-4 rounded-md p-5 scroll-mt-28 min-[1024px]:scroll-mt-36" style={{ backgroundColor: "hsl(var(--eden-cream))" }} data-offer="family_map">
         <p>{RESULTS.familyMapOffer}</p>
         {upgrade ? (<>
           {/* The later $28 upgrade (approved 2026-11-21): a Blueprint bought this quiz year; create-checkout re-checks it. */}

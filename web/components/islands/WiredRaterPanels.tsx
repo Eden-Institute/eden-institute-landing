@@ -23,7 +23,7 @@ export function SideBySide({ name, raters }: { name: string; raters: RaterView[]
   if (raters.length < 2) return null;
   const head = (r: RaterView) => r.role === "mom" ? W9.momSees : r.role === "teen" ? W9.teenSees : w9fill(W9.labelSees, { label: r.label ?? "Someone" });
   return (
-    <section id="views" className="mt-8 scroll-mt-6">
+    <section id="views" className="mt-8 scroll-mt-28 min-[1024px]:scroll-mt-36">
       <h2 className="font-display text-2xl">{w9fill(W9.sideHeading, { name })}</h2>
       <p className="text-sm mt-1">{W9.sideNote}</p>
       <div className="overflow-x-auto mt-4">

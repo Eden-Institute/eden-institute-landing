@@ -28,13 +28,13 @@ const choice = "w-full text-left font-body text-base rounded-md border px-4 py-3
 const choiceStyle = (on: boolean) => ({ borderColor: "hsl(var(--eden-gold) / 0.6)", backgroundColor: on ? "hsl(var(--eden-cream))" : "transparent" });
 
 /**
- * The child sets are written to the mom ("Your child is most likely to..."). Anyone else she invites reads the child's
+ * The child sets are written to the mom ("Your child is most likely to...", "Your teen..." for grades 9-12). Anyone else she invites reads the child's
  * name instead (2026-12-12, LNP). Words on screen only: ids, versions and scoring never change.
  */
 export function forObserver<T>(set: T, nickname: string): T {
   if (!nickname.trim()) return set;
   const walk = (x: unknown): unknown =>
-    typeof x === "string" ? x.replace(/\byour child\b/gi, () => nickname)
+    typeof x === "string" ? x.replace(/\byour (?:child|teen)\b/gi, () => nickname)
       : Array.isArray(x) ? x.map(walk)
       : x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, walk(v)])) : x;
   return walk(set) as T;

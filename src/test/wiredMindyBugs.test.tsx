@@ -165,6 +165,32 @@ describe("the other email buttons land on their own part of the page, for the ch
     await waitFor(() => expect(scrolled).toContain("views"));
   });
 
+  it("the child the email was about is picked even when that part isn't there for them; then no jump", async () => {
+    at(`/wired/results?utm_content=teen_answered#child=${BEN}`);
+    serve([{ ...kid(VIOLET, "Violet"), raters: RATERS }, kid(BEN, "Ben")]);
+    render(<WiredResults />);
+    expect(await screen.findByText("How God wired Ben")).toBeTruthy();
+    expect(scrolled).toEqual([]);
+  });
+
+  it("an old Blueprint email in a family with two children never jumps to the wrong child's buy box", async () => {
+    at("/wired/results?utm_content=email_4");
+    serve([kid(VIOLET, "Violet"), kid(BEN, "Ben")]);
+    render(<WiredResults />);
+    expect(await screen.findByText("How God wired Violet")).toBeTruthy();
+    expect(scrolled).toEqual([]);
+  });
+
+  it("the second scroll is dropped once she starts to move", async () => {
+    at("/wired/results?utm_content=email_6");
+    serve([kid(VIOLET, "Violet")]);
+    render(<WiredResults />);
+    await waitFor(() => expect(scrolled).toEqual(["family-map"]));
+    fireEvent.wheel(window);
+    await new Promise((r) => setTimeout(r, 1000));
+    expect(scrolled).toEqual(["family-map"]);
+  });
+
   it("a plain results email picks the child and stays at the top; no email at all changes nothing", async () => {
     at(`/wired/results?utm_content=email_2#child=${BEN}`);
     serve([kid(VIOLET, "Violet"), kid(BEN, "Ben")]);
@@ -191,7 +217,7 @@ describe("an invited adult reads the child's name, never \"your child\"", () => 
     const set = publicBank(JSON.parse(readFileSync(`supabase/functions/_shared/wired-banks/${v}.json`, "utf8")) as Bank);
     const out = forObserver(set, "Violet");
     const text = JSON.stringify(out);
-    expect(text).not.toMatch(/your child\b/i);
+    expect(text).not.toMatch(/your (child|teen)\b/i);
     expect(text).toContain("Violet");
     expect(out.scenarios.map((s) => [s.id, s.options.map((o) => o.id)])).toEqual(set.scenarios.map((s) => [s.id, s.options.map((o) => o.id)]));
     expect(out.version).toBe(set.version);
