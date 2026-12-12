@@ -35,7 +35,7 @@ function Apply() {
   const [state, setState] = useState<"form" | "sending" | "done">("form");
   const [err, setErr] = useState<string | null>(null);
   // Picked on the spot (2026-12-12): her quiz link goes to this address, never to this screen.
-  const [picked, setPicked] = useState(false);
+  const [picked, setPicked] = useState<false | "now" | "earlier">(false);
   const n = f.kids === "5plus" ? 5 : Number(f.kids || 1);
   useEffect(() => setKids((k) => Array.from({ length: n }, (_, i) => k[i] ?? { nickname: "", grade: "" })), [n]);
   const set = (k: string, v: string) => setF({ ...f, [k]: v });
@@ -50,7 +50,8 @@ function Apply() {
         children: kids.map((k) => ({ nickname: k.nickname, grade: Number(k.grade) })), commitment: commit, attribution,
       });
       if (status === 200) {
-        setPicked((data as { picked?: boolean }).picked === true);
+        const d = data as { picked?: boolean; sent_earlier?: boolean };
+        setPicked(d.picked !== true ? false : d.sent_earlier === true ? "earlier" : "now");
         return setState("done");
       }
       setErr(status === 400 ? "Please check the highlighted answers and try again." : status === 429 ? "Please try again a little later." : "We could not send your application. Please try again.");
@@ -63,9 +64,9 @@ function Apply() {
   if (state === "done" && picked) {
     return (
       <>
-        <p className="text-lg mb-4 break-words" role="status">{PICKED_COPY.line.replace("[email]", () => (f.email ?? "").trim())}</p>
+        <p className="text-lg mb-4 break-words" role="status">{(picked === "earlier" ? PICKED_COPY.lineEarlier : PICKED_COPY.line).replace("[email]", () => (f.email ?? "").trim())}</p>
         <p className="mb-4">{PICKED_COPY.time}</p>
-        <p className="mb-6">{PICKED_COPY.missing}</p>
+        <p className="mb-6">{picked === "earlier" ? PICKED_COPY.missingEarlier : PICKED_COPY.missing}</p>
         <p className="text-xs">{PILOT.smallPrint}</p>
       </>
     );

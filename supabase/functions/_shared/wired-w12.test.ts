@@ -179,7 +179,7 @@ Deno.test("apply: no room, or the 24-hour limit of automatic picks reached = sav
 });
 
 Deno.test("apply: an address that already applied is never picked here, whatever its status", async () => {
-  for (const status of ["applied", "selected", "declined", "withdrawn"]) {
+  for (const status of ["applied", "declined", "withdrawn"]) {
     const writes = applyWorld({ existing: { id: "11111111-1111-4111-8111-111111111111", status }, selected: [] });
     assertEquals(await applyToPilot(DB2, APP(["K-2"]), null), { picked: false }, status);
     assertEquals(writes.length, status === "applied" ? 1 : 0, status);
@@ -191,5 +191,24 @@ Deno.test("a tester Camila removed still never gets the sales emails", async () 
   for (const [status, want] of [["selected", true], ["withdrawn", true], ["applied", false], ["declined", false]] as const) {
     applyWorld({ existing: { id: "x", status } });
     assertEquals(await everPilot(DB2, "mom@x.com"), want, status);
+  }
+});
+
+// Lane NP, 2026-12-12: a picked mom who lost the email applies again -> her application goes to resendSelectionEmail.
+Deno.test("picked and applies again: `again` only while no quiz is finished; declined or removed moms never", async () => {
+  const ID = "11111111-1111-4111-8111-111111111111";
+  for (const [status, family, finished, want] of [
+    ["selected", false, false, { picked: false, again: ID }], ["selected", true, false, { picked: false, again: ID }],
+    ["selected", true, true, { picked: false }], ["declined", false, false, { picked: false }], ["withdrawn", false, false, { picked: false }],
+  ] as const) {
+    let writes = 0;
+    globalThis.fetch = ((input: string | URL, init: RequestInit = {}) => {
+      const url = String(input);
+      if ((init.method ?? "GET") !== "GET") { writes++; return Promise.resolve(new Response(null, { status: 204 })); }
+      const v = url.includes("wired_families?") ? (family ? [{ id: "f1" }] : []) : url.includes("wired_sessions?") ? (finished ? [{ id: "s1" }] : []) : [{ id: ID, status }];
+      return Promise.resolve(new Response(JSON.stringify(v), { status: 200 }));
+    }) as typeof fetch;
+    assertEquals(await applyToPilot(DB2, APP(["K-2"]), null), want, `${status} ${finished}`);
+    assertEquals(writes, 0);
   }
 });

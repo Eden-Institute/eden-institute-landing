@@ -42,6 +42,13 @@ describe("after she applies", () => {
     expect(screen.queryByText(pilotThanks())).toBeNull();
   });
 
+  it("applied again within a day of her email: says it was already sent, never 'just sent'", async () => {
+    await applyWith({ ok: true, picked: true, sent_earlier: true });
+    expect(await screen.findByText("You're in! We already sent your Start the quiz link to sarah@example.com.")).toBeTruthy();
+    expect(screen.getByText(PICKED_COPY.missingEarlier)).toBeTruthy();
+    expect(screen.queryByText(/just sent/)).toBeNull();
+  });
+
   it("not picked (no room, or the address already applied): today's thank-you", async () => {
     await applyWith({ ok: true });
     expect(await screen.findByText(pilotThanks())).toBeTruthy();

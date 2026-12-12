@@ -96,15 +96,17 @@ export function hasRoom(bands: string[], selected: { bands: string[] | null }[])
  * quiz saves under the application's email and answers with that family's results, so a pass on this screen would open
  * another mom's children to anyone who typed her address first (review, 2026-12-12). Opening her inbox is the proof.
  * An address that already applied is never picked here; an older 'applied' row stays Camila's to pick.
+ * A PICKED mom who has not finished a quiz and applies again (she lost the email) gets the same "You're in" again, to
+ * the address on file (Lane NP, 2026-12-12): `again` is her application, for resendSelectionEmail (wired-pilot-email.ts).
  */
-export async function applyToPilot(db: Db, a: Application, attribution: Record<string, unknown> | null, now: Date = new Date()): Promise<{ picked: boolean }> {
+export async function applyToPilot(db: Db, a: Application, attribution: Record<string, unknown> | null, now: Date = new Date()): Promise<{ picked: boolean; again?: string }> {
   const existing = (await pg<{ id: string; status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(a.email)}&select=id,status&limit=1`))?.[0];
   const row = { ...a, attribution, updated_at: now.toISOString() };
   if (existing) {
     if (existing.status === "applied") {
       await pg(db, `wired_pilot_applications?id=eq.${existing.id}&status=eq.applied`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) });
     }
-    return { picked: false };
+    return existing.status === "selected" && !(await finishedAQuiz(db, a.email)) ? { picked: false, again: existing.id } : { picked: false };
   }
   const since = encodeURIComponent(new Date(now.getTime() - 86_400_000).toISOString());
   const [selected, today] = await Promise.all([
@@ -120,6 +122,13 @@ export async function applyToPilot(db: Db, a: Application, attribution: Record<s
     body: JSON.stringify(picked ? { ...row, attribution: { ...(attribution ?? {}), ...AUTO_PICK }, status: "selected", decided_at: new Date(now.getTime() - SELECTION_UNDO_MINUTES * 60_000).toISOString() } : row),
   });
   return { picked };
+}
+
+/** Has this family finished a quiz? (A picked mom who has does not need her link again.) */
+export async function finishedAQuiz(db: Db, email: string): Promise<boolean> {
+  const fam = (await pg<{ id: string }[]>(db, `wired_families?email=eq.${encodeURIComponent(email)}&select=id&limit=1`))?.[0];
+  if (!fam) return false;
+  return !!(await pg<{ id: string }[]>(db, `wired_sessions?family_id=eq.${fam.id}&completed_at=not.is.null&select=id&limit=1`))?.length;
 }
 
 /**
