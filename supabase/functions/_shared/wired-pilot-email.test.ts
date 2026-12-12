@@ -63,10 +63,7 @@ Deno.test("sender: only choices older than 15 minutes, claimed, one Idempotency-
   const list = calls[0].url;
   assertStringIncludes(list, "status=in.(selected,declined)");
   assertStringIncludes(list, "selection_email_kind=is.null");
-  // Camila's choices wait 15 minutes; only an automatic PICK (never a decline) goes at once. Same rule on the claim.
-  const due = `or=(decided_at.lte.${encodeURIComponent(new Date(NOW.getTime() - UNDO_MINUTES * 60_000).toISOString())},and(status.eq.selected,attribution->>picked_by.eq.auto))`;
-  assertStringIncludes(list, due);
-  assertStringIncludes(calls[1].url, due);
+  assertStringIncludes(list, `decided_at=lte.${encodeURIComponent(new Date(NOW.getTime() - UNDO_MINUTES * 60_000).toISOString())}`);
   const claim = calls[1];
   assertStringIncludes(claim.url, "status=eq.selected");
   assertEquals(claim.body, { selection_email_kind: "selected" });

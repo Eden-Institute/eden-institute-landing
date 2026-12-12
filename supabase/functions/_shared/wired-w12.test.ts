@@ -166,7 +166,7 @@ Deno.test("apply: a new family with room is picked and marked automatic; the ans
   const writes = applyWorld({ selected: full("K-2"), autoToday: AUTO_PICKS_PER_DAY - 1 });
   const out = await applyToPilot(DB2, APP(["K-2", "6-8"]), { utm_source: "facebook" }, new Date("2026-12-12T16:00:00Z"));
   assertEquals(out, { picked: true }); // never a pass or an id: nobody has shown the address is hers
-  assertEquals([writes.length, writes[0].body.status, writes[0].body.decided_at], [1, "selected", "2026-12-12T16:00:00.000Z"]);
+  assertEquals([writes.length, writes[0].body.status, writes[0].body.decided_at], [1, "selected", "2026-12-12T15:45:00.000Z"]); // due now: the sender waits 15 minutes from decided_at
   assertEquals(writes[0].body.attribution, { utm_source: "facebook", picked_by: "auto" });
 });
 
