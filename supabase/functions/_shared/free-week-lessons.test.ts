@@ -22,7 +22,11 @@ import {
   MAGNET_DRAIN_ORDER,
   freeWeekLessonPsUrl,
   esaWindowOpen,
+  buildFreeWeekPlanEmail,
+  finishFridayLabel,
   freeWeekLessonPs,
+  freeWeekLesson5Next,
+  NATURE_STUDY_GROUP_OPEN,
   freeWeekNextMorningPs,
   nextStartMonday,
   onlineYearUntilLabel,
@@ -70,7 +74,9 @@ Deno.test('every subject, button and URL per band and lesson', () => {
       // Exactly one button link, then (since 2026-12-06) the one P.S. link after the signature, then the footer
       // unsubscribe link.
       const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
-      assertEquals(hrefs, [url, freeWeekLessonPs(band, k, Date.now()).href, '{{UNSUB_URL}}']);
+      const ps = freeWeekLessonPs(band, k, Date.now());
+      const next = k === 5 ? [freeWeekLesson5Next(band, Date.now()).href] : [];
+      assertEquals(hrefs, [url, ...next, ...(ps ? [ps.href] : []), '{{UNSUB_URL}}']);
       assertStringIncludes(html, `>Open Lesson ${k}</a>`);
       assertEquals(FREE_WEEK_LESSON_COPY[band][k].button, `Open Lesson ${k}`);
       assertStringIncludes(html, '<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;margin:0 0 14px 0;">Hi Camila,</p>');
@@ -134,43 +140,66 @@ Deno.test('Online Year month, ESA window and holiday codes follow the send time'
   assertEquals(starterHolidayCodeSentence(at(2027, 1, 1, 0)), '');
 });
 
-Deno.test('one P.S. per lesson: kinds in order, tagged links, after the signature', () => {
-  const kinds = FREE_WEEK_LESSON_NUMBERS.map((k) => freeWeekLessonPs('sprouts', k, at(2026, 12, 7)).kind);
-  assertEquals(kinds, ['online_year', 'starter', 'online_year', 'esa', 'starter']);
-  assertEquals(freeWeekLessonPsUrl('sprouts', 2), 'https://edeninstitute.health/starter?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=lesson_2_ps');
-  assertEquals(freeWeekLessonPsUrl('seedlings'), 'https://edeninstitute.health/starter/seedlings?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=lesson_5_ps');
+Deno.test('finish Friday: real dates after New Year, none through Christmas week', () => {
+  assertEquals(finishFridayLabel({ y: 2027, m: 1, d: 4 }, 8), 'Friday, February 26');
+  assertEquals(finishFridayLabel({ y: 2027, m: 1, d: 4 }, 9), 'Friday, March 5');
+  assertEquals(finishFridayLabel({ y: 2026, m: 12, d: 14 }, 8), null);
+  assertEquals(finishFridayLabel({ y: 2027, m: 11, d: 1 }, 9), null);
+  assertEquals(finishFridayLabel({ y: 2027, m: 6, d: 7 }, 9), 'Friday, August 6');
+});
+
+Deno.test('2026-12-12: one paid path, the Starter; ESA in Lesson 4; group in Lesson 2 only when open', () => {
+  const t0 = at(2026, 12, 16);
   for (const band of BANDS) {
+    const kinds = FREE_WEEK_LESSON_NUMBERS.map((k) => freeWeekLessonPs(band, k, t0)?.kind ?? null);
+    assertEquals(kinds, ['starter', NATURE_STUDY_GROUP_OPEN ? 'group' : null, 'starter', 'esa', null]);
+    assertEquals(freeWeekLessonPs(band, 2, t0, true)?.kind, 'group');
+    assertEquals(freeWeekLessonPs(band, 2, t0, false), null);
     for (const k of FREE_WEEK_LESSON_NUMBERS) {
-      const ps = freeWeekLessonPs(band, k, at(2026, 12, 7));
-      assertStringIncludes(ps.href, 'utm_source=email&utm_medium=nurture');
-      if (ps.kind === 'online_year') assertStringIncludes(ps.href, `/online-year/${band}?`);
-      if (ps.kind === 'esa') assertStringIncludes(ps.href, '/esa?');
-      const html = buildFreeWeekLessonEmail('Camila', band, k, { nowMs: at(2026, 12, 7) }).html;
-      assert(html.indexOf('>Camila</p>') < html.indexOf('P.S. '), `${band} ${k}: P.S. after the signature`);
-      assertEquals(html.split('P.S. ').length, 2, `${band} ${k}: exactly one P.S.`);
-      const off = buildFreeWeekLessonEmail('Camila', band, k, { nowMs: at(2026, 12, 7), showPs: false }).html;
-      assert(!off.includes('P.S.'), `${band} ${k}: no P.S. for an owner`);
-      assertStringIncludes(off, `Open Lesson ${k}`);
+      const html = buildFreeWeekLessonEmail('Camila', band, k, { nowMs: t0 }).html;
+      assert(!html.includes('online-year'), `${band} ${k}: no Online Year ask`);
+      const ps = freeWeekLessonPs(band, k, t0);
+      assertEquals(html.split('P.S. ').length - 1, ps ? 1 : 0, `${band} ${k}: P.S. count`);
+      const off = buildFreeWeekLessonEmail('Camila', band, k, { nowMs: t0, showPs: false }).html;
+      assert(!off.includes('P.S.') && !off.includes('/starter') && !off.includes('$39'), `${band} ${k}: no offer for an owner`);
+      assertStringIncludes(off, `>Open Lesson ${k}</a>`);
     }
+    // Lesson 5: one button, the Starter, with the date and the live code.
+    const l5 = buildFreeWeekLessonEmail('Camila', band, 5, { nowMs: t0 }).html;
+    assertEquals(l5.match(/border-radius:8px;">\n<a /g)?.length, 1);
+    assertStringIncludes(l5, '>Get Weeks 1 to 9 for $39</a>');
+    assertStringIncludes(l5, 'after Christmas, on Monday, January 4. Go one plant a week from there and you\'ll finish Week 9 on Friday, February 26.');
+    assertStringIncludes(l5, 'code EDENGIFT10 takes 10% off');
+    assertEquals(l5.includes('Made the elderberry syrup?'), band === 'seedlings', 'syrup cannot wait for January');
+    const l5jan = buildFreeWeekLessonEmail('Camila', band, 5, { nowMs: at(2027, 1, 12) }).html;
+    assertStringIncludes(l5jan, 'on Monday, January 18. Go one plant a week');
+    assert(!l5jan.includes('syrup?'));
+    assert(!/EDEN(15|GIFT10)/.test(l5jan), 'no code after Dec 31');
   }
-  const s5 = buildFreeWeekLessonEmail('Camila', 'sprouts', 5, { nowMs: at(2026, 12, 7) }).html;
-  assertStringIncludes(s5, "and chamomile is ready for Monday, December 14: <a href=");
-  assertStringIncludes(s5, '>edeninstitute.health/starter</a>. Through Tuesday, December 15, code EDEN15 takes 15% off at checkout.');
-  assert(buildFreeWeekLessonEmail('Camila', 'sprouts', 5, { nowMs: at(2027, 1, 5) }).html.includes('>edeninstitute.health/starter</a></p>'), 'no code sentence after Dec 31');
-  const d2 = buildFreeWeekLessonEmail('Camila', 'seedlings', 2, { nowMs: at(2026, 12, 14) }).html;
-  assertStringIncludes(d2, 'tulsi could be on your table after Christmas, Monday, January 4: <a href=');
-  const s5x = buildFreeWeekLessonEmail('Camila', 'sprouts', 5, { nowMs: at(2026, 12, 18) }).html;
-  assertStringIncludes(s5x, 'and chamomile is ready to start after Christmas, on Monday, January 4: <a href=');
-  const s1 = buildFreeWeekLessonEmail('Camila', 'sprouts', 1, { nowMs: at(2026, 12, 7) }).html;
-  assertStringIncludes(s1, 'all 36 weeks of Sprouts');
-  assertStringIncludes(s1, 'runs until December 2027: <a href=');
-  const s4may = buildFreeWeekLessonEmail('Camila', 'sprouts', 4, { nowMs: at(2027, 5, 10) }).html;
-  assert(!s4may.includes('between now and April'), 'no application-window clause in May');
-  const nm = freeWeekNextMorningPs('seedlings', at(2026, 12, 7));
-  assertEquals(nm.kind, 'esa');
-  assertStringIncludes(nm.before, 'between now and April');
-  assert(!freeWeekNextMorningPs('seedlings', at(2027, 6, 1)).before.includes('April'));
-  for (const band of BANDS) for (const k of FREE_WEEK_LESSON_NUMBERS) assert(!('ps' in FREE_WEEK_LESSON_COPY[band][k]), 'P.S. lives in freeWeekLessonPs, not the copy');
+  assertStringIncludes(freeWeekLessonPsUrl('seedlings', 3), '/starter/seedlings?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=lesson_3_ps');
+  assertStringIncludes(freeWeekLessonPs('sprouts', 4, at(2026, 12, 7))!.after, 'between now and April');
+  assert(!freeWeekLessonPs('sprouts', 4, at(2027, 5, 10))!.after.includes('April'));
+});
+
+Deno.test('next-morning P.S.: a start day, no link, never tomorrow', () => {
+  const sun = freeWeekNextMorningPs('sprouts', at(2027, 1, 10));
+  assertEquals([sun.kind, sun.href], ['start_day', '']);
+  assertStringIncludes(sun.before, 'open the first one on Monday, January 18.');
+  assertStringIncludes(freeWeekNextMorningPs('sprouts', at(2026, 12, 16)).before, 'after Christmas? Keep those five emails and open the first one on Monday, January 4.');
+});
+
+Deno.test('Day 10 plan: start Monday, both finish Fridays, one button, no dash', () => {
+  for (const band of BANDS) {
+    const { subject, html } = buildFreeWeekPlanEmail('Friend', band, at(2026, 12, 16));
+    assertEquals(subject, 'Pick your Monday');
+    assertStringIncludes(html, 'Hi there,');
+    assertStringIncludes(html, "You'll finish on Friday, March 5.");
+    assertStringIncludes(html, "you'll finish on Friday, February 26.");
+    assertEquals([...html.matchAll(/href="([^"]*)"/g)].length, 2);
+    assert(!/—|&mdash;|–/.test(html));
+    const nov = buildFreeWeekPlanEmail('Camila', band, at(2027, 11, 3)).html;
+    assert(!nov.includes('finish on'), 'no finish date through Christmas');
+  }
 });
 
 Deno.test('no em dash (U+2014) anywhere, in any band, lesson or fallback greeting', () => {

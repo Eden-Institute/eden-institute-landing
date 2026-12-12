@@ -95,6 +95,7 @@ import {
   buildFreeWeekLessonForPosition,
   FREE_WEEK_BAND_SPACED_POSITIONS,
   type FreeWeekPs,
+  buildFreeWeekPlanEmail,
   freeWeekNextMorningPs,
   freeWeekPsHtml,
   isFreeWeekLessonPosition,
@@ -1686,14 +1687,9 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
           });
           continue;
         }
-        // 2026-12-05: A/B (founder go on the Lane 1 review page). A = the 10/14 note, B = the rebuilt one.
-        if (day10Variant(email) === 'B') {
-          built = buildFreeWeekStarterEmailV2(row.first_name, band);
-          emailKey = `magnet_starter_v2_${band}`;
-        } else {
-          built = buildFreeWeekStarterEmail(row.first_name, band);
-          emailKey = `magnet_starter_${band}`;
-        }
+        // 2026-12-12: one plan email for everyone, replacing both arms of the 12/5 A/B (each arm near zero clicks).
+        built = buildFreeWeekPlanEmail(row.first_name, band, Date.now());
+        emailKey = `magnet_starter_v3_${band}`;
       } else if (pos === 3) {
         built = buildMagnetWeek3FacebookEmail(firstName);
         emailKey = MAGNET_KEY_BY_POS[3];

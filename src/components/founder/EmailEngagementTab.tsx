@@ -63,6 +63,8 @@ const EMAIL_LABELS: Record<string, string> = {
   magnet_starter_seedlings: "Homeschool · Day-10 Starter note (Seedlings)",
   magnet_starter_v2_sprouts: "Homeschool · Day-10 Starter note B (Sprouts)",
   magnet_starter_v2_seedlings: "Homeschool · Day-10 Starter note B (Seedlings)",
+  magnet_starter_v3_sprouts: "Homeschool · Day-10 Pick your Monday (Sprouts)",
+  magnet_starter_v3_seedlings: "Homeschool · Day-10 Pick your Monday (Seedlings)",
   magnet_lesson_1_sprouts: "Homeschool · Day-2 Lesson 1 (Sprouts)",
   magnet_lesson_2_sprouts: "Homeschool · Day-3 Lesson 2 (Sprouts)",
   magnet_lesson_3_sprouts: "Homeschool · Day-4 Lesson 3 (Sprouts)",
