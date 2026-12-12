@@ -27,6 +27,9 @@ const bandGrades = isSprouts ? "Grades K-2" : "Grades 3-5";
 const starterHref = isSprouts ? "/starter" : "/starter/seedlings";
 const setHref = isSprouts ? "/books#buy" : "/books#seedlings";
 const freeWeekPlant = isSprouts ? "Lavender" : "Elderberry";
+// Third grade chooses between the two years, so its link goes to both lists.
+const plantListHref = g.slug === "third-grade" ? "/homeschool/scope-and-sequence" : `/homeschool/scope-and-sequence#${g.band}`;
+const plantListLabel = g.slug === "third-grade" ? "See both plant lists" : "See all 36 plants, week by week";
 const cta = (name: string) => `grade-${g.slug}-${name}`;
 
 const steps = [
@@ -130,6 +133,17 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.35)";
     </div>
   </section>
 
+  {/* This grade only (2026-12-12, Lane SEO): the six pages were about 80% the same words. */}
+  <section class="pt-14 px-6 bg-background">
+    <div class="max-w-3xl mx-auto">
+      <h2 class="font-serif text-2xl md:text-3xl font-bold mb-6" style="color:hsl(var(--eden-bark))">{g.weekHeading}</h2>
+      <p class="font-body text-base text-muted-foreground leading-relaxed">{g.weekCopy}</p>
+      <p class="mt-4">
+        <a href={plantListHref} data-cta={cta("plant-list")} class="inline-flex items-center min-h-[44px] font-body text-base underline underline-offset-4" style="color:hsl(var(--eden-forest))">{plantListLabel}</a>
+      </p>
+    </div>
+  </section>
+
   <section class="py-14 px-6 bg-background">
     <div class="max-w-3xl mx-auto">
       <h2 class="font-serif text-2xl md:text-3xl font-bold mb-6" style="color:hsl(var(--eden-bark))">
@@ -141,11 +155,6 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.35)";
           Latin, health, and character, and the Week at a Glance page tells you which day carries which. You are
           not stacking ten subjects into a morning. You are teaching one plant well, and the disciplines arrive
           with it.
-        </p>
-        <p>
-          You do not need to know herbalism to teach this. The read-aloud is scripted, the discussion questions
-          are written, the memory verse is chosen, and the kitchen lab tells you exactly which supplies to set on
-          the counter.
         </p>
         <p>
           Every unit is anchored in Scripture. Herbalism here is presented as stewardship of Yahweh's creation,
