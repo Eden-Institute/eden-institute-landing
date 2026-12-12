@@ -386,6 +386,10 @@ Deno.test("headline words: one source for the page and the PDFs", () => {
   assertEquals(headlineText({ kind: "home", wiring: "maker", side: "designer", by: "portrait" }, "Lily", n), "Lily is a Maker, right now.");
   assertEquals(headlineText({ kind: "blend", wirings: ["maker", "designer"] }, "Lily", n), "Lily is a Maker-Designer blend, right now.");
   assertEquals(headlineText({ kind: "renaissance" }, "Lily", n), null);
+  // 2026-12-12: "an Organizer" on the page, in the PDFs and in email 1 (one place); the nickname is never touched.
+  assertEquals(headlineText({ kind: "home", wiring: "organizer", side: "maker", by: "portrait" }, "Lily", n), "Lily is an Organizer, right now.");
+  assertEquals(headlineText({ kind: "blend", wirings: ["organizer", "maker"] }, "Lily", n), "Lily is an Organizer-Maker blend, right now.");
+  assertEquals(headlineText({ kind: "blend", wirings: ["maker", "organizer"] }, "Is a Ollie $&", n), "Is a Ollie $& is a Maker-Organizer blend, right now.");
   assertEquals(homeDots({ kind: "blend", wirings: ["maker", "designer"] }, ["maker", "designer", "seeker"]), ["maker", "designer"]);
   assertEquals(homeDots({ kind: "renaissance" }, ["seeker", "maker", "designer"]), ["seeker"]);
 });

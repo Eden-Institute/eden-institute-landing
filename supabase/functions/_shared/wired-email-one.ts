@@ -21,10 +21,6 @@ const INK = BRAND.footerOnForest;
 const UTM: EmailTag = { medium: "nurture", campaign: "learner_quiz", content: "email_1" };
 const UTM_QUERY = "utm_source=email&utm_medium=nurture&utm_campaign=learner_quiz&utm_content=email_1";
 
-/** "is a Maker" / "is an Organizer": the shared headline template always says "a". Only the template's own
- *  "is a [Wiring]...right now." ending is touched, never the nickname. */
-const article = (s: string) => s.replace(/ is a (?=[AEIOU][A-Za-z-]*(?: blend)?, right now\.$)/, " is an ");
-
 /** The first sentence of the approved Renaissance line (results page copy, 11/19). */
 function renaissanceLine(nickname: string): string {
   const block = COPY.results["Renaissance profile (only when the top 5 are within 10 points)"];
@@ -76,7 +72,7 @@ export function buildEmailOne(o: { firstName: string | null; nickname: string; t
   const footerLine = o.pilotNextStep ? PILOT_NEXT_STEP.footerSentence : paidFooter;
   // tagEmailUrl leaves ?t= links alone, so this one carries its UTM by hand, like the results button.
   const surveyUrl = o.pilotNextStep ? `${pilotPageUrl(o.resultsToken)}&${UTM_QUERY}` : null;
-  const headline = o.renaissance ? renaissanceLine(o.nickname) : o.headline ? article(o.headline) : null;
+  const headline = o.renaissance ? renaissanceLine(o.nickname) : o.headline || null;
   const surveyLine = fillNickname(PILOT_NEXT_STEP.emailLine, o.nickname);
 
   const p = (s: string) => `<p style="margin:0 0 16px 0;font-family:Georgia,serif;font-size:16px;line-height:1.6;color:${BRAND.text};">${esc(s)}</p>`;

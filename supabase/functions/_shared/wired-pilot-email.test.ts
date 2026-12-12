@@ -22,7 +22,9 @@ Deno.test("selection emails: every line word for word from the approved section 
 
 Deno.test("selection emails: greeting, button with UTM, signature, address, no unsubscribe", () => {
   const yes = buildSelectionEmail("selected", "Sarah");
-  assertEquals(yes.subject, "You're in! Testing Fearfully & Wonderfully Wired");
+  assertEquals(yes.subject, "You're in! Your quiz is ready");
+  // 2026-12-12: the button comes before the list of steps, right after "about 10 minutes".
+  assert(yes.text.indexOf("about 10 minutes") < yes.text.indexOf("Start the quiz:") && yes.text.indexOf("Start the quiz:") < yes.text.indexOf("3 more short surveys"));
   assertStringIncludes(yes.html, "Hi Sarah,");
   assertStringIncludes(yes.html, "https://edeninstitute.health/wired?utm_source=email&amp;utm_medium=nurture&amp;utm_campaign=wired_pilot&amp;utm_content=pilot_selected");
   assertStringIncludes(yes.text, "Start the quiz: https://edeninstitute.health/wired?utm_source=email&utm_medium=nurture&utm_campaign=wired_pilot&utm_content=pilot_selected");

@@ -90,12 +90,3 @@ Deno.test("em-1: every edeninstitute.health link carries all four UTMs, in the H
     for (const l of links) for (const k of ["utm_source=email", "utm_medium=nurture", "utm_campaign=learner_quiz", "utm_content=email_1"]) assertEquals(l.split(k).length, 2, `${name}: ${l} ${k}`);
   }
 });
-
-Deno.test("em-1 headline grammar: an Organizer, an Organizer-Maker blend, a Maker-Organizer blend; the nickname is never touched", () => {
-  for (const [given, want] of [
-    ["Lily is a Organizer, right now.", "Lily is an Organizer, right now."],
-    ["Lily is a Organizer-Maker blend, right now.", "Lily is an Organizer-Maker blend, right now."],
-    ["Lily is a Maker-Organizer blend, right now.", "Lily is a Maker-Organizer blend, right now."],
-    ["Who is a Ollie is a Maker, right now.", "Who is a Ollie is a Maker, right now."],
-  ]) assertStringIncludes(buildEmailOne({ ...BASE, headline: given }).text, `\n\n${want}\n\n`);
-});
