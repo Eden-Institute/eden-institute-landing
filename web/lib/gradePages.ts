@@ -39,6 +39,9 @@ export interface GradePage {
   title: string;
   description: string;
   h1: string;
+  /** "What <grade> science looks like here": one paragraph that belongs to this grade only (2026-12-12, SEO). */
+  weekHeading: string;
+  weekCopy: string;
   /** First paragraph: answers the search in two sentences. */
   answer: string;
   faq: GradeFaq[];
@@ -87,10 +90,13 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "Kindergarten",
     inSentence: "kindergarten",
     band: "sprouts",
-    title: "Online Christian Kindergarten Homeschool Science",
+    title: "Christian Kindergarten Homeschool Science Curriculum",
     description:
-      "Bible-based kindergarten homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
-    h1: "A Christian kindergarten curriculum, online or printed, one plant a week",
+      "Christian kindergarten science your child can hold: one plant a week, no reading needed. Online, printed, or 9 weeks for $39. Week 1 is free.",
+    h1: "A Christian kindergarten homeschool science curriculum, online or printed",
+    weekHeading: "What kindergarten science looks like here",
+    weekCopy:
+      "The first plant is lavender. After that come chamomile, lemon balm, peppermint, calendula and plantain, six weeks in a unit called In the Garden God Made. You read the lesson aloud from the Teacher's Guide, so your child doesn't need to read yet. She holds the plant, smells it, draws it in her Student Notebook, and records its color, smell, taste and texture. There's a kitchen lab every week and memory songs to sing together. The extras are marked optional, so a short day still counts.",
     answer:
       "For kindergarten, Eden's Table starts with Sprouts, the K-2 year: 36 plants learned by sight, smell and touch, with kitchen labs, memory songs and Scripture throughout. It is written for readers and pre-readers together, so a child who is not reading yet sits at the same table as an older sibling.",
     faq: [
@@ -123,10 +129,13 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "1st grade",
     inSentence: "first grade",
     band: "sprouts",
-    title: "Online Christian 1st Grade Homeschool Science",
+    title: "Christian 1st Grade Homeschool Science Curriculum",
     description:
-      "Bible-based first grade homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
-    h1: "A Christian first grade curriculum, online or printed, one plant a week",
+      "Christian 1st grade science, one plant a week: kitchen labs, memory songs and a notebook to fill in. Online, printed, or 9 weeks for $39. Week 1 is free.",
+    h1: "A Christian first grade homeschool science curriculum, online or printed",
+    weekHeading: "What first grade science looks like here",
+    weekCopy:
+      "First graders are learning to write, and this gives them something real to write about. Each week your first grader meets one plant, does a kitchen lab, and fills in her notebook in her own handwriting. The year opens in the garden with lavender, chamomile and peppermint. Then comes a unit called When Your Body Talks, with fennel, linden, catnip and mullein. A kindergartner can sit at the same table and learn the same plant, because every lesson is written at two depths.",
     answer:
       "For first grade, Eden's Table starts with Sprouts, the K-2 year: one plant a week for 36 weeks, taught through a kitchen lab, memory work, Scripture and a family of read-aloud stories. Every lesson is written at two depths, so a first grader and a younger sibling learn the same plant at one table.",
     faq: [
@@ -159,10 +168,13 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "2nd grade",
     inSentence: "second grade",
     band: "sprouts",
-    title: "Online Christian 2nd Grade Homeschool Science",
+    title: "Christian 2nd Grade Homeschool Science Curriculum",
     description:
-      "Bible-based second grade homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
-    h1: "A Christian second grade curriculum, online or printed, one plant a week",
+      "Christian 2nd grade science with real plants: drawing, measuring and Scripture copywork for 36 weeks. Online, printed, or 9 weeks for $39. Week 1 is free.",
+    h1: "A Christian second grade homeschool science curriculum, online or printed",
+    weekHeading: "What second grade science looks like here",
+    weekCopy:
+      "Second grade is the top of the Sprouts years, so your child does the fuller version of each week: careful botanical drawing, longer notebook entries, and the harder questions in the Teacher's Guide. Some of the plants are probably in your kitchen already. Rosemary, thyme and oregano come in the third unit, and cinnamon and hibiscus in the fourth. By the last week she has written and drawn her way through 36 plants, and Seedlings, with 36 new ones, is waiting for third grade.",
     answer:
       "For second grade, Eden's Table uses Sprouts, the K-2 year: 36 plants in 36 weeks, each one taught through Scripture, a kitchen lab and a write-in notebook. A second grader is the oldest in the Sprouts band, so she goes further within each week and moves on to Seedlings, a different 36 plants, in third grade.",
     faq: [
@@ -195,10 +207,13 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "3rd grade",
     inSentence: "third grade",
     band: "seedlings",
-    title: "Online Christian 3rd Grade Homeschool Science",
+    title: "Christian 3rd Grade Homeschool Science Curriculum",
     description:
-      "Bible-based third grade homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
-    h1: "A Christian third grade curriculum, online or printed, one plant a week",
+      "Christian 3rd grade science, one plant a week. New to herbs? Start with Sprouts. Know the basics? Seedlings adds a hypothesis to test. Week 1 is free.",
+    h1: "A Christian third grade homeschool science curriculum, online or printed",
+    weekHeading: "What third grade science looks like here",
+    weekCopy:
+      "Third grade is the year you choose. If herbs are new to your family, start with Sprouts, which opens with lavender, chamomile and lemon balm. If your child already knows those plants, go to Seedlings, which opens with elderberry, tulsi and ginger in a unit called Fearfully and Wonderfully Made. The work changes too. In Sprouts a child notices color, smell, taste and texture. In Seedlings she works with ratios, writes a hypothesis, and follows it across the week.",
     answer:
       "For third grade, Eden's Table has two ways in. If your child already knows the plant basics, Seedlings, the grades 3-5 year, teaches body systems, herb profiles and a hypothesis tracked across a week; if herbs are new to your family, most start with Sprouts, because its 36 plants are the ones Seedlings builds on.",
     faq: [
@@ -225,10 +240,13 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "4th grade",
     inSentence: "fourth grade",
     band: "seedlings",
-    title: "Online Christian 4th Grade Homeschool Science",
+    title: "Christian 4th Grade Homeschool Science Curriculum",
     description:
-      "Bible-based fourth grade homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
-    h1: "A Christian fourth grade curriculum, online or printed, one plant a week",
+      "Christian 4th grade science: 36 plants, body systems, and a hypothesis your child writes and tests. Online, printed, or 9 weeks for $39. Week 1 is free.",
+    h1: "A Christian fourth grade homeschool science curriculum, online or printed",
+    weekHeading: "What fourth grade science looks like here",
+    weekCopy:
+      "A fourth grader in Seedlings works like a young scientist. She writes a hypothesis, tests it during the week, and builds a profile of each herb as she goes. The year has six units of six weeks. The second one, Learning to Listen, includes goldenrod, sage, meadowsweet and elecampane. There are body systems to learn, Scripture all the way through, and dinner-table questions that give the whole family something to talk about.",
     answer:
       "For fourth grade, Eden's Table uses Seedlings, the grades 3-5 year: a different 36 plants, with body systems, herb profiles, a hypothesis your child writes and then tests, and Scripture throughout. If herbs are new to your family, most families still start with Sprouts, because Seedlings builds on its 36 plants.",
     faq: [
@@ -255,10 +273,13 @@ export const GRADE_PAGES: readonly GradePage[] = [
     short: "5th grade",
     inSentence: "fifth grade",
     band: "seedlings",
-    title: "Online Christian 5th Grade Homeschool Science",
+    title: "Christian 5th Grade Homeschool Science Curriculum",
     description:
-      "Bible-based fifth grade homeschool science, one plant a week for 36 weeks. Read it online ($149 a year), get the printed books, or try 9 weeks for $39. Week 1 free.",
-    h1: "A Christian fifth grade curriculum, online or printed, one plant a week",
+      "Christian 5th grade science with real plants: herb profiles, body systems, hypotheses and Scripture. Online, printed, or 9 weeks for $39. Week 1 is free.",
+    h1: "A Christian fifth grade homeschool science curriculum, online or printed",
+    weekHeading: "What fifth grade science looks like here",
+    weekCopy:
+      "Fifth grade is the oldest year in Seedlings, so your child can go the deepest into each week: the herb profile, the measuring, the hypothesis and what came of it. The plants run from elderberry in week 1 to self-heal in week 36, with red clover, sweet violet, passionflower and bilberry along the way. A child who finishes both years has studied all 72 plants, with two dated notebooks in her own hand to show for it.",
     answer:
       "For fifth grade, Eden's Table uses Seedlings, the grades 3-5 year: 36 plants, one a week, with body systems, herb profiles and dinner-table questions with real reasoning in them, all anchored in Scripture. Cultivators, for grades 6 to 8, is planned for late 2027 and comes back to the same plants at a deeper level.",
     faq: [
