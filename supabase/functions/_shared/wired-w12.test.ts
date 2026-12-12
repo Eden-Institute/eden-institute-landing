@@ -179,7 +179,7 @@ Deno.test("apply: no room, or the 24-hour limit of automatic picks reached = sav
 });
 
 Deno.test("apply: an address that already applied is never picked here, whatever its status", async () => {
-  for (const status of ["applied", "selected", "declined", "withdrawn"]) {
+  for (const status of ["applied", "declined", "withdrawn"]) {
     const writes = applyWorld({ existing: { id: "11111111-1111-4111-8111-111111111111", status }, selected: [] });
     assertEquals(await applyToPilot(DB2, APP(["K-2"]), null), { picked: false }, status);
     assertEquals(writes.length, status === "applied" ? 1 : 0, status);
@@ -191,5 +191,49 @@ Deno.test("a tester Camila removed still never gets the sales emails", async () 
   for (const [status, want] of [["selected", true], ["withdrawn", true], ["applied", false], ["declined", false]] as const) {
     applyWorld({ existing: { id: "x", status } });
     assertEquals(await everPilot(DB2, "mom@x.com"), want, status);
+  }
+});
+
+// Lane NP, 2026-12-12: a picked mom who lost the email applies again -> the same email, to the address on file.
+import { RESEND_AFTER_HOURS, resendYoureIn } from "./wired-pilot.ts";
+
+function resendWorld(o: { family?: boolean; finished?: boolean; status?: string }) {
+  const writes: { url: string; body: Record<string, unknown> }[] = [];
+  globalThis.fetch = ((input: string | URL, init: RequestInit = {}) => {
+    const url = String(input);
+    if ((init.method ?? "GET") !== "GET") { writes.push({ url, body: JSON.parse(String(init.body)) }); return Promise.resolve(new Response(null, { status: 204 })); }
+    const v = url.includes("wired_families?") ? (o.family ? [{ id: "f1" }] : [])
+      : url.includes("wired_sessions?") ? (o.finished ? [{ id: "s1" }] : [])
+      : [{ id: "11111111-1111-4111-8111-111111111111", status: o.status ?? "selected" }];
+    return Promise.resolve(new Response(JSON.stringify(v), { status: 200 }));
+  }) as typeof fetch;
+  return writes;
+}
+
+Deno.test("picked, not started, applies again: her email goes back in line, never more than once in 25 hours", async () => {
+  assert(RESEND_AFTER_HOURS > 24, "Resend remembers the email's key for 24 hours");
+  for (const family of [false, true]) {
+    const writes = resendWorld({ family });
+    assertEquals(await applyToPilot(DB2, APP(["K-2"]), null, new Date("2026-12-14T16:00:00Z")), { picked: true });
+    assertEquals(writes.length, 1);
+    assert(writes[0].url.includes(`selection_email_at=lt.${encodeURIComponent("2026-12-13T15:00:00.000Z")}`));
+    assert(writes[0].url.includes("status=eq.selected") && writes[0].url.includes("selection_email_kind=eq.selected"));
+    // Only the email's own columns: never her answers, her status or the date she was picked.
+    assertEquals(Object.keys(writes[0].body).sort(), ["selection_email_at", "selection_email_id", "selection_email_kind", "updated_at"]);
+  }
+});
+
+Deno.test("picked and already finished a quiz: nothing is sent and the usual thank-you shows", async () => {
+  const writes = resendWorld({ family: true, finished: true });
+  assertEquals(await applyToPilot(DB2, APP(["K-2"]), null), { picked: false });
+  assertEquals(writes, []);
+  assertEquals(await resendYoureIn(DB2, "a", "mom@x.com"), false);
+});
+
+Deno.test("declined or removed moms are never emailed again", async () => {
+  for (const status of ["declined", "withdrawn"]) {
+    const writes = resendWorld({ status });
+    assertEquals(await applyToPilot(DB2, APP(["K-2"]), null), { picked: false }, status);
+    assertEquals(writes, [], status);
   }
 });
