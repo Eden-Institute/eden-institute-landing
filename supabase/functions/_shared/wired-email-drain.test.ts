@@ -25,6 +25,7 @@ interface World {
   results?: Record<string, unknown>[];
   buyers?: Record<string, unknown>[];   // wired_buyers rows (em-6: the $28 upgrade)
   unlocks?: Record<string, unknown>[];  // wired_unlocks rows
+  renaissance?: boolean;                // the child's results row (em-1: the Renaissance line)
   pilotStatus?: string;                 // her wired_pilot_applications status (2026-11-22 tester skips)
 }
 type Seen = { url: string; method: string; body?: unknown };
@@ -66,7 +67,7 @@ function install(w: World): Seen[] {
     if (path.startsWith("wired_curricula?") && path.includes("affiliate_url")) return j((w.curricula ?? []).map((c) => ({ id: c.id, url: c.url, affiliate_url: c.affiliate_url ?? null, is_affiliate: c.is_affiliate ?? false, subjects: c.subjects, price_cents: c.price_cents, prep_load: c.prep_load })));
     if (path.startsWith("wired_curricula?")) return j(w.curricula ?? []);
     if (path.startsWith("wired_results?") && path.includes("select=quiz_year&")) return j(w.results ?? [{ quiz_year: 2025 }]);
-    if (path.startsWith("wired_results?")) return j([{ quiz_year: 2026, blended_scores: scores, top3: DOMAINS.slice(0, 3), computed_at: "2026-11-18T00:00:00Z", renaissance: false }]);
+    if (path.startsWith("wired_results?")) return j([{ quiz_year: 2026, blended_scores: scores, top3: DOMAINS.slice(0, 3), computed_at: "2026-11-18T00:00:00Z", renaissance: w.renaissance === true }]);
     if (path.startsWith("wired_sessions?")) return j([{ family_answers: FA, completed_at: "2026-11-18T00:00:00Z", rater_role: "mom" }]);
     return j([]);
   }) as typeof fetch;
@@ -261,5 +262,20 @@ Deno.test("pilot testers (Camila 2026-11-22, 'Skip the 3 sales emails'): em-4, e
     const out = await drainEmailQueue(DB, OPTS) as Record<string, number>;
     assertEquals(out.sent, 1, String(status));
     assert(!patches(seen).some((p) => p.skipped_reason === "pilot_tester_no_sales"), String(status));
+  }
+});
+
+// 2026-12-12: the headline / Renaissance line must reach the real email 1, from the same loader the PDF uses.
+Deno.test("em-1 sends with the PDF's own headline; a Renaissance child gets the Renaissance line", async () => {
+  for (const [renaissance, want, not] of [
+    [false, "Lily is a Storyteller, right now.", "Renaissance profile"],
+    [true, "Lily has a Renaissance profile: five or more wirings sit close together right now.", "is a Storyteller, right now"],
+  ] as [boolean, string, string][]) {
+    const seen = install({ row: row("drip", 1), renaissance });
+    const out = await drainEmailQueue(DB, OPTS) as Record<string, number>;
+    assertEquals(out.sent, 1, want);
+    const r = resendCall(seen)!.body as Record<string, unknown>;
+    for (const part of [String(r.html), String(r.text)]) { assertStringIncludes(part, want); assert(!part.includes(not), not); }
+    assert(Array.isArray(r.attachments));
   }
 });
