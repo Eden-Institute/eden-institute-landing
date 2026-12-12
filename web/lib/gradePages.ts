@@ -209,11 +209,11 @@ export const GRADE_PAGES: readonly GradePage[] = [
     band: "seedlings",
     title: "Christian 3rd Grade Homeschool Science Curriculum",
     description:
-      "Christian 3rd grade science, one plant a week. New to herbs? Start with Sprouts. Know the basics? Seedlings adds measuring and testing. Week 1 is free.",
+      "Christian 3rd grade science, one plant a week. New to herbs? Start with Sprouts. Know the basics? Seedlings adds a hypothesis to test. Week 1 is free.",
     h1: "A Christian third grade homeschool science curriculum, online or printed",
     weekHeading: "What third grade science looks like here",
     weekCopy:
-      "Third grade is the year you choose. If herbs are new to your family, start with Sprouts, which opens with lavender, chamomile and lemon balm. If your child already knows those plants, go to Seedlings, which opens with elderberry, tulsi and ginger in a unit called Fearfully and Wonderfully Made. The work changes too. In Sprouts a child notices color, smell, taste and texture. In Seedlings she measures, works with ratios, writes a hypothesis, and follows it across the week.",
+      "Third grade is the year you choose. If herbs are new to your family, start with Sprouts, which opens with lavender, chamomile and lemon balm. If your child already knows those plants, go to Seedlings, which opens with elderberry, tulsi and ginger in a unit called Fearfully and Wonderfully Made. The work changes too. In Sprouts a child notices color, smell, taste and texture. In Seedlings she works with ratios, writes a hypothesis, and follows it across the week.",
     answer:
       "For third grade, Eden's Table has two ways in. If your child already knows the plant basics, Seedlings, the grades 3-5 year, teaches body systems, herb profiles and a hypothesis tracked across a week; if herbs are new to your family, most start with Sprouts, because its 36 plants are the ones Seedlings builds on.",
     faq: [
@@ -279,7 +279,7 @@ export const GRADE_PAGES: readonly GradePage[] = [
     h1: "A Christian fifth grade homeschool science curriculum, online or printed",
     weekHeading: "What fifth grade science looks like here",
     weekCopy:
-      "Fifth grade is the oldest year in Seedlings, so your child can go the deepest into each week: the herb profile, the measuring, the hypothesis and what came of it. The plants run from elderberry in week 1 to self-heal in week 36, with red clover, sweet violet, passionflower and bilberry along the way. A child who did Sprouts first finishes fifth grade having studied all 72 plants, with a dated notebook in her own hand to show for it.",
+      "Fifth grade is the oldest year in Seedlings, so your child can go the deepest into each week: the herb profile, the measuring, the hypothesis and what came of it. The plants run from elderberry in week 1 to self-heal in week 36, with red clover, sweet violet, passionflower and bilberry along the way. A child who finishes both years has studied all 72 plants, with two dated notebooks in her own hand to show for it.",
     answer:
       "For fifth grade, Eden's Table uses Seedlings, the grades 3-5 year: 36 plants, one a week, with body systems, herb profiles and dinner-table questions with real reasoning in them, all anchored in Scripture. Cultivators, for grades 6 to 8, is planned for late 2027 and comes back to the same plants at a deeper level.",
     faq: [
