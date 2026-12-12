@@ -31,6 +31,8 @@ describe.each(CASES)("free Week 1 page: $band", ({ band, plant, starter, story, 
 
   it("has one button, the $39 Starter, with Week 2's own story", () => {
     expect(box.match(/<a\s/g)).toHaveLength(1);
+    expect(box).not.toContain("<button");
+    expect(html.match(/Get Weeks 1 to 9 for \$39/g)).toHaveLength(1);
     expect(box).toContain(`href="${starter}"`);
     expect(box).toContain(`data-cta="freebies-dl-${band}-next-card"`);
     expect(box).toContain("Get Weeks 1 to 9 for $39");

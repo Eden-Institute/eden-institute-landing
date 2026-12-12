@@ -40,7 +40,7 @@ const BANDS = {
     grades: "K-2",
     plant: "Lavender",
     next: "chamomile",
-    // Week 2's own story ("Life Force", Sprouts Teacher's Guide, Week 02 Monday), same words as the Lesson 1 email.
+    // Week 2's own story ("Life Force", Sprouts Teacher's Guide, Week 02 Monday), close to Lane 1's Lesson 1 email of 2026-12-12.
     nextStory: "In Week 2's story, Gracie pricks her finger in the garden, and the little cut starts to close before anyone can help. How did her body know what to do? That's the question you'll talk about together.",
     starter: "/starter",
     onlineYear: "/online-year/sprouts",
@@ -55,8 +55,8 @@ const BANDS = {
     grades: "3-5",
     plant: "Elderberry",
     next: "tulsi",
-    // Story Seven, "Be Still" (the third file on this page), close to the words of the Lesson 1 email.
-    nextStory: "You already have the story for Week 2! It's Be Still, the last file above, where Manny comes home from a long summer with a hard question. The Week 2 lessons go along with that story.",
+    // Story Seven, "Be Still" (the third file on this page), close to Lane 1's Lesson 1 email of 2026-12-12.
+    nextStory: "You already have the story for Week 2! It's Be Still, the last file above, where Manny comes home from a long summer with a hard question. The lessons that go with it are in Weeks 1 to 9.",
     starter: "/starter/seedlings",
     onlineYear: "/online-year/seedlings",
     files: [
@@ -121,8 +121,8 @@ const saveName = (name: string) => `Eden's Table - ${b.name} Week 1 - ${name.rep
         down, more than two screens, with two long quotes between it and the last file; two thirds of families first
         open this page within a day of signing up, so "Friday" was not about today. Now: directly under the files,
         Week 2's own story, one button. The Online Year moved to the last line of the page, so there is one thing to
-        do here, the same $39 Starter the free-week emails point to. Plants from web/lib/scopeAndSequence.ts. */}
-    <div id="week-2" data-week2-box class="p-6 rounded-sm text-center scroll-mt-24" style="background-color:hsl(var(--eden-cream));border:1px solid hsl(var(--eden-gold))">
+        do here, the $39 Starter. Plants from web/lib/scopeAndSequence.ts. */}
+    <div id="week-2" data-week2-box class="p-6 rounded-sm text-center scroll-mt-24 min-[1024px]:scroll-mt-36" style="background-color:hsl(var(--eden-cream));border:1px solid hsl(var(--eden-gold))">
       <h2 class="font-serif text-2xl mb-2" style="color:hsl(var(--eden-bark))">Week 2 is {b.next}</h2>
       <p class="font-body text-base leading-relaxed mb-3" style="color:hsl(var(--eden-bark))">{b.nextStory}</p>
       <p class="font-body text-base leading-relaxed mb-5" style="color:hsl(var(--eden-bark))">
