@@ -132,12 +132,13 @@ export const RESEND_AFTER_HOURS = 25;
  * A picked mom who lost her email applied again (Lane NP, 2026-12-12): the same email, to the address on file.
  *   "sent"    it went now
  *   "earlier" the last one went within RESEND_AFTER_HOURS, so nothing is sent
- *   "none"    her first email has not gone yet (Camila can still undo the pick), she is no longer selected, or it failed
+ *   "none"    her first email has not gone yet (Camila can still undo the pick), or she is no longer selected
+ *   "failed"  it could not be sent; the page asks her to try again
  * selection_email_kind is never cleared: the founder page reads it as "her email has gone" and must not offer Undo or
  * "Not this round" to a mom who was told she is in. The date moves first, so two posts at once send one email; a failed
  * send puts the old date back. A row claimed but never dated (a crash between claim and mark) counts as old.
  */
-export async function resendSelectionEmail(db: Db, applicationId: string, o: { resendKey: string; from: string; replyTo: string; now?: Date }): Promise<"sent" | "earlier" | "none"> {
+export async function resendSelectionEmail(db: Db, applicationId: string, o: { resendKey: string; from: string; replyTo: string; now?: Date }): Promise<"sent" | "earlier" | "none" | "failed"> {
   const now = o.now ?? new Date();
   const one = `wired_pilot_applications?id=eq.${applicationId}&status=eq.selected&selection_email_kind=eq.selected`;
   const row = (await pg<(Row & { selection_email_at: string | null })[]>(db, `${one}&select=id,email,first_name,status,decided_at,selection_email_at&limit=1`))?.[0];
@@ -157,6 +158,7 @@ export async function resendSelectionEmail(db: Db, applicationId: string, o: { r
       // Its own key per send: the first email's key would answer with the old send for 24 hours.
       headers: { Authorization: `Bearer ${o.resendKey}`, "Content-Type": "application/json", "Idempotency-Key": `wired-pilot-selection-again:${row.id}:${now.getTime()}` },
       body: JSON.stringify({ from: o.from, reply_to: o.replyTo, to: [row.email.trim()], subject: mail.subject, html: mail.html, text: mail.text, tags: [{ name: "category", value: "wired_pilot_selected_again" }] }),
+      signal: AbortSignal.timeout(15_000), // she is watching a "sending" screen
     });
     const body = await res.json().catch(() => ({})) as { id?: string; message?: string };
     if (!res.ok) throw new Error(`${res.status} ${body.message ?? ""}`.trim());
@@ -165,6 +167,6 @@ export async function resendSelectionEmail(db: Db, applicationId: string, o: { r
   } catch (err) {
     console.error("wired-pilot: could not resend the selection email:", err instanceof Error ? err.message : String(err));
     await pg(db, `${one}&selection_email_at=eq.${encodeURIComponent(now.toISOString())}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ selection_email_at: row.selection_email_at }) }).catch(() => {});
-    return "none";
+    return "failed";
   }
 }

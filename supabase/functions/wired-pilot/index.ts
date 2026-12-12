@@ -67,6 +67,7 @@ Deno.serve(async (req) => {
       if (out.picked) runInBackground(kickWiredPdf(db));
       if (out.again) {
         const mail = await resendSelectionEmail(db, out.again, { resendKey: Deno.env.get("RESEND_API_KEY") ?? "", from: FROM, replyTo: REPLY_TO });
+        if (mail === "failed") return wiredJson(502, { error: "try_again" });
         return wiredJson(200, mail === "none" ? { ok: true } : { ok: true, picked: true, ...(mail === "earlier" ? { sent_earlier: true } : {}) });
       }
       return wiredJson(200, out.picked ? { ok: true, picked: true } : { ok: true });

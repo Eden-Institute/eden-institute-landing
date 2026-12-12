@@ -139,6 +139,6 @@ Deno.test("resend: a row claimed but never dated (crash) is mailed once it is ol
 Deno.test("resend: a failed send puts the old date back, so she can try again, and never claims it was sent", async () => {
   const old = hoursAgo(40);
   const calls = fake([{ ...ROW, selection_email_at: old }], { resendOk: false });
-  assertEquals(await resendSelectionEmail(DB, ROW.id, AGAIN), "none");
+  assertEquals(await resendSelectionEmail(DB, ROW.id, AGAIN), "failed");
   assertEquals(calls.filter((c) => c.method === "PATCH").at(-1)!.body, { selection_email_at: old });
 });
