@@ -34,9 +34,8 @@ function Apply() {
   const [commit, setCommit] = useState(false);
   const [state, setState] = useState<"form" | "sending" | "done">("form");
   const [err, setErr] = useState<string | null>(null);
-  // Her pilot pass, only when applying picked her (2026-12-12). It rides after the # like the email's button: the /wired
-  // head script saves it on this device and wipes it from the address bar.
-  const [pass, setPass] = useState<string | null>(null);
+  // Picked on the spot (2026-12-12): her quiz link goes to this address, never to this screen.
+  const [picked, setPicked] = useState(false);
   const n = f.kids === "5plus" ? 5 : Number(f.kids || 1);
   useEffect(() => setKids((k) => Array.from({ length: n }, (_, i) => k[i] ?? { nickname: "", grade: "" })), [n]);
   const set = (k: string, v: string) => setF({ ...f, [k]: v });
@@ -51,8 +50,7 @@ function Apply() {
         children: kids.map((k) => ({ nickname: k.nickname, grade: Number(k.grade) })), commitment: commit, attribution,
       });
       if (status === 200) {
-        const d = data as { picked?: boolean; pass?: string };
-        if (d.picked === true && typeof d.pass === "string" && d.pass) setPass(d.pass);
+        setPicked((data as { picked?: boolean }).picked === true);
         return setState("done");
       }
       setErr(status === 400 ? "Please check the highlighted answers and try again." : status === 429 ? "Please try again a little later." : "We could not send your application. Please try again.");
@@ -62,13 +60,13 @@ function Apply() {
     setState("form");
   }
 
-  if (state === "done" && pass) {
+  if (state === "done" && picked) {
     return (
       <>
-        <p className="text-lg mb-4" role="status">{PICKED_COPY.line}</p>
-        <p className="mb-6">{PICKED_COPY.time}</p>
-        <a href={`/wired#pilot=${encodeURIComponent(pass)}`} data-cta="wired-pilot-start" data-cta-placement="apply_thanks" className={btn} style={forest}>{PICKED_COPY.button}</a>
-        <p className="text-xs mt-6">{PILOT.smallPrint}</p>
+        <p className="text-lg mb-4 break-words" role="status">{PICKED_COPY.line.replace("[email]", () => (f.email ?? "").trim())}</p>
+        <p className="mb-4">{PICKED_COPY.time}</p>
+        <p className="mb-6">{PICKED_COPY.missing}</p>
+        <p className="text-xs">{PILOT.smallPrint}</p>
       </>
     );
   }

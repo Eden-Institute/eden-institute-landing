@@ -13,7 +13,6 @@
 // on the tester page + a chapter-ready email), each once its file is uploaded; until then the step is recorded.
 
 import { type Db, loadBank, pg, rpc, v2Answers } from "./wired-submit-flow.ts";
-import { signWiredToken } from "./wired-token.ts";
 import { quizYear, scoreRater, setKindForGrade, type RaterAnswers } from "./wired-engine.ts";
 
 export type SurveyKind = "ux" | "accuracy" | "family_map" | "retake";
@@ -75,20 +74,26 @@ export function parseApplication(b: Record<string, unknown>): { ok: true; value:
 export const GROUP_LIMIT = 12;
 const BANDS = ["K-2", "3-5", "6-8", "9-12"];
 
-/** True while at least one of her children's groups has fewer than GROUP_LIMIT selected families. */
+/** Automatic picks in any 24 hours (Lane NP, 2026-12-12): a made-up list of addresses can never fill the test. */
+export const AUTO_PICKS_PER_DAY = 10;
+/** Kept in the application's attribution, so the sender knows this "You're in" goes at once (wired-pilot-email.ts). */
+export const AUTO_PICK = { picked_by: "auto" } as const;
+
+/** True while at least one of her children's groups has fewer than GROUP_LIMIT selected families. One open group is
+ *  enough, and she then counts in all of her groups, so a group that is already full can go over the limit that way. */
 export function hasRoom(bands: string[], selected: { bands: string[] | null }[]): boolean {
   return bands.some((b) => BANDS.includes(b) && selected.filter((s) => (s.bands ?? []).includes(b)).length < GROUP_LIMIT);
 }
 
 /**
  * Save an application. Since 2026-12-12 (Camila: pick moms automatically while there's room) a NEW applicant with room
- * in a group is picked on the spot and gets her pilot pass back, so the thank-you screen can start the quiz. Her
- * "You're in" email still goes out 15 minutes later (wired-pilot-email.ts reads status + decided_at).
- * An address that already has an application NEVER gets a pass here, whatever its status: anyone can type an address,
- * and the pass opens that family's quiz. An older 'applied' row stays Camila's to pick on the founder page.
- * Two people applying in the same second can both see the last place, so a group can end one over the limit.
+ * in a group is picked on the spot, and her "You're in" email with the quiz link goes out at once.
+ * NEVER return her pilot pass, or anything that opens the quiz, from here: nobody has shown the address is hers. The
+ * quiz saves under the application's email and answers with that family's results, so a pass on this screen would open
+ * another mom's children to anyone who typed her address first (review, 2026-12-12). Opening her inbox is the proof.
+ * An address that already applied is never picked here; an older 'applied' row stays Camila's to pick.
  */
-export async function applyToPilot(db: Db, a: Application, attribution: unknown, now: Date = new Date()): Promise<{ picked: false } | { picked: true; pass: string }> {
+export async function applyToPilot(db: Db, a: Application, attribution: Record<string, unknown> | null, now: Date = new Date()): Promise<{ picked: boolean }> {
   const existing = (await pg<{ id: string; status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(a.email)}&select=id,status&limit=1`))?.[0];
   const row = { ...a, attribution, updated_at: now.toISOString() };
   if (existing) {
@@ -97,17 +102,18 @@ export async function applyToPilot(db: Db, a: Application, attribution: unknown,
     }
     return { picked: false };
   }
-  const selected = (await pg<{ bands: string[] | null }[]>(db, "wired_pilot_applications?status=eq.selected&select=bands")) ?? [];
-  const post = (body: Record<string, unknown>) => pg(db, "wired_pilot_applications", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(body) });
-  if (!hasRoom(a.bands, selected)) {
-    await post(row);
-    return { picked: false };
-  }
-  // The pass is signed before the row is saved, so a server fault can never leave a picked family without one.
-  const id = crypto.randomUUID();
-  const pass = await signWiredToken({ familyId: id, purpose: "pilot" });
-  await post({ ...row, id, status: "selected", decided_at: now.toISOString() });
-  return { picked: true, pass };
+  const since = encodeURIComponent(new Date(now.getTime() - 86_400_000).toISOString());
+  const [selected, today] = await Promise.all([
+    pg<{ bands: string[] | null }[]>(db, "wired_pilot_applications?status=eq.selected&select=bands"),
+    // Any status: a pick Camila removed still counts today, or removing fakes would let more in.
+    pg<{ id: string }[]>(db, `wired_pilot_applications?attribution->>picked_by=eq.auto&created_at=gte.${since}&select=id`),
+  ]);
+  const picked = hasRoom(a.bands, selected ?? []) && (today ?? []).length < AUTO_PICKS_PER_DAY;
+  await pg(db, "wired_pilot_applications", {
+    method: "POST", headers: { Prefer: "return=minimal" },
+    body: JSON.stringify(picked ? { ...row, attribution: { ...(attribution ?? {}), ...AUTO_PICK }, status: "selected", decided_at: now.toISOString() } : row),
+  });
+  return { picked };
 }
 
 /**
@@ -145,6 +151,12 @@ interface Progress { family_id: string; child_id: string | null; step1_at: strin
 export async function selectedPilot(db: Db, email: string): Promise<boolean> {
   const a = (await pg<{ status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(email.trim().toLowerCase())}&select=status&limit=1`))?.[0];
   return a?.status === "selected";
+}
+
+/** Has she ever been picked? A tester Camila removed ('withdrawn') must not start getting the sales emails (2026-12-12). */
+export async function everPilot(db: Db, email: string): Promise<boolean> {
+  const a = (await pg<{ status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(email.trim().toLowerCase())}&select=status&limit=1`))?.[0];
+  return a?.status === "selected" || a?.status === "withdrawn";
 }
 
 export async function getProgress(db: Db, familyId: string): Promise<Progress | null> {

@@ -85,15 +85,18 @@ interface Row { id: string; email: string; first_name: string | null; status: st
 export async function sendDuePilotSelectionEmails(db: Db, o: { resendKey: string; from: string; replyTo: string; now?: Date; dryRun?: boolean }): Promise<Record<string, unknown>> {
   const now = o.now ?? new Date();
   const cutoff = encodeURIComponent(new Date(now.getTime() - UNDO_MINUTES * 60_000).toISOString());
+  // Camila's own choices wait UNDO_MINUTES. An automatic pick (2026-12-12, applyToPilot) goes at once: the mom is looking
+  // at a screen that says we just sent it.
+  const due = `or=(decided_at.lte.${cutoff},and(status.eq.selected,attribution->>picked_by.eq.auto))`;
   const rows = (await pg<Row[]>(db,
-    `wired_pilot_applications?status=in.(selected,declined)&selection_email_kind=is.null&decided_at=lte.${cutoff}&select=id,email,first_name,status,decided_at&order=decided_at.asc&limit=10`)) ?? [];
+    `wired_pilot_applications?status=in.(selected,declined)&selection_email_kind=is.null&${due}&select=id,email,first_name,status,decided_at&order=decided_at.asc&limit=10`)) ?? [];
   const out = { due: rows.length, sent: 0, failed: 0, details: [] as unknown[] };
   for (const r of rows) {
     const kind = r.status as SelectionKind;
     if (o.dryRun) { out.details.push({ application: r.id, kind, dry_run: true }); continue; }
     // Claim: only while her choice still stands and no email has been claimed for this application.
     const claimed = await pg<Row[]>(db,
-      `wired_pilot_applications?id=eq.${r.id}&status=eq.${kind}&selection_email_kind=is.null&decided_at=lte.${cutoff}`, {
+      `wired_pilot_applications?id=eq.${r.id}&status=eq.${kind}&selection_email_kind=is.null&${due}`, {
         method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ selection_email_kind: kind }),
       });
     if (!claimed?.length) continue;

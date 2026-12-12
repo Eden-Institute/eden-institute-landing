@@ -1,7 +1,6 @@
-// /wired/pilot, 2026-12-12: applying picks a new family while her group has room, and the thank-you screen starts the
-// quiz with HER pass after the #. No pass from the server = today's thank-you, unchanged.
+// /wired/pilot, 2026-12-12: applying picks a new family while her group has room, and her
+// quiz link goes to her INBOX: the screen never holds a pass or a link, because nobody has shown the address is hers.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/trackCta", () => ({ trackCta: vi.fn() }));
@@ -32,24 +31,20 @@ beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("after she applies", () => {
-  it("picked: the approved words and Start the quiz with her pass", async () => {
-    const c = await applyWith({ ok: true, picked: true, pass: "abc.def+/=" });
-    expect(await screen.findByText(PICKED_COPY.line)).toBeTruthy();
+  it("picked: says where the link went, and shows no link or pass even if the server sent one", async () => {
+    const c = await applyWith({ ok: true, picked: true, pass: "SECRETPASS" });
+    expect(await screen.findByText("You're in! We just sent your Start the quiz link to sarah@example.com.")).toBeTruthy();
     expect(screen.getByText(PICKED_COPY.time)).toBeTruthy();
-    const a = c.querySelector('a[data-cta="wired-pilot-start"]')!;
-    expect(a.textContent).toBe("Start the quiz");
-    expect(a.getAttribute("href")).toBe("/wired#pilot=abc.def%2B%2F%3D");
+    expect(screen.getByText(PICKED_COPY.missing)).toBeTruthy();
+    expect(c.querySelector("a")).toBeNull();
+    expect(c.innerHTML).not.toContain("SECRETPASS");
+    expect(JSON.stringify({ ...localStorage, ...sessionStorage })).not.toContain("SECRETPASS");
     expect(screen.queryByText(pilotThanks())).toBeNull();
   });
 
-  it("not picked (no room, or the address already applied): today's thank-you, no button", async () => {
-    const c = await applyWith({ ok: true });
+  it("not picked (no room, or the address already applied): today's thank-you", async () => {
+    await applyWith({ ok: true });
     expect(await screen.findByText(pilotThanks())).toBeTruthy();
-    expect(c.querySelector('[data-cta="wired-pilot-start"]')).toBeNull();
-  });
-
-  it("the words are the approved You're in email's", () => {
-    const md = readFileSync("docs/wired-copy/Wired_Quiz_Pilot_Pieces.md", "utf8");
-    expect(md).toContain(PICKED_COPY.line);
+    expect(screen.queryByText(PICKED_COPY.time)).toBeNull();
   });
 });
