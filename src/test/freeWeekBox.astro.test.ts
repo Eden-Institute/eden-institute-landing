@@ -3,9 +3,10 @@
 // it Nov 20 - Dec 12, 2026, when it sat two phone screens down under two long quotes with two buttons.
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
-import FreeWeekDownloads from "../../web/components/FreeWeekDownloads.astro";
 
 type Renderable = Parameters<AstroContainer["renderToString"]>[0];
+// A glob, like the other Astro tests: tsc has no type for a direct .astro import.
+const modules = import.meta.glob<{ default: unknown }>("../../web/components/FreeWeekDownloads.astro");
 const CASES = [
   { band: "sprouts", plant: "chamomile", starter: "/starter", story: "Gracie pricks her finger", lastFile: "freebies-dl-sprouts-nb-save" },
   { band: "seedlings", plant: "tulsi", starter: "/starter/seedlings", story: "It&#39;s Be Still, the last file above", lastFile: "freebies-dl-seedlings-story7-save" },
@@ -15,6 +16,7 @@ describe.each(CASES)("free Week 1 page: $band", ({ band, plant, starter, story, 
   let html = "";
   let box = "";
   beforeAll(async () => {
+    const { default: FreeWeekDownloads } = await modules["../../web/components/FreeWeekDownloads.astro"]();
     const container = await AstroContainer.create();
     html = await container.renderToString(FreeWeekDownloads as Renderable, { props: { band } });
     box = html.slice(html.indexOf('id="week-2"'), html.indexOf("Seeing a blank white screen?"));
