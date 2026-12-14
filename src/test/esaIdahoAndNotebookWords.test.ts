@@ -1,6 +1,7 @@
 /**
  * 2026-12-14, Lane 4 ticket: the Idaho line on /esa, and notebook wording no program can read as "for more than one child".
  */
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ESA_OTHER, ESA_STATES, esaCopyProblems } from "../../web/lib/esaStates";
 
@@ -30,6 +31,13 @@ describe("notebook wording on every state page", () => {
     for (const n of notebooks) {
       expect(n.note, n.state).toMatch(/One write-in notebook for one child\./);
       expect(n.note, n.state).not.toMatch(/second|another child|sibling/i);
+    }
+  });
+
+  it("the pages a program reviewer reads (/curriculum, /esa/florida, the invoice form) never word it the denied way", () => {
+    for (const file of ["web/pages/curriculum.astro", "web/lib/esaFlorida.ts", "web/components/islands/EsaInvoiceForm.tsx", "web/lib/esaStates.ts"]) {
+      const text = readFileSync(file, "utf8").split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
+      expect(text, file).not.toMatch(/second write-in notebook|notebook for another child|brother or sister sharing/i);
     }
   });
 });

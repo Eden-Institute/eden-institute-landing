@@ -84,7 +84,7 @@ export const FL_FAQ: { q: string; a: string }[] = [
   },
   {
     q: "I have more than one child. Do I need more than one receipt?",
-    a: "List every student on one receipt, or make one receipt per student if your scholarship organization asks for that. A brother or sister sharing a set usually needs only an extra Student Notebook.",
+    a: "List every student on one receipt, or make one receipt per student if your scholarship organization asks for that. Children can share a set, but each child writes in their own notebook. The set comes with one, so each other child needs one Student Notebook.",
   },
 ];
 

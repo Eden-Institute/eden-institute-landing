@@ -1322,7 +1322,8 @@ export const ESA_OTHER = [
   // 2026-12-14 (Lane 4 ticket; L2 read the state's own pages the same day, myschoolchoice.idaho.gov: how-to-apply,
   // about-the-program, qualifying-expenses, schools). A family files for it, so there is nothing for us to apply to. The
   // curriculum must cover all four core subjects, from one provider or several: never say Eden's Table alone qualifies.
-  { state: "Idaho", program: "Parental Choice Tax Credit", note: "Families apply for this one themselves, from January 15 to March 15, 2027. The tax credit is for expenses paid in 2026, and the advance payment is for expenses paid in 2027. Homeschool curriculum has to cover language arts, math, science and social studies, and it can come from more than one provider. Eden's Table is the science part. Keep your paid receipt from us." },
+  // Left out on purpose: the separate advance payment (2027 expenses), which has an income limit.
+  { state: "Idaho", program: "Parental Choice Tax Credit", note: "Families apply for this one themselves, from January 15 to March 15, 2027. The tax credit is for expenses paid in 2026. Homeschool curriculum has to cover language arts, math, science and social studies, and it can come from more than one provider. Eden's Table is the science part. Keep your paid receipt from us." },
   // 2026-11-20 Camila (Lane 4 chat, relayed 17:54): "change Mississippi to not eligible, homeschool excluded".
   // Source: EdChoice program summary (secondary; mdek12.org could not be read).
   { state: "Mississippi", program: "Equal Opportunity for Students with Special Needs ESA", note: "Home instruction is not eligible, so homeschool families cannot use it for Eden's Table." },
