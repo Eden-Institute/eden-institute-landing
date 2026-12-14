@@ -46,6 +46,7 @@ import { tagEmailHtml, tagEmailText, type EmailTag } from './email-utm.ts';
 import { giftOfferForDeliveryKey } from './sale-offers.ts';
 import { STARTER_GIFT_ID, isStarterGiftDeliveryKey } from './starter-gift.ts';
 import { alertFounder } from './founder-alert.ts';
+import { copyEmailFor, sendWithCopy } from './order-copy.ts';
 import {
   IDEMPOTENCY_HEADER,
   classifyResendResponse,
@@ -507,13 +508,18 @@ export async function fulfilStarterDelivery(
     // (fpea_, summer2027_), and the email names that offer.
     const giftId = giftOfferForDeliveryKey(sid)?.id ?? (isStarterGiftDeliveryKey(sid) ? STARTER_GIFT_ID : null);
     const gift = giftId !== null;
+    // A program-cart order copies the scholarship program on the delivery (order-copy.ts).
+    let copy: string | null = null;
     if (delivery.order_id && !gift) {
       try {
         const { data: orderRow } = await db.from('orders')
           .select('order_number, created_at, amount_total_cents, tax_cents, raw')
           .eq('id', delivery.order_id)
           .maybeSingle();
-        if (orderRow) receipt = starterReceipt(orderRow, cfg.lookupKey);
+        if (orderRow) {
+          copy = copyEmailFor({ raw: orderRow.raw, customer_email: delivery.email });
+          receipt = starterReceipt(orderRow, cfg.lookupKey);
+        }
       } catch (e) {
         console.error(`[${sid}] receipt load threw; sending without it:`, String(e));
       }
@@ -544,7 +550,7 @@ export async function fulfilStarterDelivery(
     const idempotencyKey = deliveryIdempotencyKey('starter-delivery', delivery.id, refusals ?? 0);
 
     const t4 = performance.now();
-    const sendResult = await sendDeliveryEmail(model, sid, idempotencyKey);
+    const sendResult = await sendDeliveryEmail(model, sid, idempotencyKey, copy);
     if (sendResult.outcome === 'refused') {
       await logStage(db, delivery, attempt, 'email', false, sendResult.detail, Math.round(performance.now() - t4));
       throw new Error(`Resend send failed: ${sendResult.detail}`);
@@ -613,6 +619,7 @@ async function sendDeliveryEmail(
   model: StarterEmailModel,
   sessionId: string,
   idempotencyKey: string,
+  copy: string | null = null,
 ): Promise<{ outcome: ResendOutcome; detail?: string }> {
   const resendKey = requiredEnv('RESEND_API_KEY');
   const rendered = renderStarterDeliveryEmail(model);
@@ -622,15 +629,16 @@ async function sendDeliveryEmail(
   const subject = rendered.subject;
   const html = tagEmailHtml(rendered.html, utm);
   const text = tagEmailText(rendered.text, utm);
-  const res = await fetch('https://api.resend.com/emails', {
+  const res = await sendWithCopy(copy, (cc) => fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${resendKey}`,
       'Content-Type': 'application/json',
-      [IDEMPOTENCY_HEADER]: idempotencyKey,
+      // One key, one body: the family-only resend after a refused copy needs its own key.
+      [IDEMPOTENCY_HEADER]: copy && !cc ? `${idempotencyKey}-family` : idempotencyKey,
     },
-    body: JSON.stringify({ from: FROM, reply_to: REPLY_TO, to: [model.email], subject, html, text }),
-  });
+    body: JSON.stringify({ from: FROM, reply_to: REPLY_TO, to: [model.email], ...(cc ? { cc: [cc] } : {}), subject, html, text }),
+  }), `[${sessionId}] starter delivery`);
   const bodyText = await res.text().catch(() => '');
   const outcome = classifyResendResponse(res.status, bodyText);
   if (outcome === 'sent') {

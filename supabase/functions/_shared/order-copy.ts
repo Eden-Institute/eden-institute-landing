@@ -1,0 +1,92 @@
+// supabase/functions/_shared/order-copy.ts
+//
+// The second address on an order (2026-12-14, Camila: the West Virginia Hope Scholarship people
+// need a cart where "there needs to be a way to add 2 email addresses ... so both emails get
+// copied with all the information").
+//
+// The FAMILY is always the customer (orders.customer_email), so every later lookup, follow-up
+// and sign-in stays theirs. The scholarship PROGRAM is copied (cc) on the emails about the order.
+//
+// Where it lives: the Checkout Session's metadata (esa_cart + copy_email), which the webhook
+// already stores whole in orders.raw. No column, no migration.
+//
+// Who may set it: only a checkout that names a known program cart (ESA_CARTS). Any other checkout
+// that sends a copy_email is sold exactly as before and the address is ignored.
+//
+// NEVER copied: marketing, review requests, cart reminders, texts, and the Online Year sign-in
+// code (the code opens the family's account). Stripe's own receipt goes to one address only, so
+// our order confirmation, which is the full itemized receipt, is the program's receipt.
+
+/** The program carts that may copy a second address, by the code the page sends. */
+export const ESA_CARTS: Readonly<Record<string, string>> = { WV: 'West Virginia Hope Scholarship' };
+
+export const ESA_CART_KEY = 'esa_cart';
+export const COPY_EMAIL_KEY = 'copy_email';
+
+const EMAIL_RE = /^[^\s@<>,;"]{1,64}@[^\s@<>,;"]{1,190}\.[^\s@<>,;"]{2,63}$/;
+
+/** Trimmed, lower-cased, one plain address; null for anything else (a list, a name, a header). */
+export function normalizeCopyEmail(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const e = v.trim().toLowerCase();
+  return e.length <= 254 && EMAIL_RE.test(e) ? e : null;
+}
+
+export type EsaCartParse =
+  | { kind: 'none' }
+  | { kind: 'ok'; metadata: Record<string, string> }
+  | { kind: 'refuse'; code: string; message: string };
+
+/**
+ * What the checkout body says about a program cart. A body with no esa_cart is every ordinary
+ * checkout and changes nothing. A program cart must carry two good, different addresses: refusing
+ * here is free, while a missing copy after the sale is a receipt the program never got.
+ */
+export function parseEsaCart(body: Record<string, unknown> | null | undefined): EsaCartParse {
+  const code = body?.esa_cart;
+  if (code === undefined || code === null || code === '') return { kind: 'none' };
+  if (typeof code !== 'string' || !Object.prototype.hasOwnProperty.call(ESA_CARTS, code)) {
+    return { kind: 'refuse', code: 'ESA_CART_UNKNOWN', message: 'We could not start this order. Please reload the page and try again.' };
+  }
+  const family = normalizeCopyEmail(body?.email);
+  if (!family) return { kind: 'refuse', code: 'ESA_FAMILY_EMAIL', message: "Please check the family's email address." };
+  const copy = normalizeCopyEmail(body?.copy_email);
+  if (!copy) return { kind: 'refuse', code: 'ESA_PROGRAM_EMAIL', message: "Please check the scholarship program's email address." };
+  if (copy === family) {
+    return { kind: 'refuse', code: 'ESA_SAME_EMAIL', message: "The two email addresses are the same. Please enter the family's address and the program's address." };
+  }
+  return { kind: 'ok', metadata: { [ESA_CART_KEY]: code, [COPY_EMAIL_KEY]: copy } };
+}
+
+/** The metadata of an already-checked program cart; {} for every other body. */
+export function esaCartMetadata(body: Record<string, unknown> | null | undefined): Record<string, string> {
+  const p = parseEsaCart(body);
+  return p.kind === 'ok' ? p.metadata : {};
+}
+
+/** The address to copy on this order's emails, or null. Reads orders.raw (the stored session). */
+// deno-lint-ignore no-explicit-any
+export function copyEmailFor(order: { raw?: any; customer_email?: string | null } | null | undefined): string | null {
+  const m = order?.raw?.metadata;
+  if (!m || typeof m[ESA_CART_KEY] !== 'string' || !Object.prototype.hasOwnProperty.call(ESA_CARTS, m[ESA_CART_KEY])) return null;
+  const copy = normalizeCopyEmail(m[COPY_EMAIL_KEY]);
+  return copy && copy !== (order?.customer_email ?? '').trim().toLowerCase() ? copy : null;
+}
+
+/**
+ * Send with the copy, and never let the copy cost the family their email: if Resend refuses the
+ * message as invalid (400 or 422) while a copy is on it, it is sent once more to the family alone.
+ * `post` gets null the second time; a sender with an Idempotency-Key must change the key then,
+ * because Resend refuses one key used with two different bodies.
+ */
+export async function sendWithCopy(
+  copy: string | null,
+  post: (copy: string | null) => Promise<Response>,
+  label: string,
+): Promise<Response> {
+  const res = await post(copy);
+  if (!copy || (res.status !== 400 && res.status !== 422)) return res;
+  const detail = (await res.text().catch(() => '')).slice(0, 200);
+  console.error(`${label}: Resend refused the message with the program copied (${res.status} ${detail}); sending to the family only`);
+  return await post(null);
+}
