@@ -199,6 +199,15 @@ export function starterHolidayCodeSentence(nowMs: number): string {
 
 const SITE = 'https://edeninstitute.health';
 
+/**
+ * A Starter link with the live holiday code in it (2026-12-14): StarterBuyBox sends ?promo= to create-checkout, which
+ * pre-applies it, so a family never has to copy the code by hand. No live code, no change to the link.
+ */
+export function withStarterPromo(url: string, nowMs: number): string {
+  const live = STARTER_HOLIDAY_CODES.find((c) => nowMs <= c.endsAtMs);
+  return live ? `${url}&promo=${live.code}` : url;
+}
+
 /** A Starter P.S. link: that band's Starter page, hand-tagged so tagEmailHtml leaves it as written. */
 export function freeWeekLessonPsUrl(band: FreeWeekBand, k: LessonNumber = 5): string {
   const path = band === 'sprouts' ? '/starter' : '/starter/seedlings';
@@ -263,7 +272,7 @@ export function freeWeekLessonPs(band: FreeWeekBand, k: LessonNumber, nowMs: num
           ? "P.S. In Week 2's story, Gracie pricks her finger in the garden, and the little cut starts to close before anyone can help. How did her body know what to do? That's the question you'll talk about together. Weeks 1 to 9 are a $39 download: "
           : "P.S. You already have the story for Week 2! It's Be Still, the bonus read-aloud in your download, where Manny comes home from a long summer with a hard question. The lessons that go with it are in Weeks 1 to 9, a $39 download: ",
         linkText: STARTER_LINK_TEXT[band],
-        href: freeWeekLessonPsUrl(band, 1),
+        href: withStarterPromo(freeWeekLessonPsUrl(band, 1), nowMs),
         after: withCode(nowMs),
       };
     case 2:
@@ -283,7 +292,7 @@ export function freeWeekLessonPs(band: FreeWeekBand, k: LessonNumber, nowMs: num
           ? "P.S. Keep the mug and the honey out! Week 2's Kitchen Lab is chamomile tea, and dried chamomile flowers are the only new thing on the list. Weeks 1 to 9 are a $39 download: "
           : "P.S. Your jar opens in Week 2, and it keeps about two weeks in the fridge, so have Week 2 printed before then. Weeks 1 to 9 are a $39 download: ",
         linkText: STARTER_LINK_TEXT[band],
-        href: freeWeekLessonPsUrl(band, 3),
+        href: withStarterPromo(freeWeekLessonPsUrl(band, 3), nowMs),
         after: withCode(nowMs),
       };
     case 4:
@@ -319,7 +328,7 @@ export function freeWeekLesson5Next(band: FreeWeekBand, nowMs: number): { paragr
       `Weeks 1 through 9 are $39 to download and print at home. You get ${STARTER_BOOKS[band]}.${code ? ` ${code}` : ''}`,
     ],
     button: 'Get Weeks 1 to 9 for $39',
-    href: `${freeWeekLessonPsUrl(band, 5).replace('lesson_5_ps', 'lesson_5_starter')}`,
+    href: withStarterPromo(freeWeekLessonPsUrl(band, 5).replace('lesson_5_ps', 'lesson_5_starter'), nowMs),
   };
 }
 
@@ -515,7 +524,7 @@ export function buildFreeWeekPlanEmail(rawFirstName: string | null, band: FreeWe
   const last8 = finishFridayLabel(mon, 8);
   const code = starterHolidayCodeSentence(nowMs);
   const name = BAND_NAME[band];
-  const url = `${SITE}${band === 'sprouts' ? '/starter' : '/starter/seedlings'}?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=day_10_plan`;
+  const url = withStarterPromo(`${SITE}${band === 'sprouts' ? '/starter' : '/starter/seedlings'}?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=day_10_plan`, nowMs);
   const para = (t: string) =>
     `<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;margin:0 0 14px 0;">${t}</p>`;
   const small = (t: string) =>
