@@ -1,0 +1,326 @@
+---
+// /resources: Resources and Partners. Added 2026-12-14 at the founder's request
+// ("let's add a resources page to the website ... like resources and partners").
+//
+// First and only section for now: Better Together, the shared homeschool resource
+// directory from Brenda Gray-Ferland's Meet the Experts series. Partners share the
+// directory with their families Dec 15 to 18, 2026; this page is the copy Camila
+// shares with the group.
+//
+// LISTINGS ARE THE PARTNERS' OWN WORDS. They agreed that every entry runs "just as it's
+// written", so the names, age ranges, descriptions and links below match the corrected
+// directory Camila sent on Mon Dec 14, 2026 (Gmail, subject "Better Together: the
+// corrected directory"). Do not edit a listing without that partner's say-so. Hot Potato
+// Art Studio and College Prep Genius stepped out and are not listed.
+//
+// Copy rule: no em dashes.
+import MarketingLayout from "../layouts/MarketingLayout.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const meta = {
+  title: "Resources and Partners: Better Together Homeschool Directory",
+  description:
+    "Better Together, a homeschool resource directory: curriculum, tutoring, coaching, STEM and online school for families anywhere, plus in-person services across Arizona.",
+  canonical: "https://edeninstitute.health/resources",
+};
+
+type Listing = {
+  name: string;
+  detail?: string;
+  about: string;
+  href: string;
+  label: string;
+  /** Internal Eden link: same tab, no rel. */
+  internal?: boolean;
+};
+
+type Group = { heading: string; listings: Listing[] };
+type Section = { eyebrow: string; title: string; groups: Group[] };
+
+const featured: Listing = {
+  name: "AZ Learning Network",
+  detail: "All of Arizona; K-12",
+  about:
+    "Discover trusted tutors, microschools, enrichment classes, therapies, curriculum, and more! An all-in-one directory for Arizona homeschool families.",
+  href: "https://www.azlearningnetwork.com",
+  label: "azlearningnetwork.com",
+};
+
+const sections: Section[] = [
+  {
+    eyebrow: "For families anywhere",
+    title: "Online resources",
+    groups: [
+      {
+        heading: "Curriculum and resources",
+        listings: [
+          {
+            name: "Eden's Table",
+            detail: "grades K-5",
+            about:
+              "A Bible-based plant science (botany) homeschool curriculum. Each grade band is a full 36-week year with a Teacher's Guide, Student Notebook and read-aloud storybook. Free sample week at the link.",
+            href: "/freebies",
+            label: "Get the free sample week",
+            internal: true,
+          },
+          {
+            name: "Fun to Learn Books",
+            detail: "K-12",
+            about:
+              "Fun to Learn Books publishes homeschool curriculum for elementary language arts, high school grammar, and social-emotional learning, with engaging stories and hands-on activities for students.",
+            href: "https://funtolearnbooks.com",
+            label: "funtolearnbooks.com",
+          },
+          {
+            name: "Noodle Bright Educational Resources",
+            detail: "ages 9-14",
+            about:
+              "Noodle Bright Business Labs – Hands-on, project-based business education for kids ages 9–14. Explore entrepreneurship, problem-solving, money skills, and creativity through our engaging monthly subscription boxes.",
+            href: "https://noodlebright.com/",
+            label: "noodlebright.com",
+          },
+          {
+            name: "VictoryXR",
+            detail: "grades 2-12 to adult",
+            about:
+              "VXRLabs: Hands-on learning with STEM simulations and 360º Global Field Trips through Immersive Virtual Reality software. HoloTutor: digital avatar customizable lesson delivery and study support.",
+            href: "https://www.victoryxr.com/homeschool/",
+            label: "victoryxr.com/homeschool",
+          },
+        ],
+      },
+      {
+        heading: "Tutoring and coaching",
+        listings: [
+          {
+            name: "The Diamond Standard Coaching",
+            detail: "all ages",
+            about:
+              "The Diamond Standard Coaching supports students and parents through personalized coaching, executive functioning skills, college and career readiness, and strategies to build confidence and success",
+            href: "https://www.diamondstandardcoaching.com",
+            label: "diamondstandardcoaching.com",
+          },
+          {
+            name: "MathCelebrity",
+            detail: "grade 5 to college",
+            about: "On Demand math tutor, quiz generator, and worksheet generator learning resource.",
+            href: "https://www.mathcelebrity.com",
+            label: "mathcelebrity.com",
+          },
+          {
+            name: "PURPOSE Learning Program: SEL Skills + Interpersonal Neurobiology for Kids",
+            detail: "Virtual and In-person: Phoenix + West Valley, Ages 5-12",
+            about:
+              "PURPOSE Learning Program offers 1:1 tutoring where kids learn how their brain and body work through hands-on reading, writing, science, and art. Kids build skills like handling frustration, calming down, speaking up, problem-solving, making friends, confidence and empathy. Parents get tools to support growth at home.",
+            href: "https://www.raisingkidswithpurpose.com",
+            label: "raisingkidswithpurpose.com",
+          },
+          {
+            name: "The Reading Elevation Blueprint",
+            detail: "Pre-K to grade 5",
+            about:
+              "The Reading Elevation Blueprint offers online reading pods of no more than five for Pre-K–5th graders, where certified teachers help kids grow about a grade level in 12 weeks.",
+            href: "https://www.readingelevationblueprint.com",
+            label: "readingelevationblueprint.com",
+          },
+        ],
+      },
+      {
+        heading: "Coaching for executive function and attention",
+        listings: [
+          {
+            name: "Attention Families",
+            about:
+              "ADHD and executive function coaching helping families reduce daily struggles, build sustainable routines, strengthen executive functioning skills, and support teens in their transition toward greater independence.",
+            href: "https://attentionfamilies.com/",
+            label: "attentionfamilies.com",
+          },
+          {
+            name: "EF Specialists",
+            detail: "ages 13 and up",
+            about:
+              "Executive Function Specialists provides personalized coaching and academic support, helping homeschool students strengthen organization, time management, planning, and independence through practical strategies tailored to their needs.",
+            href: "https://api.leadconnectorhq.com/widget/booking/ds505Y8FRNpI6mIiMKek",
+            label: "Book with EF Specialists",
+          },
+        ],
+      },
+      {
+        heading: "Online school",
+        listings: [
+          {
+            name: "BE Education",
+            detail: "grade 3 to adult",
+            about:
+              "We offer live online classes, self paced classes, and private tutoring in all high school academic courses up to the AP level, as well as Korean, Mandarin Chinese, Japanese, French, Spanish, and German.",
+            href: "https://www.beeducationandtutoring.org",
+            label: "beeducationandtutoring.org",
+          },
+        ],
+      },
+      {
+        heading: "STEM",
+        listings: [
+          {
+            name: "GameU",
+            detail: "ages 6 and up",
+            about:
+              "Our GameU All-Abilities Program offers personalized 1:1 live online instruction in: • Game design & development • Digital art and animation • 3D modeling • Music and video editing • Creative writing, MS Office, and voice-over acting • AI Prompt Engineering Every session is tailored to the individual’s interests and learning style. Students can also collaborate with peers through co-labs and workshops. Beyond technical skills, the program builds confidence, independence, critical thinking, and communication skills.",
+            href: "https://www.game-u.com/programs/all-abilities/",
+            label: "game-u.com",
+          },
+          {
+            name: "STEM Sports",
+            detail: "ages 8-13",
+            about:
+              "Turn a love of sports into hands-on discovery. STEM Sports® All-Star Kits combine self-guided lessons, sports equipment, and physical activity to help kids explore science and math through basketball, football, soccer, and volleyball.",
+            href: "https://stemsports.com/all-star-kit/",
+            label: "stemsports.com",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    eyebrow: "Arizona",
+    title: "Local and in-person services",
+    groups: [
+      {
+        heading: "",
+        listings: [
+          {
+            name: "Discoveries in the Desert",
+            detail: "Phoenix Valley; Pre-K to 12",
+            about:
+              "Adventure starts here! Organized Arizona field trips to exciting venues, with standards-aligned curriculum included. Homeschool learners get a complete educational experience without planning stress.",
+            href: "https://www.discoveriesinthedesert.com/",
+            label: "discoveriesinthedesert.com",
+          },
+          {
+            name: "Hi Energy",
+            detail: "Prescott; ages 6-18",
+            about:
+              "Cooking classes and culinary science (in person), Nutrition science and metabolic physiology (in person and online).",
+            href: "https://www.hienergylife.com/",
+            label: "hienergylife.com",
+          },
+          {
+            name: "Lantana Therapy Services",
+            detail: "Phoenix; all ages",
+            about:
+              "I provide occupational and feeding therapy to children in a clinic setting in the Phoenix area.",
+            href: "mailto:lantanatherapyservices@gmail.com",
+            label: "Email: lantanatherapyservices@gmail.com",
+          },
+          {
+            name: "LearningRx",
+            detail: "Glendale, Chandler and Phoenix; K to college",
+            about:
+              "Alternative, brain-based approach to help students learn, think, and perform better. 1-on-1 customized training for brains of all ages. Real results, backed by decades of research.",
+            href: "https://www.learningrx.com/phoenix/",
+            label: "learningrx.com/phoenix",
+          },
+          {
+            name: "Stillness and Spark Occupational Therapy",
+            detail: "North Phoenix; ages 3-21+",
+            about:
+              "We empower children and families to navigate challenges with sensory processing, big emotions, strength, coordination, and daily independence. Serving you in-home or by telehealth.",
+            href: "https://stillnessandspark.com",
+            label: "stillnessandspark.com",
+          },
+        ],
+      },
+    ],
+  },
+];
+
+const link = "underline underline-offset-4 break-words";
+const linkStyle = "color:hsl(var(--eden-forest))";
+const card = "rounded-lg p-6 bg-white border";
+const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
+
+function ctaId(name: string): string {
+  return "resources-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 40);
+}
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
+  <section class="pt-16 md:pt-20 pb-12 px-6" style="background-color:hsl(var(--eden-cream))">
+    <div class="max-w-3xl mx-auto text-center">
+      <p class="font-accent text-sm tracking-[0.3em] uppercase mb-3 md:mb-4" style="color:hsl(var(--eden-gold-ink))">
+        Resources and partners
+      </p>
+      <h1 class="font-serif text-4xl md:text-5xl font-bold leading-tight mb-4 md:mb-6" style="color:hsl(var(--eden-bark))">
+        Better Together: a homeschool resource directory
+      </h1>
+      <div class="w-16 h-px mx-auto my-4 md:my-6" style="background-color:hsl(var(--eden-gold-ink))"></div>
+      <p class="font-body text-base md:text-xl leading-relaxed" style="color:hsl(var(--eden-bark))">
+        Homeschooling was never meant to be done alone. These are the families and businesses of Brenda Gray-Ferland's
+        Meet the Experts series, gathered in one place so you can find the help your family needs. Some serve families
+        anywhere online, and some serve Arizona in person.
+      </p>
+      <p class="font-body text-sm md:text-base leading-relaxed mt-4 text-muted-foreground">
+        Each business wrote its own listing, so please look into each one to see what fits your family.
+      </p>
+    </div>
+  </section>
+
+  <section class="py-12 px-6 bg-background">
+    <div class="max-w-3xl mx-auto">
+      <p class="font-accent text-xs tracking-[0.25em] uppercase mb-2" style="color:hsl(var(--eden-gold-ink))">Featured partner</p>
+      <h2 class="font-serif text-2xl md:text-3xl font-bold mb-4" style="color:hsl(var(--eden-forest))">With thanks to Brenda</h2>
+      <p class="font-body text-base leading-relaxed mb-6" style="color:hsl(var(--eden-bark))">
+        A special thank-you to Brenda Gray-Ferland, who brought all of us together. There is power in numbers, and a
+        rising tide lifts all boats.
+      </p>
+      <div class={card} style={cardStyle}>
+        <h3 class="font-serif text-xl font-bold mb-1" style="color:hsl(var(--eden-bark))">{featured.name}</h3>
+        {featured.detail && <p class="font-body text-sm text-muted-foreground mb-3">{featured.detail}</p>}
+        <p class="font-body text-base leading-relaxed mb-3" style="color:hsl(var(--eden-bark))">{featured.about}</p>
+        <a href={featured.href} target="_blank" rel="noopener" data-cta={ctaId(featured.name)} class={link} style={linkStyle}>{featured.label}</a>
+      </div>
+    </div>
+  </section>
+
+  {sections.map((section, i) => (
+    <section class="py-12 px-6" style={i % 2 === 0 ? "background-color:hsl(var(--eden-cream))" : ""}>
+      <div class="max-w-3xl mx-auto">
+        <p class="font-accent text-xs tracking-[0.25em] uppercase mb-2" style="color:hsl(var(--eden-gold-ink))">{section.eyebrow}</p>
+        <h2 class="font-serif text-2xl md:text-3xl font-bold mb-6" style="color:hsl(var(--eden-forest))">{section.title}</h2>
+        {section.groups.map((group) => (
+          <div class="mb-8">
+            {group.heading && (
+              <h3 class="font-serif text-lg font-bold mb-3" style="color:hsl(var(--eden-forest))">{group.heading}</h3>
+            )}
+            <div class="grid gap-4">
+              {group.listings.map((l) => (
+                <div class={card} style={cardStyle}>
+                  <h4 class="font-serif text-lg font-bold mb-1" style="color:hsl(var(--eden-bark))">{l.name}</h4>
+                  {l.detail && <p class="font-body text-sm text-muted-foreground mb-3">{l.detail}</p>}
+                  <p class="font-body text-base leading-relaxed mb-3" style="color:hsl(var(--eden-bark))">{l.about}</p>
+                  {l.internal ? (
+                    <a href={l.href} data-cta={ctaId(l.name)} class={link} style={linkStyle}>{l.label}</a>
+                  ) : (
+                    <a href={l.href} target="_blank" rel="noopener" data-cta={ctaId(l.name)} class={link} style={linkStyle}>{l.label}</a>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  ))}
+
+  <section class="py-12 px-6 bg-background">
+    <div class="max-w-3xl mx-auto text-center">
+      <h2 class="font-serif text-2xl md:text-3xl font-bold mb-4" style="color:hsl(var(--eden-forest))">From our table to yours</h2>
+      <p class="font-body text-base leading-relaxed mb-6" style="color:hsl(var(--eden-bark))">
+        Eden's Table is a Christian K-5 science and nature study curriculum: one plant God made each week, with a
+        Teacher's Guide, Student Notebook and read-aloud storybook. Try the first week free.
+      </p>
+      <a href="/freebies" data-cta="resources-footer-free-week" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center")}>Get Week 1 free</a>
+    </div>
+  </section>
+</MarketingLayout>
