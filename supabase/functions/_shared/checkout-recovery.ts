@@ -150,6 +150,33 @@ export function stripCustomerEmail<T extends Params>(params: T): T {
   return params;
 }
 
+/**
+ * The name at the top of Stripe's page ("Pay ..."). Without it Stripe shows the account's
+ * business name, "Rooted in Faith Ventures LLC", which a family coming from edeninstitute.health
+ * has never seen (2026-12-14: none of the 10 printed-set checkouts opened since Oct 1 was paid).
+ * Top of the page only: Stripe keeps the LLC name in its terms and receipts.
+ */
+export const CHECKOUT_DISPLAY_NAME = 'The Eden Institute';
+
+/** Put CHECKOUT_DISPLAY_NAME on a create-params object, in place. A name already set stays. */
+export function applyCheckoutBrand<T extends Params>(params: T): T {
+  // deno-lint-ignore no-explicit-any
+  const p = params as any;
+  p.branding_settings = { display_name: CHECKOUT_DISPLAY_NAME, ...(p.branding_settings ?? {}) };
+  return params;
+}
+
+/** True when Stripe refused the session because of branding_settings. */
+export function isBrandingRejection(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  // deno-lint-ignore no-explicit-any
+  const e = err as any;
+  const invalid = e.type === 'StripeInvalidRequestError' || e.rawType === 'invalid_request_error' ||
+    e.raw?.type === 'invalid_request_error';
+  if (!invalid) return false;
+  return /branding_settings/.test(`${e.param ?? ''} ${e.raw?.param ?? ''} ${e.message ?? ''}`);
+}
+
 // Structural, so tests can pass a fake. The session type is read off the client's
 // own create() (for stripe-node, Stripe.Response<Stripe.Checkout.Session>).
 // deno-lint-ignore no-explicit-any
@@ -173,9 +200,11 @@ type CreatedSession<C extends CheckoutSessionCreator> = Awaited<ReturnType<C['ch
  * Same for the buyer-typed email (2026-11-19): the curriculum buy boxes' optional
  * email field (PR #756) reaches Stripe as customer_email, and a refused address
  * (400 email_invalid) used to fail the whole checkout. If Stripe refuses it, drop
- * the email and retry once, so an optional field can never block a purchase. Each
- * fallback runs at most once, in whichever order Stripe raises them, so the worst
- * case is three calls.
+ * the email and retry once, so an optional field can never block a purchase.
+ *
+ * Every session also gets the brand name (applyCheckoutBrand, 2026-12-14); if Stripe
+ * refuses that, it is dropped and the session is retried. Each fallback runs at most
+ * once, in whichever order Stripe raises them, so the worst case is four calls.
  */
 export async function createCheckoutSessionWithRecovery<C extends CheckoutSessionCreator, T extends Params>(
   stripe: C,
@@ -183,8 +212,10 @@ export async function createCheckoutSessionWithRecovery<C extends CheckoutSessio
   report: (err: unknown, context: Record<string, unknown>) => Promise<void> = captureException,
 ): Promise<CreatedSession<C>> {
   const create = (x: T) => stripe.checkout.sessions.create(x) as Promise<CreatedSession<C>>;
+  applyCheckoutBrand(params);
   let recoveryStripped = false;
   let emailStripped = false;
+  let brandStripped = false;
   for (;;) {
     try {
       return await create(params);
@@ -213,6 +244,13 @@ export async function createCheckoutSessionWithRecovery<C extends CheckoutSessio
             'retrying once without it, so Stripe asks for the email on its own page.',
         );
         stripCustomerEmail(params);
+        continue;
+      }
+      if (!brandStripped && isBrandingRejection(err)) {
+        brandStripped = true;
+        console.warn('create-checkout: Stripe refused branding_settings; retrying once without the brand name.');
+        // deno-lint-ignore no-explicit-any
+        delete (params as any).branding_settings;
         continue;
       }
       throw err;
