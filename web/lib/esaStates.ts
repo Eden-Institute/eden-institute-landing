@@ -136,11 +136,13 @@ const SET: EsaItem = {
   note: "$249 plus $12 shipping. Teacher's Guide, Student Notebook and Read-Aloud Storybook, all 36 weeks.",
   image: `${PHOTO}/ET_PrintSet.webp`,
 };
+// 2026-12-14 (Lane 4 ticket): every notebook note says one notebook for one child. Missouri denied ours on 12/8 for
+// being "for more than one child". The names stay: they match the invoice form (web/lib/esaInvoice.ts).
 const NOTEBOOK: EsaItem = {
   name: "Sprouts (grades K-2) Extra Student Notebook",
   price: "$39.99",
   priceValue: 39.99,
-  note: "Shipping included. A second write-in notebook for another child using the set.",
+  note: "Shipping included. One write-in notebook for one child.",
   image: `${PHOTO}/ET_NB_Cover.webp`,
 };
 const STARTER: EsaItem = {
@@ -170,7 +172,7 @@ const SDL_NOTEBOOK: EsaItem = {
   name: "Seedlings (grades 3-5) Extra Student Notebook",
   price: "$39.99",
   priceValue: 39.99,
-  note: "Shipping included. A second write-in notebook for another child using the Seedlings set.",
+  note: "Shipping included. One write-in notebook for one child.",
   image: `${PHOTO}/ET_Seedlings_NB_Cover.webp`,
 };
 // Missouri only (2026-12-09, Lane 4 portal read 14:25): Odyssey denied the "Extra" notebooks on 12/8 for being "for
@@ -268,7 +270,7 @@ export const ESA_STATES: EsaState[] = [
         name: "Sprouts (grades K-2) Extra Student Notebook",
         price: "$40.81 by invoice",
         priceValue: 40.81,
-        note: "$39.99 with shipping, plus the $0.82 Arizona processing fee. A second write-in notebook for another child using the set.",
+        note: "$39.99 with shipping, plus the $0.82 Arizona processing fee. One write-in notebook for one child.",
         image: `${PHOTO}/ET_NB_Cover.webp`,
       },
       {
@@ -282,7 +284,7 @@ export const ESA_STATES: EsaState[] = [
         name: "Seedlings (grades 3-5) Extra Student Notebook",
         price: "$40.81 by invoice",
         priceValue: 40.81,
-        note: "$39.99 with shipping, plus the $0.82 Arizona processing fee. A second write-in notebook for another child using the Seedlings set.",
+        note: "$39.99 with shipping, plus the $0.82 Arizona processing fee. One write-in notebook for one child.",
         image: `${PHOTO}/ET_Seedlings_NB_Cover.webp`,
       },
     ],
@@ -1317,6 +1319,10 @@ export const ESA_OTHER = [
   // Lane 4 research: TN IEA 2026-27 handbook p.35 (no approved-curriculum list, no pre-approval for curricular
   // materials) and p.24 (IEA debit card); online courses need pre-approval. Not the EFS program.
   { state: "Tennessee", program: "Individualized Education Account (IEA)", note: "No vendor registration is needed. Families buy curriculum with the IEA debit card, and printed curricular materials need no pre-approval (online courses do)." },
+  // 2026-12-14 (Lane 4 ticket; L2 read the state's own pages the same day, myschoolchoice.idaho.gov: how-to-apply,
+  // about-the-program, qualifying-expenses, schools). A family files for it, so there is nothing for us to apply to. The
+  // curriculum must cover all four core subjects, from one provider or several: never say Eden's Table alone qualifies.
+  { state: "Idaho", program: "Parental Choice Tax Credit", note: "Families apply for this one themselves, from January 15 to March 15, 2027. The tax credit is for expenses paid in 2026, and the advance payment is for expenses paid in 2027. Homeschool curriculum has to cover language arts, math, science and social studies, and it can come from more than one provider. Eden's Table is the science part. Keep your paid receipt from us." },
   // 2026-11-20 Camila (Lane 4 chat, relayed 17:54): "change Mississippi to not eligible, homeschool excluded".
   // Source: EdChoice program summary (secondary; mdek12.org could not be read).
   { state: "Mississippi", program: "Equal Opportunity for Students with Special Needs ESA", note: "Home instruction is not eligible, so homeschool families cannot use it for Eden's Table." },
@@ -1341,7 +1347,8 @@ export const ESA_ALSO_LISTED = [
 // 2026-12-05: SC + MO approved, GA closed, WV call rescheduling, LA printed sets wording, My Learning Source links.
 // 2026-12-05 PM: /esa/south-carolina + SC invoice route; "science and nature study" -> plant science (botany).
 // 2026-12-09: /esa/missouri (printed sets + Starters approved in the MOScholars marketplace 12/8).
-export const ESA_UPDATED_ISO = "2026-12-09";
+// 2026-12-14: Idaho tax credit line; notebook notes say one notebook for one child.
+export const ESA_UPDATED_ISO = "2026-12-14";
 
 /** The same date as shown on the pages, e.g. "September 2026". */
 export const ESA_UPDATED = new Date(`${ESA_UPDATED_ISO}T12:00:00Z`).toLocaleDateString("en-US", {
