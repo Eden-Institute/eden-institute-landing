@@ -74,7 +74,7 @@ import { starterOrderLabel } from "../_shared/receipt.ts"
 import { BOOK_RECEIPT_NAMES, bookDigitalReceipt } from "../_shared/receipt.ts"
 import { bookDigitalBySku, newDownloadToken, sendBookDeliveryEmail } from "../_shared/book-shop.ts"
 import { deliveryIdempotencyKey } from "../_shared/resend-idempotency.ts"
-import { isMetaReportablePurchase, unsentOrderEmails } from "../_shared/webhook-guards.ts"
+import { isMetaReportablePurchase, starterEarnsCredit, unsentOrderEmails } from "../_shared/webhook-guards.ts"
 import {
   creditIssuanceOpen,
   deactivateCreditForRefundedStarter,
@@ -1716,7 +1716,10 @@ async function handleStarterUnitPurchase(
       // reaching here means something upstream changed.
       throw new Error("no Stripe Customer on the session; starter_credits needs one, refusing to issue")
     }
-    if (!(await creditIssuanceOpen(adminClient))) {
+    if (!starterEarnsCredit(session)) {
+      // 2026-12-14: a Starter that cost the family nothing (a 100%-off code) is a gift, and gifts earn no credit.
+      console.log(`[${sid}] starter paid $0 (amount_total ${session.amount_total}); a free Starter earns no credit, none issued`)
+    } else if (!(await creditIssuanceOpen(adminClient))) {
       console.log(`[${sid}] credit issuance is closed under the current policy; no code issued`)
     } else {
       const issued = await issueStarterCreditForBand(adminClient, stripe, band, {

@@ -38,6 +38,16 @@ export function unsentOrderEmails(rows: readonly MessageLogRow[]): string[] {
  * money actually changed hands: payment_status 'paid' and an amount above zero. A session
  * that completes 'unpaid' (a delayed payment method) or a free order is not a sale.
  */
+/**
+ * (2026-12-14, Lane 1 found it; Camila's rule: gifted Starters earn no credit) Whether a paid Starter earns the
+ * family's $39 printed-set credit. A Starter bought with a 100%-off code completes "paid" with amount_total 0 (see the
+ * note at the top), so without this it would mint a credit worth more than the family paid. A missing amount is
+ * treated as paid, so a real sale is never short of its credit.
+ */
+export function starterEarnsCredit(session: { amount_total?: number | null }): boolean {
+  return !(typeof session.amount_total === 'number' && session.amount_total <= 0);
+}
+
 export function isMetaReportablePurchase(session: { payment_status?: string | null; amount_total?: number | null }): boolean {
   return session.payment_status === 'paid' && typeof session.amount_total === 'number' && session.amount_total > 0;
 }
