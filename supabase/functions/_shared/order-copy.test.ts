@@ -1,9 +1,10 @@
 // The second address on a scholarship-program order (order-copy.ts): who may set it, who gets
 // copied, and that the copy can never cost the family their email.
-import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts"
-import { applyFamilyName, copyEmailFor, esaCartMetadata, normalizeCopyEmail, parseEsaCart, sendWithCopy } from "./order-copy.ts"
+import { assert, assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts"
+import { applyFamilyName, copyEmailFor, isProgramCart, esaCartMetadata, normalizeCopyEmail, parseEsaCart, sendWithCopy } from "./order-copy.ts"
 import { dispatchTransitionMessages, sendPartialRefundEmail, sendPrintCancelledEmail } from "./order-messages.ts"
-import { sendOnlineYearOrderEmails, runOnlineYearCron } from "./online-year-email-send.ts"
+import { onlineYearReceipt, runOnlineYearCron, sendOnlineYearOrderEmails } from "./online-year-email-send.ts"
+import { receiptBalances } from "./receipt.ts"
 import type { OrderRow } from "./order-db.ts"
 
 const FAMILY = "mom@example.com"
@@ -65,7 +66,8 @@ Deno.test("a refused copy is sent again to the family alone; other failures are 
 
 // ── The real senders ─────────────────────────────────────────────────────────
 
-interface Sent { to: string | string[]; cc?: string[]; subject: string; key: string | null }
+interface Sent { to: string | string[]; cc?: string[]; subject: string; key: string | null; html: string; text: string }
+const MISSED = "A scholarship program did not get its copy of an order email"
 async function withResend(status: (n: number) => number, run: () => Promise<unknown>): Promise<Sent[]> {
   const sent: Sent[] = []
   const realFetch = globalThis.fetch
@@ -73,7 +75,7 @@ async function withResend(status: (n: number) => number, run: () => Promise<unkn
   Deno.env.set("RESEND_API_KEY", "test")
   globalThis.fetch = ((_u: unknown, init?: RequestInit) => {
     const b = JSON.parse(String(init?.body))
-    sent.push({ to: b.to, cc: b.cc, subject: b.subject, key: new Headers(init?.headers).get("idempotency-key") })
+    sent.push({ to: b.to, cc: b.cc, subject: b.subject, key: new Headers(init?.headers).get("idempotency-key"), html: b.html ?? "", text: b.text ?? "" })
     return Promise.resolve(new Response(JSON.stringify({ id: `re_${sent.length}` }), { status: status(sent.length) }))
   }) as typeof fetch
   try { await run() } finally {
@@ -130,26 +132,63 @@ const licence = (ends: number) => ({
   id: "l1", parent_id: "p1", band: "sprouts", child_name: "Ada", kind: "first_child", starts_at: new Date(ends - YEAR).toISOString(),
   ends_at: new Date(ends).toISOString(), status: "active", order_id: "o1", renews_license_id: null, renew_notice_sent_at: null, ended_notice_sent_at: null,
 })
+const OY_ORDER = {
+  id: "o1", order_number: "ET-2002", created_at: "2026-12-14T18:00:00Z", customer_email: FAMILY, amount_total_cents: 17800, tax_cents: 0,
+  raw: {
+    amount_subtotal: 17800, customer_details: { name: "Jane Doe" }, total_details: { amount_discount: 0, amount_tax: 0 },
+    metadata: { ...meta, lookup_key: "online_year_cart", oy_band: "sprouts", oy_children: "2", oy_child_1: "Ada", oy_kind_1: "first_child", oy_child_2: "Ben", oy_kind_2: "sibling" },
+  },
+}
 const oyRows = (ends: number) => ({
   online_year_licenses: [licence(ends)], online_year_parents: [{ id: "p1", email: FAMILY, first_name: "Jane" }],
-  orders: [{ id: "o1", customer_email: FAMILY, raw: { metadata: meta } }],
+  orders: [OY_ORDER],
 })
 
-Deno.test("Online Year: ready and ending emails copy the program", async () => {
-  const now = new Date("2026-12-14T18:00:00Z")
-  const ready = await withResend(() => 200, () => sendOnlineYearOrderEmails(fakeDb(oyRows(now.getTime() + YEAR)), "o1", "test"))
+Deno.test("Online Year: the ready email copies the program and carries the itemized receipt", async () => {
+  const ready = await withResend(() => 200, () => sendOnlineYearOrderEmails(fakeDb(oyRows(Date.now() + YEAR)), "o1", "test"))
   assertEquals(ready.map((m) => [m.to, m.cc]), [[[FAMILY], [PROGRAM]]])
-  const ending = await withResend(() => 200, () => runOnlineYearCron(fakeDb(oyRows(now.getTime() + 5 * 86_400_000)), "test", now))
-  assertEquals(ending.map((m) => [m.to, m.cc]), [[[FAMILY], [PROGRAM]]])
+  for (const part of [ready[0].html, ready[0].text]) {
+    for (const want of ["ET-2002", "Jane Doe", "Student: Ada", "Student: Ben", "$149.00", "$29.00", "$178.00", "Rooted in Faith Ventures LLC"]) assertStringIncludes(part, want)
+  }
 })
 
-Deno.test("Online Year: a failed order read, or a refused copy, still reaches the family", async () => {
+Deno.test("Online Year: an ordinary order's email is exactly what it was, with no copy and no receipt", async () => {
+  const rows = { ...oyRows(Date.now() + YEAR), orders: [{ ...OY_ORDER, raw: { ...OY_ORDER.raw, metadata: { ...OY_ORDER.raw.metadata, esa_cart: undefined, copy_email: undefined } } }] }
+  const [m] = await withResend(() => 200, () => sendOnlineYearOrderEmails(fakeDb(rows), "o1", "test"))
+  assertEquals([m.to, m.cc], [[FAMILY], undefined])
+  assert(!/Total paid|ET-2002/.test(m.html + m.text))
+})
+
+Deno.test("the Online Year receipt always adds up, with a discount, tax or a price that changed", () => {
+  const r = onlineYearReceipt({ ...OY_ORDER, amount_total_cents: 16620, tax_cents: 600, raw: { ...OY_ORDER.raw, total_details: { amount_discount: 1780, amount_tax: 600 } } })!
+  assert(receiptBalances(r)); assertEquals(r.lines.length, 2)
+  const changed = onlineYearReceipt({ ...OY_ORDER, amount_total_cents: 20000 })!
+  assert(receiptBalances(changed)); assertEquals(changed.lines.length, 1); assertStringIncludes(changed.lines[0].name, "Ada, Ben")
+  assertEquals(onlineYearReceipt({ raw: {} }), null)
+})
+
+Deno.test("Online Year: renewal notices go to the family only", async () => {
+  const now = new Date("2026-12-14T18:00:00Z")
+  const ending = await withResend(() => 200, () => runOnlineYearCron(fakeDb(oyRows(now.getTime() + 5 * 86_400_000)), "test", now))
+  assertEquals(ending.map((m) => [m.to, m.cc]), [[[FAMILY], undefined]])
+})
+
+Deno.test("Online Year: a failed order read, or a refused copy, still reaches the family, and Camila is told", async () => {
   const rows = oyRows(Date.now() + YEAR)
   const noRead = await withResend(() => 200, () => sendOnlineYearOrderEmails(fakeDb(rows, "orders"), "o1", "test"))
-  assertEquals(noRead.map((m) => [m.to, m.cc]), [[[FAMILY], undefined]])
+  assertEquals(noRead.map((m) => [m.subject === MISSED, m.cc]), [[true, undefined], [false, undefined]])
   const refused = await withResend((n) => (n === 1 ? 422 : 200), () => sendOnlineYearOrderEmails(fakeDb(rows), "o1", "test"))
-  assertEquals(refused.map((m) => m.cc), [[PROGRAM], undefined])
+  assertEquals(refused.map((m) => m.cc), [[PROGRAM], undefined, undefined])
+  assertEquals(refused[2].subject, MISSED)
   assert(refused[0].key !== refused[1].key, "one Idempotency-Key must never carry two bodies")
+})
+
+Deno.test("a scholarship-paid Starter earns no credit (Laws L-29)", async () => {
+  assertEquals(isProgramCart(meta), true)
+  assertEquals(isProgramCart({}), false)
+  assertEquals(isProgramCart(null), false)
+  const src = await Deno.readTextFile(new URL("../stripe-webhook/index.ts", import.meta.url))
+  assert(src.includes("if (starterBandHasCredit(band) && !isProgramCart(session.metadata)) try {"))
 })
 
 Deno.test("the Online Year sign-in code never reads the copy address", async () => {

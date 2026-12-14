@@ -15,7 +15,7 @@ import { friendlyEfError } from "@/components/apothecary/friendlyEfError";
 import { getCheckoutAttribution } from "@/lib/attribution";
 import { trackCta } from "@/lib/trackCta";
 import { onlineYearTestHeaders } from "../../lib/onlineYearTesting";
-import { OY_APPROVED } from "../../lib/onlineYearCopy";
+import { OY_APPROVED, OY_APPROVED_ORDER_PAGE } from "../../lib/onlineYearCopy";
 import { cleanContactEmail } from "./CheckoutContact";
 import {
   ESA_CART_OPEN,
@@ -233,6 +233,8 @@ export default function EsaCart({ open = ESA_CART_OPEN }: { open?: boolean }) {
 
                 {p.kind === "online_year" && (
                   <div className="mt-3 space-y-2">
+                    {/* The one case where checkout charges less than this page shows (create-checkout planOnlineYearCart). */}
+                    <p className="font-body text-sm text-muted-foreground">{OY_APPROVED_ORDER_PAGE.siblingNote}</p>
                     {names(p).map((n, i) => (
                       <div key={i}>
                         <label htmlFor={`${p.key}-child-${i}`} className="block font-body text-sm">{OY_APPROVED.childLabel}{names(p).length > 1 ? ` (${i + 1})` : ""}</label>

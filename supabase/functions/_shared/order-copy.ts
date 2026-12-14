@@ -13,9 +13,12 @@
 // Who may set it: only a checkout that names a known program cart (ESA_CARTS). Any other checkout
 // that sends a copy_email is sold exactly as before and the address is ignored.
 //
-// NEVER copied: marketing, review requests, cart reminders, texts, and the Online Year sign-in
-// code (the code opens the family's account). Stripe's own receipt goes to one address only, so
-// our order confirmation, which is the full itemized receipt, is the program's receipt.
+// NEVER copied: marketing, review requests, cart reminders, texts, Online Year renewal notices, and
+// the Online Year sign-in code (the code opens the family's account). Stripe's own receipt goes to one
+// address only, so the itemized receipt in OUR email is the program's: the order confirmation (print),
+// the delivery email (Starter) and the "ready" email (Online Year, online-year-email-send.ts).
+
+import { alertFounder } from './founder-alert.ts';
 
 /** The program carts that may copy a second address, by the code the page sends. */
 export const ESA_CARTS: Readonly<Record<string, string>> = { WV: 'West Virginia Hope Scholarship' };
@@ -93,9 +96,29 @@ export function esaCartReturnUrls(body: Record<string, unknown> | null | undefin
 // deno-lint-ignore no-explicit-any
 export function copyEmailFor(order: { raw?: any; customer_email?: string | null } | null | undefined): string | null {
   const m = order?.raw?.metadata;
-  if (!m || typeof m[ESA_CART_KEY] !== 'string' || !Object.prototype.hasOwnProperty.call(ESA_CARTS, m[ESA_CART_KEY])) return null;
+  if (!isProgramCart(m)) return null;
   const copy = normalizeCopyEmail(m[COPY_EMAIL_KEY]);
   return copy && copy !== (order?.customer_email ?? '').trim().toLowerCase() ? copy : null;
+}
+
+/** True for an order or session from a program cart. Scholarship-paid, so it earns no Starter credit (Laws L-29). */
+// deno-lint-ignore no-explicit-any
+export function isProgramCart(metadata: any): boolean {
+  return typeof metadata?.[ESA_CART_KEY] === 'string' && Object.prototype.hasOwnProperty.call(ESA_CARTS, metadata[ESA_CART_KEY]);
+}
+
+/** The program did not get its copy: Camila is told, because nothing else would show it. Never throws. */
+export async function alertCopyMissed(label: string, why: string): Promise<void> {
+  await alertFounder(
+    'A scholarship program did not get its copy of an order email',
+    [
+      `The family's email went out, but the program's copy did not (${label}).`,
+      `Why: ${why}`,
+      '',
+      "What to do: forward the family's email to the program, or tell Claude (Lane 2).",
+    ].join('\n'),
+    'order-copy',
+  );
 }
 
 /**
@@ -107,7 +130,7 @@ export function copyEmailFor(order: { raw?: any; customer_email?: string | null 
 // deno-lint-ignore no-explicit-any
 export function applyFamilyName(session: any): boolean {
   const m = session?.metadata;
-  if (!m || typeof m[ESA_CART_KEY] !== 'string' || !Object.prototype.hasOwnProperty.call(ESA_CARTS, m[ESA_CART_KEY])) return false;
+  if (!isProgramCart(m)) return false;
   const name = cleanFamilyName(m[FAMILY_NAME_KEY]);
   if (!name) return false;
   session.customer_details = { ...(session.customer_details ?? {}), name };
@@ -129,5 +152,7 @@ export async function sendWithCopy(
   if (!copy || (res.status !== 400 && res.status !== 422)) return res;
   const detail = (await res.text().catch(() => '')).slice(0, 200);
   console.error(`${label}: Resend refused the message with the program copied (${res.status} ${detail}); sending to the family only`);
-  return await post(null);
+  const alone = await post(null);
+  if (alone.ok) await alertCopyMissed(label, `Resend refused the program's address, ${copy}`);
+  return alone;
 }
