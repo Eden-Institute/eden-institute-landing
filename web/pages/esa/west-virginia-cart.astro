@@ -1,0 +1,23 @@
+---
+// /esa/west-virginia-cart: the cart page the West Virginia Hope Scholarship people asked Camila for
+// (2026-12-14). DRAFT AND CLOSED: noindex, in no sitemap, linked from nowhere, and no real order can be
+// started until ESA_CART_OPEN (web/lib/esaCart.ts). Nothing here says the program approved us.
+// Same plain header and footer as the other /esa pages (hideNav + hideFooter).
+import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import EsaCart from "../../components/islands/EsaCart.tsx";
+
+const meta = {
+  title: "Cart for West Virginia families · Eden's Table",
+  description: "Eden's Table K-5 plant science curriculum: cart and checkout.",
+  canonical: "https://edeninstitute.health/esa/west-virginia-cart",
+};
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={true} noThirdPartyTags={true} hideNav={true} hideFooter={true}>
+  <main class="bg-background min-h-screen">
+    <EsaCart client:only="react" />
+    <p class="text-center font-body text-sm text-muted-foreground pb-10 px-5">
+      Eden's Table is published by Rooted in Faith Ventures LLC. Questions: <a class="underline" href="mailto:hello@edeninstitute.health">hello@edeninstitute.health</a> or <a class="underline" href="tel:+19315755895">(931) 575-5895</a>
+    </p>
+  </main>
+</MarketingLayout>

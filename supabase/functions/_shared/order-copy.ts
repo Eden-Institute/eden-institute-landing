@@ -22,6 +22,8 @@ export const ESA_CARTS: Readonly<Record<string, string>> = { WV: 'West Virginia 
 
 export const ESA_CART_KEY = 'esa_cart';
 export const COPY_EMAIL_KEY = 'copy_email';
+/** The parent's name, typed on the cart: the program's staff may be the one paying by card. */
+export const FAMILY_NAME_KEY = 'family_name';
 
 const EMAIL_RE = /^[^\s@<>,;"]{1,64}@[^\s@<>,;"]{1,190}\.[^\s@<>,;"]{2,63}$/;
 
@@ -30,6 +32,13 @@ export function normalizeCopyEmail(v: unknown): string | null {
   if (typeof v !== 'string') return null;
   const e = v.trim().toLowerCase();
   return e.length <= 254 && EMAIL_RE.test(e) ? e : null;
+}
+
+/** 2 to 120 characters on one line with at least one letter; null otherwise (online_year_parents holds 120). */
+export function cleanFamilyName(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const n = v.replace(/\s+/gu, ' ').trim();
+  return n.length >= 2 && n.length <= 120 && /\p{L}/u.test(n) && !/[<>]/.test(n) ? n : null;
 }
 
 export type EsaCartParse =
@@ -55,13 +64,29 @@ export function parseEsaCart(body: Record<string, unknown> | null | undefined): 
   if (copy === family) {
     return { kind: 'refuse', code: 'ESA_SAME_EMAIL', message: "The two email addresses are the same. Please enter the family's address and the program's address." };
   }
-  return { kind: 'ok', metadata: { [ESA_CART_KEY]: code, [COPY_EMAIL_KEY]: copy } };
+  const name = cleanFamilyName(body?.family_name);
+  if (!name) return { kind: 'refuse', code: 'ESA_FAMILY_NAME', message: "Please add the parent's first and last name." };
+  return { kind: 'ok', metadata: { [ESA_CART_KEY]: code, [COPY_EMAIL_KEY]: copy, [FAMILY_NAME_KEY]: name } };
 }
 
 /** The metadata of an already-checked program cart; {} for every other body. */
 export function esaCartMetadata(body: Record<string, unknown> | null | undefined): Record<string, string> {
   const p = parseEsaCart(body);
   return p.kind === 'ok' ? p.metadata : {};
+}
+
+const ESA_CART_PAGE: Readonly<Record<string, string>> = { WV: 'https://edeninstitute.health/esa/west-virginia-cart' };
+
+/**
+ * Where Stripe sends a program-cart buyer back to: our own cart page, which then shows what is left to
+ * pay. Built here, never taken from the request. Null for every ordinary checkout.
+ */
+export function esaCartReturnUrls(body: Record<string, unknown> | null | undefined): { success: string; cancel: string } | null {
+  const p = parseEsaCart(body);
+  if (p.kind !== 'ok') return null;
+  const page = ESA_CART_PAGE[p.metadata[ESA_CART_KEY]];
+  const key = typeof body?.esa_payment === 'string' && /^[a-z_]{1,40}$/.test(body.esa_payment) ? body.esa_payment : '';
+  return { success: `${page}?paid=${key}&session_id={CHECKOUT_SESSION_ID}`, cancel: `${page}?cancelled=${key}` };
 }
 
 /** The address to copy on this order's emails, or null. Reads orders.raw (the stored session). */
@@ -71,6 +96,22 @@ export function copyEmailFor(order: { raw?: any; customer_email?: string | null 
   if (!m || typeof m[ESA_CART_KEY] !== 'string' || !Object.prototype.hasOwnProperty.call(ESA_CARTS, m[ESA_CART_KEY])) return null;
   const copy = normalizeCopyEmail(m[COPY_EMAIL_KEY]);
   return copy && copy !== (order?.customer_email ?? '').trim().toLowerCase() ? copy : null;
+}
+
+/**
+ * On a program cart the card may belong to the program's staff, and Stripe's billing name becomes the
+ * greeting, the receipt's "bill to" and the Online Year's "Licensed to [parent's name]" on every page a
+ * child prints. So the webhook puts the parent's name from the cart in its place, once, before anything
+ * reads the session. Changes `session` in place (our copy; Stripe keeps its own) and reports if it did.
+ */
+// deno-lint-ignore no-explicit-any
+export function applyFamilyName(session: any): boolean {
+  const m = session?.metadata;
+  if (!m || typeof m[ESA_CART_KEY] !== 'string' || !Object.prototype.hasOwnProperty.call(ESA_CARTS, m[ESA_CART_KEY])) return false;
+  const name = cleanFamilyName(m[FAMILY_NAME_KEY]);
+  if (!name) return false;
+  session.customer_details = { ...(session.customer_details ?? {}), name };
+  return true;
 }
 
 /**

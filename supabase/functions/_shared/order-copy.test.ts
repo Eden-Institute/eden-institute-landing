@@ -1,15 +1,15 @@
 // The second address on a scholarship-program order (order-copy.ts): who may set it, who gets
 // copied, and that the copy can never cost the family their email.
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts"
-import { copyEmailFor, esaCartMetadata, normalizeCopyEmail, parseEsaCart, sendWithCopy } from "./order-copy.ts"
+import { applyFamilyName, copyEmailFor, esaCartMetadata, normalizeCopyEmail, parseEsaCart, sendWithCopy } from "./order-copy.ts"
 import { dispatchTransitionMessages, sendPartialRefundEmail, sendPrintCancelledEmail } from "./order-messages.ts"
 import { sendOnlineYearOrderEmails, runOnlineYearCron } from "./online-year-email-send.ts"
 import type { OrderRow } from "./order-db.ts"
 
 const FAMILY = "mom@example.com"
 const PROGRAM = "orders@program.example"
-const body = { esa_cart: "WV", email: FAMILY, copy_email: PROGRAM }
-const meta = { esa_cart: "WV", copy_email: PROGRAM }
+const body = { esa_cart: "WV", email: FAMILY, copy_email: PROGRAM, family_name: " Jane  Doe " }
+const meta = { esa_cart: "WV", copy_email: PROGRAM, family_name: "Jane Doe" }
 
 Deno.test("an ordinary checkout is untouched, even if it sends a copy_email", () => {
   assertEquals(parseEsaCart({ email: FAMILY }).kind, "none")
@@ -26,6 +26,7 @@ Deno.test("a program cart needs two good, different addresses", () => {
   assertEquals(code({ ...body, email: "" }), "ESA_FAMILY_EMAIL")
   assertEquals(code({ ...body, copy_email: undefined }), "ESA_PROGRAM_EMAIL")
   assertEquals(code({ ...body, copy_email: FAMILY.toUpperCase() }), "ESA_SAME_EMAIL")
+  for (const bad of ["", " ", "x", "<b>Jane</b>", "12", "a".repeat(121)]) assertEquals(code({ ...body, family_name: bad }), "ESA_FAMILY_NAME", bad)
 })
 
 Deno.test("one plain address only: no lists, names or header tricks", () => {
@@ -40,6 +41,15 @@ Deno.test("copyEmailFor reads only a program-cart order", () => {
   assertEquals(copyEmailFor({ customer_email: PROGRAM, raw: { metadata: meta } }), null)
   assertEquals(copyEmailFor({ customer_email: FAMILY, raw: null }), null)
   assertEquals(copyEmailFor(null), null)
+})
+
+Deno.test("the parent, not the program's staff paying by card, is named on a program order", () => {
+  const paid = { metadata: meta, customer_details: { name: "Program Staff", email: FAMILY, address: { country: "US" } } }
+  assertEquals(applyFamilyName(paid), true)
+  assertEquals(paid.customer_details, { name: "Jane Doe", email: FAMILY, address: { country: "US" } })
+  const ordinary = { metadata: { family_name: "Someone Else" }, customer_details: { name: "Mary Smith" } }
+  assertEquals(applyFamilyName(ordinary), false)
+  assertEquals(ordinary.customer_details.name, "Mary Smith")
 })
 
 Deno.test("a refused copy is sent again to the family alone; other failures are not", async () => {

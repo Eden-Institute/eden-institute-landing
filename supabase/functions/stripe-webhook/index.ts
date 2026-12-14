@@ -59,6 +59,7 @@ import { claimStripeEvent, markEventProcessed, markEventError, getOrderByPayment
 import { sendPartialRefundEmail } from "../_shared/order-messages.ts"
 import { setContactProperties } from "../_shared/resend-contacts.ts"
 import { recordPreorderFromSession, recordRetailOrderFromSession, applyRefundByPaymentIntent, ResolvedLineItem } from "../_shared/order-flow.ts"
+import { applyFamilyName } from "../_shared/order-copy.ts"
 import { mergePrintLines, PrintProductKeys } from "../_shared/print-lines.ts"
 import { likelyNeedsGround } from "../_shared/print-pricing.ts"
 import { isGroundUndeliverable, shippingDetailsFromMetadata } from "../_shared/ship-address.ts"
@@ -427,6 +428,9 @@ serve(async (req) => {
           )
           break
         }
+        // Scholarship-program cart (2026-12-14): the card may be the program's, so the parent's name from
+        // the cart replaces the billing name before anything below reads it. Ordinary sales: no change.
+        applyFamilyName(session)
         // Ledger row for the money itself, separate from the order (which is the
         // fulfillment record). A one-off produces BOTH; a subscription renewal
         // produces only a payment. Revenue is sum(payments) either way.

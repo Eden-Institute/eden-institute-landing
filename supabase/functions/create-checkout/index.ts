@@ -97,7 +97,7 @@ import { checkoutAttributionMetadata } from "../_shared/purchase-attribution.ts"
 // Abandoned-checkout recovery email, 2026-09-28. Applied to the main one-off,
 // print and Back to Eden PDF sessions (payment mode only), never to preorders.
 import { applyCheckoutRecovery, createCheckoutSessionWithRecovery, siteReminderMetadata } from "../_shared/checkout-recovery.ts"
-import { esaCartMetadata, parseEsaCart } from "../_shared/order-copy.ts"
+import { esaCartMetadata, esaCartReturnUrls, parseEsaCart } from "../_shared/order-copy.ts"
 // Dated offers (_shared/sale-offers.ts): the FPEA 2027 convention offer (2026-10-30,
 // /fpea) and, since 2026-11-20, the two site-wide 2027 sale weeks (Spring Planning
 // Week: Starter 25% off; Back-to-School Week: printed sets ship free and bring their
@@ -368,6 +368,7 @@ serve(async (req) => {
         // The order page's one-reminder box (2026-11-30): metadata email + reminder_consent, read by the
         // checkout.session.expired precheck. Without it every abandoned Online Year cart skipped the reminder.
         extraMetadata: (b) => ({ ...checkoutAttributionMetadata(b), ...siteReminderMetadata(b), ...esaCartMetadata(b) }),
+        returnUrls: esaCartReturnUrls(body),
         ...(E2E_MODE ? { e2e: { buyerEmail: E2E_BUYER_EMAIL, metadataKey: E2E_METADATA_KEY } } : {}),
       })
     }
