@@ -11,6 +11,7 @@ import {
   CART_RECOVERY_SUBJECT,
   applyCheckoutRecovery,
   buildCartRecoveryEmail,
+  CHECKOUT_DISPLAY_NAME,
   createCheckoutSessionWithRecovery,
   decideCartRecovery,
   isCustomerEmailRejection,
@@ -533,4 +534,51 @@ Deno.test("precheck: a wired quiz cart never gets the store's 3-hour reminder", 
     consent: { promotions: "opt_in" }, after_expiration: { recovery: { url: "https://buy.stripe.com/r/x" } },
   });
   assertEquals(r.ok ? "sent" : r.reason, "wired_session");
+});
+
+// ── the name at the top of Stripe's page (2026-12-14) ──
+
+// The shape Stripe uses for an unknown or refused parameter.
+const BRAND_ERR = () => stripeInvalid('Received unknown parameter: branding_settings', 'branding_settings');
+
+Deno.test('brand (g): every session carries The Eden Institute, not the LLC name', async () => {
+  const stripe = fakeStripe([{ id: 'cs_8' }, { id: 'cs_9' }]);
+  await createCheckoutSessionWithRecovery(stripe, recoveryParams(), quiet);
+  await createCheckoutSessionWithRecovery(stripe, { mode: 'subscription' } as Record<string, unknown>, quiet);
+  assertEquals(CHECKOUT_DISPLAY_NAME, 'The Eden Institute');
+  assertEquals(stripe.calls[0].branding_settings, { display_name: 'The Eden Institute' });
+  assertEquals(stripe.calls[1].branding_settings, { display_name: 'The Eden Institute' });
+});
+
+Deno.test('brand (g2): a refused brand name never blocks a purchase', async () => {
+  const stripe = fakeStripe([BRAND_ERR(), { id: 'cs_10' }]);
+  const origWarn = console.warn;
+  console.warn = () => {};
+  try {
+    const s = await createCheckoutSessionWithRecovery(stripe, recoveryParams(), quiet);
+    assertEquals(s.id, 'cs_10');
+  } finally {
+    console.warn = origWarn;
+  }
+  assertEquals(stripe.calls.length, 2);
+  assert(!('branding_settings' in stripe.calls[1]), 'retried without the brand name');
+  // Only the name went; cart recovery is untouched.
+  assertEquals(stripe.calls[1].consent_collection, { promotions: 'auto' });
+  assert('after_expiration' in stripe.calls[1]);
+});
+
+Deno.test('brand (g3): all three fallbacks in one checkout, four calls at most; a second refusal is rethrown', async () => {
+  const a = fakeStripe([BRAND_ERR(), EMAIL_ERR(), stripeInvalid(TERMS_ERR), { id: 'cs_11' }]);
+  assertEquals((await silenced(() => createCheckoutSessionWithRecovery(a, emailParams(), quiet))).id, 'cs_11');
+  assertEquals(a.calls.length, 4);
+  const second = BRAND_ERR();
+  const b = fakeStripe([BRAND_ERR(), second, { id: 'never' }]);
+  let thrown: unknown = null;
+  try {
+    await silenced(() => createCheckoutSessionWithRecovery(b, emailParams(), quiet));
+  } catch (e) {
+    thrown = e;
+  }
+  assert(thrown === second, 'same error, unchanged');
+  assertEquals(b.calls.length, 2);
 });
