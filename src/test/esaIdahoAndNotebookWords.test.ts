@@ -3,7 +3,7 @@
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { ESA_OTHER, ESA_STATES, esaCopyProblems } from "../../web/lib/esaStates";
+import { ESA_OTHER, ESA_PENDING, ESA_STATES, esaCopyProblems } from "../../web/lib/esaStates";
 
 describe("/esa Idaho line", () => {
   const idaho = ESA_OTHER.find((p) => p.state === "Idaho");
@@ -39,5 +39,30 @@ describe("notebook wording on every state page", () => {
       const text = readFileSync(file, "utf8").split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
       expect(text, file).not.toMatch(/second write-in notebook|notebook for another child|brother or sister sharing/i);
     }
+  });
+});
+
+describe("2026-12-14 corrections (Camila, \"Yes, all three\")", () => {
+  it("Louisiana offers only what can be ordered: the two Starter Units, no notebook, no set", () => {
+    const la = ESA_STATES.find((s) => s.slug === "louisiana")!;
+    expect(la.items.length).toBe(2);
+    for (const i of la.items) expect(i.name).toMatch(/Starter Unit/);
+    const text = JSON.stringify(la);
+    expect(text).not.toMatch(/Extra Student Notebook/);
+    expect(la.statusLabel).toBe("Approved \u00b7 Starter Units orderable now");
+    expect(la.summary).toContain("printed sets and notebooks cannot be ordered there yet");
+  });
+
+  it("West Virginia: the call happened, and nothing says approved", () => {
+    const wv = ESA_PENDING.find((p) => p.state === "West Virginia")!;
+    expect(wv.note).toContain("Onboarding call held December 10, 2026. Not open for orders yet.");
+    expect(wv.note).not.toMatch(/approved|rescheduled/i);
+  });
+
+  it("the Learn article agrees with the Louisiana page", () => {
+    const md = readFileSync("web/content/learn/esa-science-curriculum.md", "utf8");
+    const line = md.split("\n").find((l) => l.startsWith("- **Louisiana**"))!;
+    expect(line).not.toMatch(/Extra Student Notebooks are/);
+    expect(line).toContain("notebooks can't be ordered there yet");
   });
 });
