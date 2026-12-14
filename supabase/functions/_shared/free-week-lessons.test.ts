@@ -181,6 +181,21 @@ Deno.test('2026-12-12: one paid path, the Starter; ESA in Lesson 4; group in Les
   assert(!freeWeekLessonPs('sprouts', 4, at(2027, 5, 10))!.after.includes('April'));
 });
 
+Deno.test('2026-12-14: a live holiday code rides in every Starter link, and leaves when it ends', () => {
+  for (const band of BANDS) {
+    const starterLinks = (t: number) => [
+      ...FREE_WEEK_LESSON_NUMBERS.map((k) => buildFreeWeekLessonEmail('Camila', band, k, { nowMs: t }).html),
+      buildFreeWeekPlanEmail('Camila', band, t).html,
+    ].flatMap((h) => [...h.matchAll(/href="([^"]*\/starter[^"]*)"/g)].map((m) => m[1]));
+    for (const [t, code] of [[at(2026, 12, 15, 23), 'EDEN15'], [at(2026, 12, 16, 8), 'EDENGIFT10'], [at(2026, 12, 31, 23), 'EDENGIFT10']] as const) {
+      const links = starterLinks(t);
+      assertEquals(links.length, 4, 'Lessons 1, 3, 5 and Day 10');
+      for (const l of links) assert(l.endsWith(`&amp;promo=${code}`) && l.includes('utm_campaign=free_week_1'), l);
+    }
+    for (const l of starterLinks(at(2027, 1, 1, 8))) assert(!l.includes('promo='), l);
+  }
+});
+
 Deno.test('Seedlings Lesson 5: the syrup line runs to Christmas Day, then stops', () => {
   const line = 'Open it over Christmas';
   const on = (m: number, d: number) => buildFreeWeekLessonEmail('Camila', 'seedlings', 5, { nowMs: at(2026, m, d) }).html.includes(line);
