@@ -12,7 +12,6 @@ import EsaCart from "../../web/components/islands/EsaCart";
 import { ESA_CART_OPEN, ESA_CART_PRODUCTS, ESA_CART_STORAGE, ESA_CART_KINDS, afterPaid, canAdd, checkoutBody, planPayments, readCart, setQty } from "../../web/lib/esaCart";
 import { esaCopyProblems } from "../../web/lib/esaStates";
 import { ONLINE_YEAR_PRICE_CENTS, onlineYearProductName } from "../../supabase/functions/_shared/online-year-checkout";
-import { copyEmailFor, esaCartMetadata, esaCartReturnUrls } from "../../supabase/functions/_shared/order-copy";
 
 const FORM = { familyName: "Jane Doe", familyEmail: "mom@example.com", programEmail: "orders@program.example", childNames: { online_year_sprouts: ["Ada", "Ben"] }, agree: true };
 const read = (p: string) => readFileSync(p, "utf8");
@@ -72,7 +71,9 @@ describe("cart rules", () => {
     expect(planPayments(readCart('{"sprouts_starter_unit":1,"online_year_sprouts":1}'))).toHaveLength(1);
   });
 
-  it("every payment carries both addresses, and the server reads the program back off the order", () => {
+  it("every payment carries both addresses, and the server reads the program back off the order", async () => {
+    const path: string = "../../supabase/functions/_shared/order-copy";
+    const { copyEmailFor, esaCartMetadata, esaCartReturnUrls } = await import(/* @vite-ignore */ path);
     const pays = planPayments({ sprouts_print_set: 1, seedlings_starter_unit: 1, online_year_sprouts: 2 });
     expect(pays.map((p) => p.kind)).toEqual(["print", "starter", "online_year"]);
     for (const p of pays) {

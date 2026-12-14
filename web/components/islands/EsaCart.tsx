@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyEfError } from "@/components/apothecary/friendlyEfError";
+import { getFbAttribution } from "@/lib/fbAttribution";
 import { getCheckoutAttribution } from "@/lib/attribution";
 import { trackCta } from "@/lib/trackCta";
 import { onlineYearTestHeaders } from "../../lib/onlineYearTesting";
@@ -109,7 +110,7 @@ export default function EsaCart({ open = ESA_CART_OPEN }: { open?: boolean }) {
       const { data, error: fnError } = await supabase.functions.invoke(test.e2e ? "create-checkout-e2e" : "create-checkout", {
         ...(Object.keys(test.headers).length ? { headers: test.headers } : {}),
         body: {
-          attribution: getCheckoutAttribution(),
+          ...getFbAttribution(), attribution: getCheckoutAttribution(),
           ...checkoutBody(p, { familyName, familyEmail: family, programEmail: program, childNames: { [p.key]: names(p) }, agree }),
         },
       });
