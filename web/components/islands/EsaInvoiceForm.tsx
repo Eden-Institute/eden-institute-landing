@@ -276,7 +276,7 @@ export default function EsaInvoiceForm({ state, stateName, short }: Props) {
           </button>
         )}
         <p className="font-body text-xs text-muted-foreground">
-          Each student gets their own invoice, because {stateName} accounts are per student. A brother or sister sharing a set usually just needs an Extra Student Notebook for that band: Sprouts or Seedlings.
+          Each student gets their own invoice, because {stateName} accounts are per student. Children can share a set, but each child writes in their own notebook. The set comes with one, so each other child needs one Extra Student Notebook, Sprouts or Seedlings.
         </p>
       </div>
 
