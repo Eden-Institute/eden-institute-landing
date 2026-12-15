@@ -14,6 +14,12 @@
 // Promo box OFF and a Stripe Customer for every purchase (answer 15). Cart recovery (2026-11-20): Stripe's recovery
 // link + promotional-consent box (applyCheckoutRecovery), and the site's one-reminder box rides in metadata as
 // reminder_consent; the reminder itself (24 h, 50/50 holdout) is stripe-webhook + _shared/wired-cart-send.ts.
+//
+// The create-checkout-e2e twin (punch 19cabe10, 2026-12-15) passes deps.e2e, the same shape the Online Year cart
+// takes: its Stripe key is sk_test_, where the live wired_* lookup keys do not exist, so each line is an inline
+// TEST price at the live amount (WIRED_PRICE_CENTS), the buyer is forced to the E2E address, and the session is
+// stamped with the E2E metadata key. Every other check above (gate, token, children, upgrade, already owned,
+// pending row) runs exactly as for a live buyer. Without deps.e2e nothing below changes.
 
 import type Stripe from "https://esm.sh/stripe@14?target=denonext"
 import { wiredOpen } from "../_shared/wired-gate.ts"
@@ -27,6 +33,8 @@ import {
   WIRED_CART_KEY,
   WIRED_CHECKOUT_SUBMIT_MESSAGE,
   WIRED_PENDING_TTL_MS,
+  WIRED_PRICE_CENTS,
+  WIRED_PRICE_KEYS,
   WIRED_SUCCESS_URL,
   type WiredProduct,
 } from "../_shared/wired-checkout.ts"
@@ -46,7 +54,34 @@ export interface WiredCheckoutDeps {
   extraMetadata?: (body: Record<string, unknown>) => Record<string, string>
   env?: (k: string) => string | undefined
   now?: () => Date
+  /** The create-checkout-e2e twin: test-mode prices built inline, the buyer forced to the E2E address. */
+  e2e?: { buyerEmail: string; metadataKey: string }
 }
+
+/**
+ * The live Stripe products behind the four wired_* prices, copied from Stripe (live mode, read 2026-12-15:
+ * every one is tax_code txcd_10302000, tax_behavior exclusive). Used ONLY by the E2E twin to build its inline
+ * test prices, so the test checkout taxes and reads like the live one. The amounts are WIRED_PRICE_CENTS.
+ */
+export const WIRED_E2E_PRODUCTS: Record<string, { name: string; description: string }> = {
+  [WIRED_PRICE_KEYS.blueprint]: {
+    name: "Learner Blueprint (Fearfully & Wonderfully Wired)",
+    description: "One child's Learner Blueprint PDF from the Fearfully & Wonderfully Wired quiz.",
+  },
+  [WIRED_PRICE_KEYS.family_map]: {
+    name: "Family Learning Map (Fearfully & Wonderfully Wired)",
+    description: "The Family Learning Map PDF for up to 5 children, with a full Blueprint for each child.",
+  },
+  [WIRED_PRICE_KEYS.upgrade]: {
+    name: "Family Map upgrade (Fearfully & Wonderfully Wired)",
+    description: "Upgrade from a Learner Blueprint to the Family Learning Map.",
+  },
+  [WIRED_PRICE_KEYS.extra_child]: {
+    name: "Family Map extra child (Fearfully & Wonderfully Wired)",
+    description: "Each child after 5 on a Family Learning Map.",
+  },
+}
+export const WIRED_E2E_TAX_CODE = "txcd_10302000"
 
 const FAMILY_MAP_PRODUCTS = ["family_map", "blueprint_upgrade", "family_map_upgrade"]
 
@@ -134,15 +169,39 @@ export async function handleWiredCheckout(
     }
   }
 
-  // Resolve every price in one call; refuse rather than sell a partial cart.
-  const keys = [...new Set(plan.lines.map((l) => l.lookup_key))]
-  const prices = await deps.stripe.prices.list({ lookup_keys: keys, active: true, limit: 10 })
-  const byKey = new Map<string, string>()
-  for (const p of prices.data ?? []) if (p.lookup_key) byKey.set(p.lookup_key, p.id)
-  const missing = keys.filter((k) => !byKey.has(k))
-  if (missing.length) {
-    console.error(`wired checkout: no active Stripe price for ${missing.join(", ")}; refusing`)
-    return refuse(503, "WIRED_NOT_CONFIGURED", "Checkout isn't quite ready. Please try again shortly, or email hello@edeninstitute.health.")
+  // Resolve every price in one call; refuse rather than sell a partial cart. The E2E twin builds test-mode
+  // prices inline instead (its key is sk_test_, where the live lookup keys do not exist).
+  let lineItems: Stripe.Checkout.SessionCreateParams.LineItem[]
+  if (deps.e2e) {
+    const unknown = plan.lines.filter((l) => !WIRED_PRICE_CENTS[l.lookup_key] || !WIRED_E2E_PRODUCTS[l.lookup_key])
+    if (unknown.length) {
+      console.error(`wired checkout (E2E): no test price for ${unknown.map((l) => l.lookup_key).join(", ")}; refusing`)
+      return refuse(503, "WIRED_NOT_CONFIGURED", "Checkout isn't quite ready. Please try again shortly, or email hello@edeninstitute.health.")
+    }
+    lineItems = plan.lines.map((l) => ({
+      quantity: l.quantity,
+      price_data: {
+        currency: "usd",
+        unit_amount: WIRED_PRICE_CENTS[l.lookup_key],
+        tax_behavior: "exclusive",
+        product_data: {
+          name: `E2E TEST: ${WIRED_E2E_PRODUCTS[l.lookup_key].name}`,
+          description: WIRED_E2E_PRODUCTS[l.lookup_key].description,
+          tax_code: WIRED_E2E_TAX_CODE,
+        },
+      },
+    }))
+  } else {
+    const keys = [...new Set(plan.lines.map((l) => l.lookup_key))]
+    const prices = await deps.stripe.prices.list({ lookup_keys: keys, active: true, limit: 10 })
+    const byKey = new Map<string, string>()
+    for (const p of prices.data ?? []) if (p.lookup_key) byKey.set(p.lookup_key, p.id)
+    const missing = keys.filter((k) => !byKey.has(k))
+    if (missing.length) {
+      console.error(`wired checkout: no active Stripe price for ${missing.join(", ")}; refusing`)
+      return refuse(503, "WIRED_NOT_CONFIGURED", "Checkout isn't quite ready. Please try again shortly, or email hello@edeninstitute.health.")
+    }
+    lineItems = plan.lines.map((l) => ({ price: byKey.get(l.lookup_key)!, quantity: l.quantity }))
   }
 
   const now = deps.now ? deps.now() : new Date()
@@ -166,14 +225,17 @@ export async function handleWiredCheckout(
     wired_extra_children: String(plan.extraChildren),
     ...(deps.extraMetadata ? deps.extraMetadata(body) : {}),
   }
-  const email = typeof family.email === "string" && isStripeSafeEmail(family.email) ? family.email : null
+  // E2E: the buyer is always the E2E address (the purchase email and wired_buyers.email follow Stripe's email).
+  const familyEmail = typeof family.email === "string" && isStripeSafeEmail(family.email) ? family.email : null
+  const email = deps.e2e ? deps.e2e.buyerEmail : familyEmail
   if (email) metadata.email = email
+  if (deps.e2e) metadata[deps.e2e.metadataKey] = "true"
   // The one-reminder box on the results page (same wording as the store box, answer 20): the email is already known.
   if (email && (body.reminder_consent === true || body.reminder_consent === "true")) metadata[SITE_REMINDER_CONSENT_KEY] = "true"
 
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: "payment",
-    line_items: plan.lines.map((l) => ({ price: byKey.get(l.lookup_key)!, quantity: l.quantity })),
+    line_items: lineItems,
     success_url: WIRED_SUCCESS_URL,
     cancel_url: WIRED_CANCEL_URL,
     automatic_tax: { enabled: true },

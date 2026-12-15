@@ -53,7 +53,7 @@ const baseRows = (): Rows => ({
   wired_unlocks: [],
 });
 
-async function run(body: Record<string, unknown>, opts: { rows?: Rows; open?: boolean; stripe?: unknown } = {}) {
+async function run(body: Record<string, unknown>, opts: { rows?: Rows; open?: boolean; stripe?: unknown; e2e?: boolean } = {}) {
   const db = fakeDb(opts.rows ?? baseRows());
   let params: Record<string, unknown> | null = null;
   const res = await handleWiredCheckout(new Request("https://x/create-checkout", { method: "POST" }), body, {
@@ -64,6 +64,7 @@ async function run(body: Record<string, unknown>, opts: { rows?: Rows; open?: bo
     extraMetadata: () => ({ attr_utm_source: "qa" }),
     env: (k) => (k === "WIRED_ENABLED" ? (opts.open === false ? undefined : "true") : undefined),
     now: () => new Date("2026-11-19T18:00:00Z"),
+    ...(opts.e2e ? { e2e: { buyerEmail: "hello@edeninstitute.health", metadataKey: "e2e_test" } } : {}),
   });
   return { status: res.status, body: await res.json(), db, params: params as Record<string, unknown> | null };
 }
@@ -146,4 +147,61 @@ Deno.test("never sells what she already owns this quiz year", async () => {
 Deno.test("a missing Stripe price refuses the whole cart", async () => {
   const r = await run({ token, product: "blueprint_upgrade" }, { stripe: fakeStripe(["wired_blueprint"]) });
   assertEquals([r.status, r.body.code, r.params], [503, "WIRED_NOT_CONFIGURED", null]);
+});
+// ── The create-checkout-e2e twin (punch 19cabe10, 2026-12-15) ──
+// The live amounts are WIRED_PRICE_CENTS (_shared/wired-checkout.ts), checked against the live Stripe prices on
+// 2026-12-15: wired_blueprint 1900, wired_family_map 4700, wired_family_map_upgrade 2800, wired_extra_child 1000.
+const noStripe = { prices: { list: () => { throw new Error("the E2E twin must never resolve live lookup keys"); } } };
+type PriceLine = { quantity: number; price_data: { unit_amount: number; currency: string; tax_behavior: string; product_data: { name: string; tax_code: string } } };
+const amounts = (p: Record<string, unknown>) => (p.line_items as PriceLine[]).map((l) => [l.price_data.unit_amount, l.quantity]);
+
+Deno.test("E2E: each cart shape gets inline TEST prices at the live amounts", async () => {
+  const many = baseRows();
+  for (let i = 3; i <= 7; i++) many.wired_children.push({ id: `22222222-2222-4222-8222-22222222222${i}`, family_id: FAM, nickname: `K${i}`, unlocked_via: null, removed_at: null, created_at: String(i) });
+  const withBlueprint = baseRows();
+  withBlueprint.wired_buyers = [{ family_id: FAM, quiz_year: 2026, product: "blueprint", refunded_at: null, disputed_at: null }];
+  const cases: [string, Record<string, unknown>, Rows, number[][]][] = [
+    ["blueprint", { product: "blueprint", child_ids: [K2] }, baseRows(), [[1900, 1]]],
+    ["family_map", { product: "family_map" }, baseRows(), [[4700, 1]]],
+    ["family_map x7", { product: "family_map" }, many, [[4700, 1], [1000, 2]]],
+    ["blueprint_upgrade", { product: "blueprint_upgrade", child_ids: [K1] }, baseRows(), [[1900, 1], [2800, 1]]],
+    ["family_map_upgrade", { product: "family_map_upgrade" }, withBlueprint, [[2800, 1]]],
+  ];
+  for (const [label, body, rows, want] of cases) {
+    const r = await run({ token, ...body }, { rows, e2e: true, stripe: noStripe });
+    assertEquals(r.status, 200, label);
+    assertEquals(amounts(r.params!), want, label);
+    for (const l of r.params!.line_items as PriceLine[]) {
+      assertEquals([l.price_data.currency, l.price_data.tax_behavior, l.price_data.product_data.tax_code], ["usd", "exclusive", "txcd_10302000"], label);
+      assertEquals(l.price_data.product_data.name.startsWith("E2E TEST: "), true, label);
+    }
+  }
+});
+
+Deno.test("E2E: buyer forced to hello@, session + PaymentIntent stamped e2e_test, everything else as live", async () => {
+  const r = await run({ token, product: "blueprint", child_ids: [K2], reminder_consent: true }, { e2e: true, stripe: noStripe });
+  assertEquals(r.status, 200);
+  const p = r.params!;
+  assertEquals(p.customer_email, "hello@edeninstitute.health");
+  const md = p.metadata as Record<string, string>;
+  assertEquals([md.email, md.e2e_test, md.lookup_key, md.wired_pending_id, md.wired_product], ["hello@edeninstitute.health", "true", "wired_cart", "pend-1", "blueprint"]);
+  assertEquals((p.payment_intent_data as { metadata: Record<string, string> }).metadata.e2e_test, "true");
+  assertEquals([p.customer_creation, p.allow_promotion_codes, p.success_url], ["always", undefined, "https://edeninstitute.health/wired/results?paid={CHECKOUT_SESSION_ID}"]);
+  assertEquals(r.db.inserted.wired_pending_checkouts.length, 1);
+});
+
+Deno.test("E2E: the twin still obeys the dark gate and every pre-Stripe check", async () => {
+  assertEquals((await run({ token, product: "blueprint", child_ids: [K2] }, { open: false, e2e: true, stripe: noStripe })).status, 404);
+  const bad = await run({ token: token + "x", product: "blueprint", child_ids: [K2] }, { e2e: true, stripe: noStripe });
+  assertEquals([bad.status, bad.body.code, bad.params], [401, "WIRED_TOKEN_INVALID", null]);
+  const up = await run({ token, product: "family_map_upgrade" }, { e2e: true, stripe: noStripe });
+  assertEquals([up.status, up.body.code, up.params], [409, "WIRED_UPGRADE_NEEDS_BLUEPRINT", null]);
+});
+
+Deno.test("live (no e2e): no inline prices, no e2e_test, the family's own email", async () => {
+  const r = await run({ token, product: "blueprint", child_ids: [K2] });
+  const p = r.params!;
+  assertEquals(p.line_items, [{ price: "price_wired_blueprint", quantity: 1 }]);
+  assertEquals(p.customer_email, "mom@example.com");
+  assertEquals((p.metadata as Record<string, string>).e2e_test, undefined);
 });
