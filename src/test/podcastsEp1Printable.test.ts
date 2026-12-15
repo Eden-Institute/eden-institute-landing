@@ -7,7 +7,7 @@ import { resolve } from "node:path";
 const page = readFileSync(resolve(__dirname, "../../web/pages/podcasts.astro"), "utf8");
 
 describe("/podcasts Episode 1 printable", () => {
-  it("the PDF ships with the site and is a real 3-page PDF", () => {
+  it("the PDF ships with the site and is a PDF (header + size; 3 pages checked by hand 12/15)", () => {
     const pdf = readFileSync(resolve(__dirname, "../../public/podcast/ttt-ep01-seven-chairs-and-a-dog-printable.pdf"));
     expect(pdf.subarray(0, 5).toString("latin1")).toBe("%PDF-");
     expect(pdf.length).toBeGreaterThan(50_000);
