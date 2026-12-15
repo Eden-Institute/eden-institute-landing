@@ -216,7 +216,23 @@ async function recipients(
     )
     : new Set<string>();
 
-  return selectPodcastRecipients({ podcastRows, globallySuppressed, podcastOptOuts, alreadySent, show });
+  // Later sign-ups for the other show live only here (waitlist_signups keeps the first source per email).
+  const laterSources = new Map<string, string[]>();
+  if (show) {
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await db.from('signup_events').select('email, source').eq('entry_funnel', 'podcast')
+        .order('created_at', { ascending: true }).range(from, from + PAGE - 1);
+      if (error) throw new Error(`signup_events(podcast): ${error.message}`);
+      const rows = (data ?? []) as Array<{ email: string | null; source: string | null }>;
+      for (const r of rows) {
+        const e = normalizeEmail(r.email);
+        if (e && r.source) laterSources.set(e, [...(laterSources.get(e) ?? []), r.source]);
+      }
+      if (rows.length < PAGE) break;
+    }
+  }
+
+  return selectPodcastRecipients({ podcastRows, globallySuppressed, podcastOptOuts, alreadySent, show, laterSources });
 }
 
 /** Internal-only check that the sender, footer and podcast unsubscribe link all work. */

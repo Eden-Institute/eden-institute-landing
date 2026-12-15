@@ -98,3 +98,24 @@ Deno.test('the show filter never overrides an opt-out', () => {
   });
   assertEquals(out.length, 0);
 });
+
+Deno.test('a family who joined for TTT and later ticked CCP gets CCP too (later sign-up sources), keeping her name', () => {
+  const out = selectPodcastRecipients({
+    podcastRows: [{ email: 'Later@example.com', first_name: 'Hannah', source: 'ttt_site' }],
+    globallySuppressed: none(),
+    podcastOptOuts: none(),
+    alreadySent: none(),
+    show: 'ccp',
+    laterSources: new Map([['later@example.com', ['podcasts_page_ccp']]]),
+  });
+  assertEquals(out, [{ email: 'later@example.com', first_name: 'Hannah' }]);
+  const none2 = selectPodcastRecipients({
+    podcastRows: [{ email: 'only-ttt@example.com', first_name: 'I', source: 'ttt_site' }],
+    globallySuppressed: none(),
+    podcastOptOuts: none(),
+    alreadySent: none(),
+    show: 'ccp',
+    laterSources: new Map([['only-ttt@example.com', ['ttt_site']]]),
+  });
+  assertEquals(none2.length, 0);
+});

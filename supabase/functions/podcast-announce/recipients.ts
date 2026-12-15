@@ -38,13 +38,22 @@ export function selectPodcastRecipients(input: {
   alreadySent: Set<string>;
   /** Only sign-ups that asked for this show (2026-12-15). Omitted = the whole podcast list. */
   show?: PodcastShow;
+  /**
+   * Every later sign-up source per address (signup_events, podcast funnel). waitlist_signups is unique on
+   * (email, entry_funnel) and keeps the FIRST source, so a family who joined for one show and later ticked the
+   * other is only known to want both through these.
+   */
+  laterSources?: Map<string, string[]>;
 }): Recipient[] {
   const seen = new Set<string>();
   const out: Recipient[] = [];
   for (const r of input.podcastRows) {
     // A show filter: a family on the list for the other show only never gets this one. An address with
     // two rows (one per show) is kept when ANY of its rows asked for this show.
-    if (input.show && !showsFromSource(r.source).includes(input.show)) continue;
+    if (input.show) {
+      const sources = [r.source, ...(input.laterSources?.get(normalizeEmail(r.email)) ?? [])];
+      if (!sources.some((s) => showsFromSource(s).includes(input.show!))) continue;
+    }
     const email = normalizeEmail(r.email);
     if (!email || !email.includes('@')) continue;
     if (seen.has(email)) continue;
