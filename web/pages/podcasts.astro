@@ -20,6 +20,15 @@
 // The sign-up posts to resend-waitlist on the 'podcast' funnel with podcast_shows ['ccp' | 'ttt'], source
 // 'podcasts_page'; the server stores the choice and adds each show's Resend segment (_shared/podcast-shows.ts).
 // External links carry no UTM tags: they go to other sites, where tags cannot reach our orders.
+//
+// 2026-12-15 Episode 1 printable (Camila's review-page Send 12:48: "Keep it, put the printable on /podcasts"; standing
+// list Y15). The Jan 4 launch email says "There's a printable to go with it on the same page: a sheet for K-2, a sheet
+// for grades 3 to 5, and 13 question cards" and links /podcasts#ttt, so the printable sits in the Tales & Table Talk
+// card. File = TalesAndTableTalk Podcast/Worksheets/Episode 01/TTT_Ep01_Seven_Chairs_and_a_Dog_Handout.pdf, byte for
+// byte (3 pages, 13 numbered cards). Open + "or save it to your device", the free-week pattern
+// (FreeWeekDownloads.astro): some phone mail apps open links in a little browser that cannot show a PDF.
+// Same day: the hero line (start "in January") and its button (hear "the day they launch") would go out of date on
+// Jan 4 (L1 12/14 09:30), so they now say what stays true before and after launch.
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 
 const canonical = "https://edeninstitute.health/podcasts";
@@ -42,6 +51,13 @@ const shows = [
     poster: "/podcast/ttt-what-to-expect-poster.jpg",
     network: "https://ultimateradioshow.com/tales-and-table-talk/",
     youtube: "https://www.youtube.com/playlist?list=PLKtijD8FHn7U",
+    printable: {
+      heading: "Episode 1 printable",
+      body: "Seven Chairs and a Dog: a sheet for K-2, a sheet for grades 3 to 5, and 13 question cards. Cut the cards out, drop them in a jar, and pull one at supper.",
+      file: "/podcast/ttt-ep01-seven-chairs-and-a-dog-printable.pdf",
+      saveAs: "Tales and Table Talk - Episode 1 - Seven Chairs and a Dog - Printable.pdf",
+      cta: "podcasts-ttt-ep01-printable",
+    },
   },
   {
     key: "ccp",
@@ -56,6 +72,7 @@ const shows = [
     poster: "/podcast/ccp-trailer-poster.jpg",
     network: "https://ultimateradioshow.com/crunchy-christian-podcast/",
     youtube: "https://www.youtube.com/playlist?list=PLQOFILBkmKho",
+    printable: null,
   },
 ] as const;
 
@@ -98,10 +115,10 @@ const btn = "inline-flex items-center justify-center font-accent text-xs md:text
     <p class="font-accent text-xs md:text-sm tracking-[0.3em] uppercase mb-4" style="color:hsl(var(--eden-gold))">On the Ultimate Homeschool Podcast Network</p>
     <h1 class="font-serif text-4xl md:text-6xl font-bold leading-tight">Two sister podcasts</h1>
     <p class="font-body text-lg md:text-xl mt-5 max-w-2xl mx-auto" style="color:hsl(var(--eden-cream) / 0.9)">
-      One for you and your littles. One just for you, mama. Both start in January.
+      One for you and your littles. One just for you, mama. New episodes from January 4.
     </p>
     <div class="flex flex-wrap justify-center gap-3 mt-8">
-      <a href="#join" class={btn} style="background:hsl(var(--eden-gold));color:hsl(var(--eden-bark))" data-cta="podcasts-hero-join">Hear the day they launch</a>
+      <a href="#join" class={btn} style="background:hsl(var(--eden-gold));color:hsl(var(--eden-bark))" data-cta="podcasts-hero-join">Get new episodes by email</a>
       <a href={YOUTUBE_CHANNEL} target="_blank" rel="noopener noreferrer" class={btn} style="border:1px solid hsl(var(--eden-cream) / 0.6);color:hsl(var(--eden-cream))" data-cta="podcasts-hero-youtube">Follow on YouTube</a>
     </div>
   </header>
@@ -131,6 +148,14 @@ const btn = "inline-flex items-center justify-center font-accent text-xs md:text
             <div class="font-body text-base leading-relaxed text-muted-foreground space-y-3 mt-4 flex-1">
               {s.body.map((p) => <p>{p}</p>)}
             </div>
+            {s.printable && (
+              <div class="mt-6 p-5 rounded-sm" style="border:1px solid hsl(var(--eden-gold) / 0.35);background:hsl(var(--eden-cream) / 0.5)">
+                <h3 class="font-serif text-xl font-bold" style="color:hsl(var(--eden-bark))">{s.printable.heading}</h3>
+                <p class="font-body text-sm leading-relaxed text-muted-foreground mt-2 mb-4">{s.printable.body}</p>
+                <a href={s.printable.file} class={btn} style="background:hsl(var(--eden-gold));color:hsl(var(--eden-bark))" data-cta={`${s.printable.cta}-open`}>Open the printable</a>
+                <a href={s.printable.file} download={s.printable.saveAs} class="block mt-3 font-body text-sm underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))" data-cta={`${s.printable.cta}-save`}>or save it to your device</a>
+              </div>
+            )}
             <div class="flex flex-wrap gap-3 mt-6">
               <a href={s.network} target="_blank" rel="noopener noreferrer" class={btn} style="background:hsl(var(--eden-forest));color:hsl(var(--eden-cream))" data-cta={`podcasts-${s.key}-network`}>Listen on the network</a>
               <a href={s.youtube} target="_blank" rel="noopener noreferrer" class={btn} style="border:1px solid hsl(var(--eden-forest));color:hsl(var(--eden-forest))" data-cta={`podcasts-${s.key}-youtube`}>Watch on YouTube</a>
