@@ -22,7 +22,7 @@
 // Everyone else: unchanged (price line + both buy buttons).
 
 import { useEffect, useState } from "react";
-import { getMatches, getResults, RESULTS_KEY, savedResultsToken, startWiredCheckout, WiredDark, wiredIsDark, writeStore, type WiredBuy } from "../../lib/wiredApi";
+import { forgetScreenToken, getMatches, getResults, RESULTS_KEY, screenResultsToken, startWiredCheckout, WiredDark, wiredIsDark, writeStore, type WiredBuy } from "../../lib/wiredApi";
 import WiredNotOpen from "./WiredNotOpen";
 import { CHECKOUT } from "../../lib/wiredCheckoutCopy";
 import { upperBandOf, type UpperBand } from "../../lib/bandWaitlist";
@@ -71,6 +71,7 @@ function takeToken(): string | null {
     const t = url.searchParams.get("t");
     if (t) {
       writeStore(RESULTS_KEY, t);
+      forgetScreenToken(); // an emailed link (always her family link) replaces this tab's one-child link
       url.searchParams.delete("t");
       window.history.replaceState(null, "", url.pathname + (url.search ? url.search : "") + url.hash);
       return t;
@@ -78,7 +79,8 @@ function takeToken(): string | null {
   } catch {
     /* fall through */
   }
-  return savedResultsToken();
+  // 2026-12-15: this tab's one-child link (a quiz saved while a family link is kept on the device) comes first.
+  return screenResultsToken();
 }
 
 /** The part of the page an email button is about, by the button's utm_content (it is in every email already sent too). */

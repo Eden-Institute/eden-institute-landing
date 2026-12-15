@@ -18,13 +18,17 @@
 //   - a quiz for a new child under a known address: a one-child link, never the family's;
 //   - her own questions (adult set): only with her own family link (body token) or her tester pass, else 401;
 //   - a first name typed with somebody else's address never overwrites the name our emails greet her with.
+// Round 2 (2026-12-15, independent review): a quiz for an EXISTING child of the address (her nickname, any year, or a
+// child_id) that does not prove the family (her family link, her tester pass, or that child's yearly-retake link)
+// writes NOTHING: no grade, no results, no session. It is answered like a repeat (409, the link by email); `this_year`
+// picks the screen line (false = a child from an earlier school year).
 
 import { bumpRateBucket, clientIp } from '../_shared/rate-bucket.ts';
 import { parseSubmission } from '../_shared/wired-submit-core.ts';
-import { adultBodyFromToken, type Db, pg, processSubmission, WiredBadRequest, WiredUnavailable } from '../_shared/wired-submit-flow.ts';
+import { adultBodyFromToken, type Db, processSubmission, WiredBadRequest, WiredUnavailable } from '../_shared/wired-submit-flow.ts';
 import { wiredJson } from '../_shared/wired-gate.ts';
 import { wiredAccess } from '../_shared/wired-pilot-pass.ts';
-import { type LinkProof, linkProof, provesFamily, screenToken } from '../_shared/wired-link-scope.ts';
+import { addressFamily, existingChild, type LinkProof, linkProof, provesChild, provesFamily, screenToken } from '../_shared/wired-link-scope.ts';
 import { sendResultsLinkEmail } from '../_shared/wired-link-email.ts';
 
 const IP_PER_HOUR = 60;
@@ -104,12 +108,22 @@ Deno.serve(async (req) => {
 
   // 2026-12-15: a first name typed with an address that already has a family, by someone without that family's own
   // link, is dropped (wired_submit keeps the stored name when none is sent). A new family keeps the typed name.
-  if (sub.first_name && !fromToken && !proof.testerPass) {
+  // Round 2: an existing child of that address is written only when the request proves it (provesChild).
+  if (!fromToken && !proof.testerPass) {
+    let famId: string | null;
+    let hit: { childId: string; thisYear: boolean } | null = null;
     try {
-      const fam = (await pg<{ id: string }[]>(db, `wired_families?email=eq.${encodeURIComponent(sub.email)}&select=id&limit=1`))?.[0];
-      if (fam && fam.id !== proof.familyId) sub.first_name = null;
-    } catch {
-      sub.first_name = null; // cannot tell whose address it is: never risk overwriting her name
+      famId = await addressFamily(db, sub.email);
+      if (famId && famId !== proof.familyId) hit = await existingChild(db, famId, sub);
+    } catch (err) {
+      // Cannot tell whose address or child it is: write nothing, never risk it.
+      console.error('wired-submit: cannot read the address family:', err instanceof Error ? err.message : String(err));
+      return wiredJson(503, { error: 'try_again' });
+    }
+    if (famId && famId !== proof.familyId) sub.first_name = null;
+    if (famId && hit && !provesChild(proof, famId, hit.childId)) {
+      emailLinkInBackground(db, famId, hit.childId);
+      return wiredJson(409, { status: 'already_completed', emailed: true, this_year: hit.thisYear });
     }
   }
 
@@ -139,13 +153,9 @@ Deno.serve(async (req) => {
   // 2026-12-15: the family link only for her own family, proven; otherwise the screen gets this one child at most.
   const proven = fromToken || provesFamily(proof, outcome.family_id);
   if (outcome.status === 'already_completed' && !proven) {
-    // No link on screen at all: the private link goes to the family's own inbox (at most once an hour).
-    if (outcome.child_id) {
-      runInBackground(sendResultsLinkEmail(db, outcome.family_id, outcome.child_id, { resendKey: Deno.env.get('RESEND_API_KEY') ?? '' })
-        .then((r) => { if (r !== 'sent') console.warn(`wired-submit: results-link email not sent (${r})`); })
-        .catch((err) => console.error('wired-submit: results-link email failed:', err instanceof Error ? err.message : String(err))));
-    }
-    return wiredJson(409, { status: 'already_completed', emailed: true });
+    // No link on screen at all: the private link goes to the family's own inbox (at most once a day).
+    if (outcome.child_id) emailLinkInBackground(db, outcome.family_id, outcome.child_id);
+    return wiredJson(409, { status: 'already_completed', emailed: true, this_year: true });
   }
   let token: string;
   try {
@@ -162,6 +172,13 @@ Deno.serve(async (req) => {
   if (outcome.unlocked || outcome.family_map_update) runInBackground(kickWiredPdf(db));
   return wiredJson(200, { status: 'ok', child_id: outcome.child_id ?? null, token, results: outcome.results ?? null });
 });
+
+/** The family's private link, emailed to the family's own address (at most once a day, _shared/wired-link-email.ts). */
+function emailLinkInBackground(db: Db, familyId: string, childId: string): void {
+  runInBackground(sendResultsLinkEmail(db, familyId, childId, { resendKey: Deno.env.get('RESEND_API_KEY') ?? '' })
+    .then((r) => { if (r !== 'sent') console.log(`wired-submit: results-link email not sent (${r})`); })
+    .catch((err) => console.error('wired-submit: results-link email failed:', err instanceof Error ? err.message : String(err))));
+}
 
 function runInBackground(p: Promise<unknown>): void {
   const rt = (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } }).EdgeRuntime;

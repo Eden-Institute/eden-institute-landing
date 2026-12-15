@@ -18,7 +18,7 @@ import { assert, assertEquals, assertStringIncludes } from "https://deno.land/st
 import { DOMAINS, type Domain, type Scores } from "./wired-engine.ts";
 import { signWiredToken, verifyWiredToken } from "./wired-token.ts";
 import { grantCovers } from "./wired-link-scope.ts";
-import { buildLinkEmail, LINK_EMAIL_DRAFT } from "./wired-link-email.ts";
+import { buildLinkEmail, LINK_EMAIL_DRAFT, sendResultsLinkEmail } from "./wired-link-email.ts";
 import { familyChildRequest } from "./wired-family-auth.ts";
 
 Deno.env.set("SUPABASE_URL", "https://db");
@@ -66,6 +66,8 @@ interface World {
   momDone?: string[];            // children whose mom quiz is already in this year
   rpc?: Record<string, unknown>; // what wired_submit answers
   tester?: boolean;              // a selected tester application APP for tester@example.com
+  linkLog?: Map<string, string>; // email_oneoff_log rows (email -> sent_at), shared across calls when given
+  resendStatus?: number;         // what Resend answers (default 200)
 }
 type Call = { url: string; path: string; method: string; headers: Record<string, string>; body?: any };
 
@@ -79,7 +81,7 @@ function world(w: World): Call[] {
     const path = decodeURIComponent(url.split("/rest/v1/")[1] ?? "");
     calls.push({ url, path, method, headers, body });
     const ok = (v: unknown, status = 200) => Promise.resolve(new Response(v === null ? null : JSON.stringify(v), { status }));
-    if (url.startsWith("https://api.resend.com/")) return ok({ id: "resend-1" });
+    if (url.startsWith("https://api.resend.com/")) return ok({ id: "resend-1" }, w.resendStatus ?? 200);
     if (url.includes("/functions/v1/")) return ok({});
     const kidById = (p: string) => w.kids.filter((k) => p.includes(`id=eq.${k.id}`));
     if (path.startsWith("rpc/checkout_rate_bump")) return ok(1);
@@ -103,9 +105,25 @@ function world(w: World): Call[] {
       const child = /child_id=eq\.([0-9a-f-]{36})/.exec(path)?.[1];
       return ok((w.momDone ?? []).includes(child ?? "") ? [{ id: "s-mom", rater_role: "mom", bank_version: "g35-v1", raw_answers: g35Answers }] : []);
     }
+    if (path.startsWith("wired_sessions?") && path.includes("rater_role=eq.mom") && path.includes("select=id&")) {
+      const child = /child_id=eq\.([0-9a-f-]{36})/.exec(path)?.[1];
+      return ok((w.momDone ?? []).includes(child ?? "") ? [{ id: "s-mom" }] : []);
+    }
     if (path.startsWith("wired_sessions?") && path.includes("rater_role=eq.mom")) return ok([{ family_answers: FA, engine_version: null, portrait_pick: null }]);
     if (path.startsWith("wired_sessions?")) return ok([{ rater_role: "mom", observer_id: null, scores, top3: TOP3 }]);
     if (path.startsWith("wired_results?")) return ok([{ quiz_year: 2026, blended_scores: scores, top3: TOP3, renaissance: false, matches_snapshot: null }]);
+    if (path.startsWith("email_oneoff_log")) {
+      const log = w.linkLog ??= new Map();
+      const email = decodeURIComponent(/email=eq\.([^&]+)/.exec(path)?.[1] ?? body?.email ?? "");
+      if (method === "PATCH" && path.includes("sent_at=lt.")) {
+        const since = /sent_at=lt\.([^&]+)/.exec(path)![1];
+        if (log.has(email) && log.get(email)! < since) { log.set(email, body.sent_at); return ok([{ email }]); }
+        return ok([]);
+      }
+      if (method === "PATCH" && body?.sent_at) { log.set(email, body.sent_at); return ok(null, 204); }
+      if (method === "POST") { if (log.has(body.email)) return ok([]); log.set(body.email, body.sent_at); return ok([body]); }
+      return ok(null, 204);
+    }
     if (method !== "GET") return ok(null, 201);
     return ok([]);
   }) as typeof fetch;
@@ -140,10 +158,10 @@ Deno.test("way 1: a repeat quiz for a child already done, from a browser with no
   const text = await res.text();
   await settle();
   assertEquals(res.status, 409);
-  assertEquals(JSON.parse(text), { status: "already_completed", emailed: true });
+  assertEquals(JSON.parse(text), { status: "already_completed", emailed: true, this_year: true });
   for (const secret of [LILY, BEN, "Benjamin", "Sarah", "token"]) assert(!text.includes(secret), `the reply leaks ${secret}`);
   assertEquals(rpcOf(calls).length, 0, "a repeat quiz writes nothing");
-  // the family link went to the family's OWN address, at most once an hour (the key carries the hour)
+  // the family link went to the family's OWN address (at most once a day, see the email test below)
   const mail = resendOf(calls);
   assertEquals(mail.length, 1);
   assertEquals(mail[0].body.to, [MOM]);
@@ -155,7 +173,8 @@ Deno.test("way 1: a repeat quiz for a child already done, from a browser with no
 });
 
 Deno.test("way 2: a made-up NEW child under a known address gets a one-child link; it shows that child only", async () => {
-  const w: World = { familyExists: true, kids: [LILY_KID, BEN_KID, ZED_KID], rpc: { status: "ok", family_id: FAM, child_id: ZED, unlocked: false } };
+  const w: World = { familyExists: true, kids: [LILY_KID, BEN_KID], rpc: { status: "ok", family_id: FAM, child_id: ZED, unlocked: false } };
+  const after: World = { ...w, kids: [LILY_KID, BEN_KID, ZED_KID] }; // Zed is on file once saved
   const calls = world(w);
   const res = await post(submitHandler, "wired-submit", quiz({ child: { nickname: "Zed", grade: 5 }, first_name: "Mallory" }));
   const out = await res.json();
@@ -164,7 +183,7 @@ Deno.test("way 2: a made-up NEW child under a known address gets a one-child lin
   assertEquals([grant?.familyId, grant?.childId], [FAM, ZED], "a one-child link, never the family's");
   assertEquals(rpcOf(calls)[0].body.p.first_name, null, "a first name typed with her address never overwrites hers");
   // what that browser can now open
-  const seen = await resultsSeenWith(w, out.token);
+  const seen = await resultsSeenWith(after, out.token);
   assertEquals(seen.status, 200);
   const body = JSON.parse(seen.text);
   assertEquals(body.children.map((c: { child_id: string }) => c.child_id), [ZED]);
@@ -172,7 +191,7 @@ Deno.test("way 2: a made-up NEW child under a known address gets a one-child lin
   assertEquals([body.link_scope, body.more_children], ["child", true]);
   for (const secret of [LILY, BEN, "Lily", "Benjamin", "Sarah"]) assert(!seen.text.includes(secret), `the results leak ${secret}`);
   // asking for another child with that link: nothing
-  for (const other of [LILY, BEN]) assertEquals((await resultsSeenWith(w, out.token, other)).status, 404);
+  for (const other of [LILY, BEN]) assertEquals((await resultsSeenWith(after, out.token, other)).status, 404);
 });
 
 Deno.test("way 3: using her address before she ever does: her real children never appear behind that link later", async () => {
@@ -276,4 +295,85 @@ Deno.test("the private-link email: DRAFT words, the family link + UTM, nothing t
   assertStringIncludes(mail.text, "303 Holly Cir, Unit 3262, Clarksville, TN 37043");
   assert(!/—/.test(mail.text + LINK_EMAIL_DRAFT.lines.join("")), "no em dashes");
   assert(!/\[[^\]]+\]/.test(mail.text.replace("[button]", "")), "no unfilled placeholder");
+});
+
+// ── Round 2 (independent review, 2026-12-15) ─────────────────────────────────────────────────────────────────────────
+
+/** Every write a request made to the family's data (anything but the rate bucket, the link log and the email). */
+const familyWrites = (calls: Call[]) => calls.filter((c) => c.method !== "GET" && c.path !== "" &&
+  !c.path.startsWith("rpc/checkout_rate_bump") && !c.path.startsWith("rpc/email_send_blocked") && !c.path.startsWith("email_oneoff_log"));
+
+Deno.test("round 2: an EARLIER-year child, unproven (after July 1): 409, nothing written (no grade, results or rater row), the link emailed", async () => {
+  // Lily is on file from last school year; mom has not retaken her this year.
+  const w: World = { familyExists: true, kids: [LILY_KID, BEN_KID], momDone: [], rpc: { status: "ok", family_id: FAM, child_id: LILY, unlocked: true } };
+  for (const [n, typed] of [quiz({ child: { nickname: "lily", grade: 4 } }), quiz({ child: { nickname: "Lily", grade: 4 }, child_id: LILY })].entries()) {
+    const calls = world(w);
+    const res = await post(submitHandler, "wired-submit", typed);
+    const text = await res.text();
+    await settle();
+    assertEquals(res.status, 409);
+    assertEquals(JSON.parse(text), { status: "already_completed", emailed: true, this_year: false });
+    assertEquals(rpcOf(calls).length, 0, "wired_submit never ran: no grade change, no results, no session");
+    assertEquals(familyWrites(calls), []);
+    assertEquals(resendOf(calls).map((m) => m.body.to), n === 0 ? [[MOM]] : [], "emailed once; the second try within 24 hours sends nothing");
+  }
+});
+
+Deno.test("round 2: the same child WITH her yearly-retake link for that child is saved (a one-child link); another child's retake link is not proof", async () => {
+  const w: World = { familyExists: true, kids: [LILY_KID, BEN_KID], momDone: [], rpc: { status: "ok", family_id: FAM, child_id: LILY, unlocked: true } };
+  const lilyRetake = await signWiredToken({ familyId: FAM, purpose: "retake", childId: LILY });
+  let calls = world(w);
+  let res = await post(submitHandler, "wired-submit", quiz({ child: { nickname: "Lily", grade: 4 }, child_id: LILY }), { "x-wired-retake": lilyRetake });
+  const out = await res.json();
+  assertEquals(res.status, 200, JSON.stringify(out));
+  assertEquals(rpcOf(calls).length, 1);
+  const grant = await verifyWiredToken(out.token, "results");
+  assertEquals([grant?.familyId, grant?.childId], [FAM, LILY], "the retake proves that one child, not the family");
+  const benRetake = await signWiredToken({ familyId: FAM, purpose: "retake", childId: BEN });
+  calls = world(w);
+  res = await post(submitHandler, "wired-submit", quiz({ child: { nickname: "Lily", grade: 4 } }), { "x-wired-retake": benRetake });
+  assertEquals(res.status, 409);
+  assertEquals(rpcOf(calls).length, 0);
+});
+
+Deno.test("round 2: her saved family link in x-wired-results proves her family even when x-wired-pass carries another pass", async () => {
+  const w: World = { familyExists: true, kids: [LILY_KID, BEN_KID], momDone: [], rpc: { status: "ok", family_id: FAM, child_id: LILY, unlocked: true } };
+  const calls = world(w);
+  const res = await post(submitHandler, "wired-submit", quiz({ child: { nickname: "Lily", grade: 4 }, first_name: "Sarah" }),
+    { "x-wired-results": await familyLink(), "x-wired-pass": "rater:teen:not-a-real-code" });
+  const out = await res.json();
+  assertEquals(res.status, 200);
+  assertEquals((await verifyWiredToken(out.token, "results"))?.childId, undefined);
+  assertEquals(rpcOf(calls)[0].body.p.first_name, "Sarah");
+});
+
+Deno.test("round 2: the private-link email goes at most ONCE per address per 24 hours (a durable row), Resend 409 = sent", async () => {
+  const log = new Map<string, string>();
+  const w: World = { familyExists: true, kids: [LILY_KID], linkLog: log };
+  const DB = { url: "https://db", key: "service-role-key-for-tests" };
+  const t0 = new Date("2026-12-15T15:00:00Z");
+  let calls = world(w);
+  assertEquals(await sendResultsLinkEmail(DB, FAM, LILY, { resendKey: "re", now: t0 }), "sent");
+  const key = resendOf(calls)[0].headers["Idempotency-Key"];
+  assertEquals(key, `wired-results-link-${FAM}-${t0.toISOString()}`);
+  for (const h of [1, 12, 23.9]) {
+    calls = world(w);
+    assertEquals(await sendResultsLinkEmail(DB, FAM, LILY, { resendKey: "re", now: new Date(t0.getTime() + h * 3600_000) }), "already_sent");
+    assertEquals(resendOf(calls).length, 0);
+  }
+  calls = world(w);
+  assertEquals(await sendResultsLinkEmail(DB, FAM, LILY, { resendKey: "re", now: new Date(t0.getTime() + 25 * 3600_000) }), "sent");
+  assertEquals(resendOf(calls).length, 1);
+  // Resend 409 for this claim's key: already sent, not an error
+  log.clear();
+  world({ ...w, resendStatus: 409 });
+  assertEquals(await sendResultsLinkEmail(DB, FAM, LILY, { resendKey: "re", now: t0 }), "already_sent");
+  // a failed send gives the claim back, so the next quiz can email her
+  log.clear();
+  world({ ...w, resendStatus: 500 });
+  let threw = false;
+  try { await sendResultsLinkEmail(DB, FAM, LILY, { resendKey: "re", now: t0 }); } catch { threw = true; }
+  assert(threw);
+  calls = world(w);
+  assertEquals(await sendResultsLinkEmail(DB, FAM, LILY, { resendKey: "re", now: new Date(t0.getTime() + 60_000) }), "sent");
 });

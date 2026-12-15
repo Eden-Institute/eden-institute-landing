@@ -1,7 +1,7 @@
 // deno test --no-lock --allow-read supabase/functions/_shared/email-link-redact.test.ts
 // 2026-12-15 (ticket "Wired results link hole"): email_events stores clicked links without their private part.
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { PRIVATE_LINK_PARAM, redactClickEvent, redactPrivateLink } from "./email-link-redact.ts";
+import { OWN_LINK_HOST, PRIVATE_LINK_PARAM, redactClickEvent, redactPrivateLink } from "./email-link-redact.ts";
 
 const SITE = "https://edeninstitute.health";
 
@@ -40,10 +40,28 @@ Deno.test("the raw copy of a click event carries the redacted link; nothing else
   assertEquals(redactClickEvent(opened), opened);
 });
 
-Deno.test("the cleanup migration for stored rows uses the same pattern", () => {
+
+Deno.test("round 2: guide access= is private too; only OUR hosts are touched (third-party &t= stays)", () => {
+  const cases: [string, string][] = [
+    [`${SITE}/guide/x?access=abc&utm_source=email`, `${SITE}/guide/x?access=redacted&utm_source=email`],
+    ["https://www.edeninstitute.health/wired/results?t=abc", "https://www.edeninstitute.health/wired/results?t=redacted"],
+    ["https://noeqztssupewjidpvhar.supabase.co/functions/v1/unsubscribe?token=abc", "https://noeqztssupewjidpvhar.supabase.co/functions/v1/unsubscribe?token=redacted"],
+    ["https://www.youtube.com/watch?v=abc&t=42", "https://www.youtube.com/watch?v=abc&t=42"],
+    ["https://youtu.be/abc?t=42", "https://youtu.be/abc?t=42"],
+    ["https://edeninstitute.health.evil.example/x?t=abc", "https://edeninstitute.health.evil.example/x?t=abc"],
+    ["https://notedeninstitute.health/x?t=abc", "https://notedeninstitute.health/x?t=abc"],
+  ];
+  for (const [inp, want] of cases) assertEquals(redactPrivateLink(inp), want, inp);
+});
+
+Deno.test("the cleanup migration for stored rows uses the same two patterns", () => {
   const sql = Deno.readTextFileSync(new URL("../../migrations/20261215120000_email_events_redact_private_links.sql", import.meta.url));
-  const pattern = PRIVATE_LINK_PARAM.source;
-  const uses = sql.match(/'\(\[\?&#\][^']*'/g) ?? [];
-  assert(uses.length === 4, `expected the pattern 4 times, found ${uses.length}`);
-  for (const u of uses) assertEquals(u.slice(1, -1), pattern);
+  const params = sql.match(/'\(\[\?&#\][^']*'/g) ?? [];
+  assertEquals(params.length, 4, "the parameter pattern, 4 times");
+  for (const u of params) assertEquals(u.slice(1, -1), PRIVATE_LINK_PARAM.source);
+  const hosts = sql.match(/~\* '[^']*'/g) ?? [];
+  assertEquals(hosts.length, 2, "the host check, on both updates");
+  // the SQL spells the host pattern without JS escaping of "/" (Postgres ARE), case-insensitive by ~*
+  for (const h of hosts) assertEquals(h.slice(4, -1), OWN_LINK_HOST.source.replace(/\\\//g, "/"));
+  assert(OWN_LINK_HOST.flags.includes("i"));
 });

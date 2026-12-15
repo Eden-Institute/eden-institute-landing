@@ -74,6 +74,13 @@ export async function handleWiredCheckout(
   const product = body.product as WiredProduct
   const requested = body.child_ids === undefined ? [] : cleanChildIds(body.child_ids)
   if (requested === null) return refuse(400, "WIRED_BAD_CHILDREN", "Something went wrong. Please refresh the page and try again.")
+  // 2026-12-15 (Wired results link hole, round 2): a one-child link (what the quiz screen holds when the save did not
+  // prove her family) buys ONLY a Blueprint for its own child. A Family Map, an upgrade or any other child needs her
+  // family link (emailed), and every refusal to a one-child link is this same line, so it never tells how many
+  // children are on file or what was bought. 🛑 DRAFT words, Camila's OK needed.
+  const oneChild = grant.childId ?? null
+  const familyLinkNeeded = () => refuse(403, "WIRED_FAMILY_LINK_NEEDED", "To buy this, open the private link we emailed you.")
+  if (oneChild && (product !== "blueprint" || requested.length !== 1 || requested[0] !== oneChild)) return familyLinkNeeded()
 
   const { data: family, error: famErr } = await deps.db
     .from("wired_families").select("id, email, first_name").eq("id", familyId).maybeSingle()
@@ -122,6 +129,7 @@ export async function handleWiredCheckout(
 
   // Never sell what she already has this quiz year (all sales are final, so a double buy cannot be undone).
   if (hasFamilyMap) {
+    if (oneChild) return familyLinkNeeded() // never tells a one-child link what the family bought
     return refuse(409, "WIRED_ALREADY_OWNED", "You already have the Family Map this school year. Check your email for it, or write to hello@edeninstitute.health.")
   }
   if (plan.unlockAs === "blueprint") {
@@ -130,6 +138,7 @@ export async function handleWiredCheckout(
       .in("product", ["blueprint", "family_map"]).gte("granted_at", yearStart).limit(1)
     if (priorErr) throw new Error(`wired checkout: unlock read failed: ${priorErr.message}`)
     if ((prior ?? []).length > 0) {
+      if (oneChild) return familyLinkNeeded()
       return refuse(409, "WIRED_ALREADY_OWNED", "You already have this Blueprint this school year. Check your email for it, or write to hello@edeninstitute.health.")
     }
   }

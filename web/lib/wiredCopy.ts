@@ -290,6 +290,15 @@ export const LINK_SCOPE_DRAFT = {
   allChildrenByEmail: "To see all your children together, open the private link we emailed you.",
 } as const;
 
+/**
+ * 🛑 DRAFT, NOT YET APPROVED (2026-12-15, round 2 of the same fix): Camila's OK needed before shipping. Shown instead of
+ * LINK_SCOPE_DRAFT.alreadyHaveResults when the child is on file from an EARLIER school year (that line says "this
+ * school year", which would be wrong). Nothing was saved; the private link is emailed to the address.
+ */
+export const LINK_SCOPE_PREVIOUS_YEAR_DRAFT = {
+  alreadyHaveResults: "You already have results for {name}. We just emailed your private link to {email}.",
+} as const;
+
 /** Fill the {placeholders} in an approved string. */
 export function fill(s: string, vars: Record<string, string>): string {
   return s.replace(/\{(name|wiring|approach|description|a|b|c|state|email)\}/g, (m, k: string) => (k in vars ? vars[k] : m));
