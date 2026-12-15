@@ -196,6 +196,15 @@ Deno.test('2026-12-14: a live holiday code rides in every Starter link, and leav
   }
 });
 
+Deno.test('2026-12-14: the Day 7 test is over, every family gets version A', () => {
+  const drain = Deno.readTextFileSync(new URL('../nurture-emails/index.ts', import.meta.url));
+  const pos2 = drain.slice(drain.indexOf('} else if (pos === 2) {'), drain.indexOf('} else if (pos === 8) {'));
+  assertStringIncludes(pos2, 'built = buildFreeWeekCheckinEmail(row.first_name, band);');
+  assertStringIncludes(pos2, 'emailKey = `magnet_checkin_${band}`;');
+  assert(!pos2.includes('buildFreeWeekCheckinEmailV2(') && !pos2.includes('magnet_checkin_v2_'), 'no B arm left');
+  assert(!drain.includes('day7Variant('), 'the split is gone');
+});
+
 Deno.test('Seedlings Lesson 5: the syrup line runs to Christmas Day, then stops', () => {
   const line = 'Open it over Christmas';
   const on = (m: number, d: number) => buildFreeWeekLessonEmail('Camila', 'seedlings', 5, { nowMs: at(2026, m, d) }).html.includes(line);
