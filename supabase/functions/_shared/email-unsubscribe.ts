@@ -32,17 +32,31 @@ import { confirmPageUrl } from './unsubscribe-request.ts';
 // shopper who ticked Stripe's promotional-consent box (_shared/checkout-recovery.ts).
 // learner (2026-11-19, Wired quiz W8): the quiz's own emails (email 1 + the learner drip), its own
 // unsubscribe (spec section 11, answer 7). No Resend topic: these go through Eden's own sender.
-export type EmailList = 'constitution' | 'homeschool' | 'postpurchase' | 'podcast' | 'cart' | 'learner';
+// podcast_ttt / podcast_ccp (2026-12-15, Camila via L1: "Yes, have L2 fix the unsubscribe page"): one list per show,
+// so leaving one show keeps the other, and the /unsubscribe page names the show the email came from. 'podcast' stays
+// for the links already sent (welcomes before this change): it still removes BOTH shows, and its name says so.
+// Senders skip an address that opted out of 'podcast' OR the show's own list (podcastOptOutLists).
+export type EmailList = 'constitution' | 'homeschool' | 'postpurchase' | 'podcast' | 'podcast_ttt' | 'podcast_ccp' | 'cart' | 'learner';
 
 // Human-readable list names shown on the confirmation page.
 export const EMAIL_LISTS: Record<EmailList, string> = {
   constitution: 'your constitution emails',
   homeschool: 'the homeschool preview emails',
   postpurchase: "the Eden's Table buyer updates",
-  podcast: 'the Tales and Table Talk emails',
+  podcast: 'the Tales and Table Talk and Crunchy Christian Podcast emails',
+  podcast_ttt: 'the Tales and Table Talk emails',
+  podcast_ccp: 'the Crunchy Christian Podcast emails',
   cart: 'checkout reminder emails',
   learner: 'the Fearfully & Wonderfully Wired quiz emails',
 };
+
+/** The list each show's emails are signed with (2026-12-15). */
+export const PODCAST_SHOW_LIST = { ttt: 'podcast_ttt', ccp: 'podcast_ccp' } as const satisfies Record<'ttt' | 'ccp', EmailList>;
+
+/** Every opt-out that stops an email for this show: the old both-shows list, and the show's own. */
+export function podcastOptOutLists(show: 'ttt' | 'ccp'): EmailList[] {
+  return ['podcast', PODCAST_SHOW_LIST[show]];
+}
 
 export function isEmailList(value: unknown): value is EmailList {
   return typeof value === 'string' && value in EMAIL_LISTS;

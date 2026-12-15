@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
 
   if (route.kind === 'confirm') {
     if (!parsed) console.warn('unsubscribe: invalid or missing token', { method: req.method, reason: check.ok ? null : check.reason });
-    return redirect(parsed ? confirmPageUrl(route.token) : resultPageUrl('invalid'));
+    return redirect(parsed ? confirmPageUrl(route.token, parsed.list) : resultPageUrl('invalid'));
   }
 
   if (!parsed) {
@@ -164,5 +164,5 @@ Deno.serve(async (req) => {
     // RFC 8058 one-click: a 200 is all the mail client needs.
     return new Response(null, { status: ok ? 200 : 500, headers: corsHeaders });
   }
-  return redirect(resultPageUrl(ok ? 'done' : 'error'));
+  return redirect(resultPageUrl(ok ? 'done' : 'error', parsed.list));
 });
