@@ -39,6 +39,22 @@ export function podcastSource<T extends string | null | undefined>(source: T, sh
   return `${PODCASTS_PAGE_SOURCE}_${shows.length === 2 ? 'both' : shows[0]}`;
 }
 
+/**
+ * The shows a STORED podcast sign-up asked for, read back from its source (podcast-announce, 2026-12-15): the
+ * /podcasts form's podcasts_page_ccp / _ttt / _both say it; every other source (ttt_site, ttt_eden_page, older
+ * forms) is Tales & Table Talk, as cleanPodcastShows decides for a sign-up that names no show.
+ */
+export function showsFromSource(source: string | null | undefined): PodcastShow[] {
+  switch ((source ?? '').trim()) {
+    case `${PODCASTS_PAGE_SOURCE}_ccp`:
+      return ['ccp'];
+    case `${PODCASTS_PAGE_SOURCE}_both`:
+      return ['ccp', 'ttt'];
+    default:
+      return ['ttt'];
+  }
+}
+
 /** The Resend segment names for these shows. */
 export const podcastSegments = (shows: PodcastShow[]): string[] => shows.map((s) => PODCAST_SHOWS[s].segment);
 
