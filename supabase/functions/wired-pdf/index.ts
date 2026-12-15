@@ -8,6 +8,10 @@
 // and the Vercel cron (api/cron/wired-pdf.ts, every 5 minutes) as the safety net.
 // verify_jwt = true and service role only. Runs whether or not the quiz is public (it only ever
 // finds jobs a real purchase wrote).
+// 2026-12-14 (ticket 1.4f): a tester's pilot Family Map job can be RE-ARMED by wired_pilot_cover_child when a later
+// child is covered (delivery_round + 1, migration 20261214180000). The Idempotency-Key carries the round
+// (pdfDeliveryKey: round 0 = the old key exactly, so every paid job is unchanged), and the "sent" / "failed" writes
+// only land for the round this run built, so a re-arm that happens mid-build is built and sent again, not lost.
 
 import { isServiceRoleRequest, serviceRoleRequired } from "../_shared/require-service-role.ts";
 import { WIRED_CORS, wiredJson } from "../_shared/wired-gate.ts";
@@ -21,6 +25,7 @@ import { sendDuePilotSelectionEmails } from "../_shared/wired-pilot-email.ts";
 import { sendDueChapterEmails } from "../_shared/wired-pilot-chapters.ts";
 import { planPilotStepEmails } from "../_shared/wired-pilot-step-email.ts";
 import { signWiredToken } from "../_shared/wired-token.ts";
+import { pdfDeliveryKey } from "../_shared/wired-pilot-cover.ts";
 
 const FROM = "Camila at The Eden Institute <hello@edeninstitute.health>";
 const REPLY_TO = FROM.slice(FROM.indexOf("<") + 1, FROM.indexOf(">"));
@@ -51,9 +56,9 @@ Deno.serve(async (req) => {
   // 1. Pick the oldest claimable job (queued, or stuck in 'building' for 15+ minutes).
   const stuck = new Date(Date.now() - STUCK_MINUTES * 60_000).toISOString();
   const filter = body.job_id && /^[0-9a-f-]{36}$/i.test(body.job_id) ? `id=eq.${body.job_id}&` : "";
-  const found = await pg<PdfJob[]>(db,
+  const found = await pg<(PdfJob & { delivery_round?: number | null })[]>(db,
     `wired_pdf_jobs?${filter}attempts=lt.${MAX_ATTEMPTS}&or=(status.eq.queued,and(status.eq.building,claimed_at.lt.${stuck}))` +
-    `&select=id,family_id,child_id,order_id,buyer_id,kind,quiz_year,attempts,status&order=created_at.asc&limit=1`);
+    `&select=id,family_id,child_id,order_id,buyer_id,kind,quiz_year,attempts,status,delivery_round&order=created_at.asc&limit=1`);
   const job = found?.[0];
   if (!job) {
     if (body.job_id) return wiredJson(200, { claimed: 0 });
@@ -87,6 +92,9 @@ Deno.serve(async (req) => {
   });
   if (!claimed?.length) return wiredJson(200, { claimed: 0, raced: true });
   const attempt = job.attempts + 1;
+  const round = job.delivery_round ?? 0;
+  // The end-of-run writes land only if the job was not re-armed while this run was building it.
+  const sameRound = `wired_pdf_jobs?id=eq.${job.id}&delivery_round=eq.${round}`;
 
   try {
     const loaded = await loadBlueprintData(db, job);
@@ -110,7 +118,7 @@ Deno.serve(async (req) => {
     if (!to) throw new Error("no recipient for a test send");
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json", "Idempotency-Key": `wired-pdf-${testFounder ? "test-" : ""}${job.id}` },
+      headers: { Authorization: `Bearer ${resendKey}`, "Content-Type": "application/json", "Idempotency-Key": pdfDeliveryKey(job.id, round, testFounder) },
       body: JSON.stringify({
         from: FROM,
         reply_to: REPLY_TO,
@@ -127,14 +135,14 @@ Deno.serve(async (req) => {
       await pg(db, `wired_pdf_jobs?id=eq.${job.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: job.status, attempts: job.attempts, claimed_at: null }) });
       return wiredJson(200, { claimed: 1, test_founder: true, job: job.id, kind: job.kind, bytes: pdf.bytes.length, pages: pdf.pages });
     }
-    await pg(db, `wired_pdf_jobs?id=eq.${job.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "sent", sent_at: new Date().toISOString(), last_error: null }) });
+    await pg(db, sameRound, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: "sent", sent_at: new Date().toISOString(), last_error: null }) });
     console.log(`wired-pdf: sent ${job.kind} job ${job.id} (${pdf.bytes.length} bytes, ${pdf.pages} pages)`);
     return wiredJson(200, { claimed: 1, sent: true, job: job.id, kind: job.kind, bytes: pdf.bytes.length });
   } catch (err) {
     const msg = (err instanceof Error ? err.message : String(err)).slice(0, 500);
     const final = attempt >= MAX_ATTEMPTS;
     console.error(`wired-pdf: job ${job.id} attempt ${attempt} failed${final ? " (giving up)" : ""}: ${msg}`);
-    await pg(db, `wired_pdf_jobs?id=eq.${job.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: final ? "failed" : "queued", last_error: msg }) });
+    await pg(db, sameRound, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: final ? "failed" : "queued", last_error: msg }) });
     if (final) {
       await notifyFounder("Wired quiz PDF did NOT reach a buyer", [
         "A Fearfully & Wonderfully Wired purchase went through, but its PDF could not be built or emailed after 5 tries.",

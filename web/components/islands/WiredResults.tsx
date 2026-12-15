@@ -18,7 +18,8 @@
 // 2026-12-14 (ticket 1.4f, Camila: "Yes, let the free Family Map cover up to 5"): a TESTER's locked child (buy_closed)
 // gets the approved tester words picked by wired-results' `pilot_lock` (no prices): before Survey 2 the surveys line +
 // "Go to my surveys" (her tester page), with 5 covered the "all 5 are in" line; and under "Take it for another child"
-// she reads the Family Map line, not the Blueprint one. Everyone else: unchanged (price line + both buy buttons).
+// she reads the Family Map line, not the Blueprint one; any other tester lock shows that line alone, never a price.
+// Everyone else: unchanged (price line + both buy buttons).
 
 import { useEffect, useState } from "react";
 import { getMatches, getResults, RESULTS_KEY, savedResultsToken, startWiredCheckout, WiredDark, wiredIsDark, writeStore, type WiredBuy } from "../../lib/wiredApi";
@@ -294,19 +295,26 @@ export default function WiredResults() {
         <p className="text-base">{fill(RESULTS.thirdChildTesterFull, { name, wiring })}</p>
       </>);
     }
+    // Any other tester case (pilot_lock null, or an older wired-results without it): never a price, only the approved
+    // Family Map line.
+    if (buyClosed) {
+      return wrap(<>
+        {pilotBox}
+        {tabs}
+        <p className="text-base">{SCREENS.anotherChildTester}</p>
+      </>);
+    }
     return wrap(<>
       {pilotBox}
       {tabs}
       <p className="text-base">{fill(RESULTS.thirdChild, { name, wiring })}</p>
-      {!buyClosed && (<>
-        <div className="flex flex-wrap gap-3 mt-5">
-          <button type="button" className={btn} style={forest} disabled={!!buying} onClick={() => buy("blueprint", [child.child_id])}>{RESULTS.thirdChildBlueprint}</button>
-          <button type="button" className={btn} style={forest} disabled={!!buying} onClick={() => buy("family_map")}>{RESULTS.thirdChildFamilyMap}</button>
-        </div>
-        {remindBox}
-        <p className="text-xs mt-2">{CHECKOUT.allSalesFinal}</p>
-        {buyNote}
-      </>)}
+      <div className="flex flex-wrap gap-3 mt-5">
+        <button type="button" className={btn} style={forest} disabled={!!buying} onClick={() => buy("blueprint", [child.child_id])}>{RESULTS.thirdChildBlueprint}</button>
+        <button type="button" className={btn} style={forest} disabled={!!buying} onClick={() => buy("family_map")}>{RESULTS.thirdChildFamilyMap}</button>
+      </div>
+      {remindBox}
+      <p className="text-xs mt-2">{CHECKOUT.allSalesFinal}</p>
+      {buyNote}
     </>);
   }
 

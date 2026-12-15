@@ -191,15 +191,17 @@ describe("WiredResults for a tester (buy_closed)", () => {
     await waitFor(() => expect(screen.getByText("Unlock with a Blueprint ($19)")).toBeTruthy());
     expect(screen.queryByText("Go to my surveys")).toBeNull();
   });
-  it("an older wired-results with no pilot_lock: the tester keeps today's line, still without the unlock buttons", async () => {
+  it.each([["null", { pilot_lock: null }], ["absent (an older wired-results)", {}]])("a tester's locked child with pilot_lock %s: only the approved Family Map line, never a price", async (_l, extra) => {
     localStorage.setItem(RESULTS_KEY, "TOKEN123");
     vi.stubGlobal("fetch", mockFetch({
-      "wired-results": { status: 200, body: { buy_closed: true, children: [ana()] } },
+      "wired-results": { status: 200, body: { buy_closed: true, children: [ana(extra)] } },
     }));
-    render(<WiredResults />);
-    await waitFor(() => expect(screen.getByText(/Ana's top wiring is Seeker\. Your quiz includes/)).toBeTruthy());
+    const { container } = render(<WiredResults />);
+    await waitFor(() => expect(screen.getByText("Your free Family Map covers up to 5 children.")).toBeTruthy());
+    expect(container.textContent).not.toContain("$");
+    expect(screen.queryByText(/Your quiz includes free results/)).toBeNull();
     expect(screen.queryByText("Unlock with a Blueprint ($19)")).toBeNull();
-    expect(screen.queryByText("Unlock with the Family Map ($47)")).toBeNull();
+    expect(screen.queryByText("Go to my surveys")).toBeNull();
   });
   it("under Take it for another child, once 2 are in: a tester reads the free Family Map line, everyone else the Blueprint one", async () => {
     const lily2 = { ...unlockedChild, child_id: "c2", nickname: "Ben" };
