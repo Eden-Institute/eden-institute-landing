@@ -8,6 +8,7 @@
 export const FAM = "11111111-1111-4111-8111-111111111111";
 export const KIDS = Array.from({ length: 7 }, (_, i) => `22222222-2222-4222-8222-22222222222${i}`);
 export const FAMILY_EMAIL = "mom@example.com";
+export const TEST_FAMILY_EMAIL = "hello+wiredtest@edeninstitute.health";
 export const E2E_TOKEN = "e2e-token-e2e-token-e2e-token-0123";
 export const PREVIEW_TOKEN = "wired-preview-wired-preview-0123456";
 
@@ -23,9 +24,9 @@ export interface Harness {
   reset: (rows?: Record<string, Record<string, unknown>[]>) => void;
 }
 
-export function baseRows(children = 2): Record<string, Record<string, unknown>[]> {
+export function baseRows(children = 2, email = FAMILY_EMAIL): Record<string, Record<string, unknown>[]> {
   return {
-    wired_families: [{ id: FAM, email: FAMILY_EMAIL, first_name: "Ann" }],
+    wired_families: [{ id: FAM, email, first_name: "Ann" }],
     wired_children: KIDS.slice(0, children).map((id, i) => ({
       id, family_id: FAM, nickname: `Kid${i}`, unlocked_via: "free", removed_at: null, created_at: String(i),
     })),

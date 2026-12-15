@@ -40,6 +40,7 @@ import {
 } from "../_shared/wired-checkout.ts"
 import { isStripeSafeEmail } from "../_shared/contact-email.ts"
 import { heardAboutStripeField } from "../_shared/heard-about.ts"
+import { isInternalEmail } from "../_shared/starter-credit-move.ts"
 
 // deno-lint-ignore no-explicit-any
 type Db = any
@@ -114,6 +115,11 @@ export async function handleWiredCheckout(
     .from("wired_families").select("id, email, first_name").eq("id", familyId).maybeSingle()
   if (famErr) throw new Error(`wired checkout: family read failed: ${famErr.message}`)
   if (!family) return refuse(404, "WIRED_FAMILY_GONE", "We couldn't find these results. Please take the quiz again.")
+  // E2E twin: only our own test families (an @edeninstitute.health address), before any write or Stripe call, so a
+  // test card can never unlock a real family's children or block her with WIRED_ALREADY_OWNED.
+  if (deps.e2e && !(typeof family.email === "string" && isInternalEmail(family.email))) {
+    return refuse(403, "WIRED_E2E_NOT_INTERNAL", "The test checkout only sells to internal test families (an @edeninstitute.health email).")
+  }
 
   const { data: kids, error: kidErr } = await deps.db
     .from("wired_children").select("id, nickname, unlocked_via, created_at")

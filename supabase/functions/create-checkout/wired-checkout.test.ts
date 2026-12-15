@@ -10,6 +10,7 @@ const FAM = "11111111-1111-4111-8111-111111111111";
 const K1 = "22222222-2222-4222-8222-222222222221";
 const K2 = "22222222-2222-4222-8222-222222222222";
 const OTHER = "33333333-3333-4333-8333-333333333333";
+const TEST_FAMILY_EMAIL = "hello+wiredtest@edeninstitute.health";
 
 type Rows = Record<string, Record<string, unknown>[]>;
 
@@ -53,8 +54,12 @@ const baseRows = (): Rows => ({
   wired_unlocks: [],
 });
 
-async function run(body: Record<string, unknown>, opts: { rows?: Rows; open?: boolean; stripe?: unknown; e2e?: boolean } = {}) {
-  const db = fakeDb(opts.rows ?? baseRows());
+async function run(body: Record<string, unknown>, opts: { rows?: Rows; open?: boolean; stripe?: unknown; e2e?: boolean; realFamily?: boolean } = {}) {
+  const rows = opts.rows ?? baseRows();
+  // The E2E twin sells only to internal test families; give the fixture family an internal address unless a test
+  // asks for the real-family case.
+  if (opts.e2e && !opts.realFamily) rows.wired_families = rows.wired_families.map((f) => ({ ...f, email: TEST_FAMILY_EMAIL }));
+  const db = fakeDb(rows);
   let params: Record<string, unknown> | null = null;
   const res = await handleWiredCheckout(new Request("https://x/create-checkout", { method: "POST" }), body, {
     stripe: opts.stripe ?? fakeStripe(),
@@ -204,4 +209,24 @@ Deno.test("live (no e2e): no inline prices, no e2e_test, the family's own email"
   assertEquals(p.line_items, [{ price: "price_wired_blueprint", quantity: 1 }]);
   assertEquals(p.customer_email, "mom@example.com");
   assertEquals((p.metadata as Record<string, string>).e2e_test, undefined);
+});
+
+Deno.test("E2E: a real family's results link is refused before any write or Stripe call", async () => {
+  for (const email of ["mom@example.com", "Hello@EdenInstitute.health.evil.com", "", null]) {
+    const rows = baseRows();
+    rows.wired_families = [{ id: FAM, email, first_name: "Ann" }];
+    const r = await run({ token, product: "blueprint", child_ids: [K2] }, { rows, e2e: true, realFamily: true, stripe: noStripe });
+    assertEquals([r.status, r.body.code, r.params], [403, "WIRED_E2E_NOT_INTERNAL", null], String(email));
+    assertEquals([r.db.inserted, r.db.updated], [{}, {}], String(email));
+  }
+  // Case and spaces do not matter: an internal address in capitals is still internal.
+  const rows = baseRows();
+  rows.wired_families = [{ id: FAM, email: "  Hello+WiredTest@EdenInstitute.Health ", first_name: "Ann" }];
+  assertEquals((await run({ token, product: "blueprint", child_ids: [K2] }, { rows, e2e: true, realFamily: true, stripe: noStripe })).status, 200);
+});
+
+Deno.test("live (no e2e): a real family with an outside address still buys as before", async () => {
+  const r = await run({ token, product: "family_map" });
+  assertEquals(r.status, 200);
+  assertEquals(r.params!.customer_email, "mom@example.com");
 });

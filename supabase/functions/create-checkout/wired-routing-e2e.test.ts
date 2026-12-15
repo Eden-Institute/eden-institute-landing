@@ -2,7 +2,7 @@
 // (create-checkout-e2e/index.ts -> create-checkout/index.ts with the E2E flag) with PostgREST and Stripe faked.
 // Before this change every wired_cart request to the twin got 400 "The E2E checkout serves the print shop only".
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { baseRows, bootCreateCheckout, E2E_TOKEN, FAM, FAMILY_EMAIL, KIDS, PREVIEW_TOKEN } from "./wired-routing-harness.ts";
+import { baseRows, bootCreateCheckout, E2E_TOKEN, FAM, FAMILY_EMAIL, KIDS, PREVIEW_TOKEN, TEST_FAMILY_EMAIL } from "./wired-routing-harness.ts";
 
 const h = await bootCreateCheckout("e2e");
 const E2E = { "x-eden-e2e": E2E_TOKEN };
@@ -26,7 +26,7 @@ function lines(f: URLSearchParams): Line[] {
   return out;
 }
 
-async function buy(body: Record<string, unknown>, rows = baseRows()) {
+async function buy(body: Record<string, unknown>, rows = baseRows(2, TEST_FAMILY_EMAIL)) {
   h.reset(rows);
   const r = await h.post({ lookup_key: "wired_cart", token: h.resultsToken, ...body }, OPEN);
   return { ...r, form: h.lastSession() };
@@ -76,7 +76,7 @@ Deno.test({ name: "twin: Blueprint = one inline TEST price of 1900, buyer forced
   // The pending row is written for the real family, so the webhook grants against real rows.
   const pend = h.rows.wired_pending_checkouts[0];
   assertEquals([pend.family_id, pend.product, pend.child_ids], [FAM, "blueprint", [KIDS[1]]]);
-  assert(!JSON.stringify([...r.form!.values()]).includes(FAMILY_EMAIL), "the family's own address never reaches the test session");
+  assert(!JSON.stringify([...r.form!.values()]).includes(TEST_FAMILY_EMAIL), "the family's own address never reaches the test session");
 } });
 
 Deno.test({ name: "twin: Family Map for 2 children = 4700", ...opts, fn: async () => {
@@ -88,7 +88,7 @@ Deno.test({ name: "twin: Family Map for 2 children = 4700", ...opts, fn: async (
 } });
 
 Deno.test({ name: "twin: Family Map for 7 children = 4700 + 2 x 1000 extra child", ...opts, fn: async () => {
-  const r = await buy({ product: "family_map" }, baseRows(7));
+  const r = await buy({ product: "family_map" }, baseRows(7, TEST_FAMILY_EMAIL));
   assertEquals(r.status, 200);
   assertE2eSession(r.form);
   assertEquals(lines(r.form!).map((l) => [l.unit_amount, l.quantity, l.name]), [
@@ -108,7 +108,7 @@ Deno.test({ name: "twin: Blueprint + upgrade in one cart = 1900 + 2800", ...opts
 Deno.test({ name: "twin: the later $28 upgrade = 2800, and still needs a same-year Blueprint", ...opts, fn: async () => {
   const none = await buy({ product: "family_map_upgrade" });
   assertEquals([none.status, none.json.code, none.form], [409, "WIRED_UPGRADE_NEEDS_BLUEPRINT", null]);
-  const rows = baseRows();
+  const rows = baseRows(2, TEST_FAMILY_EMAIL);
   rows.wired_buyers = [{ family_id: FAM, product: "blueprint", refunded_at: null, disputed_at: null }];
   const r = await buy({ product: "family_map_upgrade" }, rows);
   assertEquals(r.status, 200);
@@ -120,4 +120,13 @@ Deno.test({ name: "twin: still refuses every cart it does not serve", ...opts, f
   h.reset();
   const r = await h.post({ lookup_key: "deep_dive_guide" }, OPEN);
   assertEquals([r.status, r.json.error], [400, "The E2E checkout serves the print shop only"]);
+} });
+
+Deno.test({ name: "twin: a REAL family's results link is refused (403) with nothing written and no Stripe call", ...opts, fn: async () => {
+  h.reset(baseRows(2, FAMILY_EMAIL));
+  const r = await h.post({ lookup_key: "wired_cart", token: h.resultsToken, product: "blueprint", child_ids: [KIDS[1]] }, OPEN);
+  assertEquals([r.status, r.json.code], [403, "WIRED_E2E_NOT_INTERNAL"]);
+  assertEquals(h.calls.filter((c) => c.method !== "GET").length, 0);
+  assertEquals(h.calls.filter((c) => c.url.hostname === "api.stripe.com").length, 0);
+  assertEquals(h.rows.wired_pending_checkouts, []);
 } });
