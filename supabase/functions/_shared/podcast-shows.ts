@@ -69,3 +69,16 @@ export const sendsCcpWelcome = (shows: PodcastShow[] | null): boolean => !!shows
 
 /** The CCP welcome's sender line, the same one email-proof uses for 'ccp'. */
 export const CCP_SENDER = 'Crunchy Christian Podcast <hello@edeninstitute.health>';
+export const TTT_SENDER = 'Tales & Table Talk <hello@edeninstitute.health>';
+export const EDEN_SENDER = 'Camila at The Eden Institute <hello@edeninstitute.health>';
+
+/**
+ * Who an email on this list is from (resend-waitlist). 2026-12-15 (#949 review): the per-show lists keep their show's
+ * name; the old both-shows 'podcast' list stays Tales & Table Talk; every other list is The Eden Institute.
+ */
+export function senderForList(list: string, override?: string): string {
+  if (override) return override;
+  if (list === 'podcast_ccp') return CCP_SENDER;
+  if (list === 'podcast' || list === 'podcast_ttt') return TTT_SENDER;
+  return EDEN_SENDER;
+}

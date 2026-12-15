@@ -7,7 +7,8 @@
 //      bounces and spam complaints (waitlist_apply_resend_event). The podcast row may
 //      not carry the Resend contact id that event matched on, so checking only the
 //      podcast row could mail an address that hard-bounced on another list.
-//   2. podcastOptOuts: email_list_unsubscribes rows with list = 'podcast' ONLY.
+//   2. podcastOptOuts: email_list_unsubscribes rows for the podcast lists ONLY: 'podcast' (old links, both shows)
+//      or this show's own list (podcast_ttt / podcast_ccp, 2026-12-15; index.ts picks them with podcastOptOutLists).
 //      Opting out of an Eden's Table list does not remove someone from the podcast
 //      list: joining the podcast list afterwards is its own, newer consent.
 //   3. alreadySent: founders_send_log rows for THIS campaign key, so "remaining"

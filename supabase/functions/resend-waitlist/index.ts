@@ -7,10 +7,10 @@ import { buildBackToEdenChapter1Email, buildBandWaitlistEmail, buildUnschooledIn
 import { ADVENT_SOURCE, buildAdventConfirmEmail } from '../_shared/advent-email.ts';
 import { bandFromSource, buildBandWaitlistRow } from '../_shared/band-waitlist.ts';
 import { buildCcpWelcomeEmail, buildPodcastWelcomeEmail } from '../_shared/podcast-email-templates.ts';
-import { applyUnsub, type EmailList } from '../_shared/email-unsubscribe.ts';
+import { applyUnsub, type EmailList, PODCAST_SHOW_LIST } from '../_shared/email-unsubscribe.ts';
 import { tagEmailHtml, type EmailTag } from '../_shared/email-utm.ts';
 import { addContactToSegment, ensureSegments, setContactProperties, type ContactProperties } from '../_shared/resend-contacts.ts';
-import { CCP_SENDER, cleanPodcastShows, podcastSegments, podcastSource, sendsCcpWelcome, sendsTttWelcome } from '../_shared/podcast-shows.ts';
+import { CCP_SENDER, cleanPodcastShows, senderForList, podcastSegments, podcastSource, sendsCcpWelcome, sendsTttWelcome } from '../_shared/podcast-shows.ts';
 import { escapeHtml } from '../_shared/html-escape.ts';
 import { bumpRateBucket, clientIp } from '../_shared/rate-bucket.ts';
 import { pgrstFetch } from '../_shared/pgrst-retry.ts';
@@ -189,9 +189,8 @@ async function sendEmail(to: string, subject: string, html: string, list: EmailL
   const payload = {
     // The podcast list is its own brand; everything else stays The Eden Institute.
     // 2026-12-10: a Crunchy Christian Podcast welcome passes its own sender (fromOverride).
-    from: fromOverride ?? (list === 'podcast'
-      ? 'Tales & Table Talk <hello@edeninstitute.health>'
-      : 'Camila at The Eden Institute <hello@edeninstitute.health>'),
+    // 2026-12-15 (#949 review): the per-show lists keep their show's sender (senderForList, tested).
+    from: senderForList(list, fromOverride),
     reply_to: 'hello@edeninstitute.health',
     to: [to],
     subject,
@@ -960,7 +959,11 @@ Deno.serve(async (req) => {
         // Non-quiz welcomes belong to the homeschool list (edens_table/homeschool
         // funnels), except the podcast welcome, which has its own list so a podcast
         // unsubscribe never touches Eden's Table mail and vice versa.
-        const welcomeList: EmailList = entry_funnel === 'podcast' ? 'podcast' : 'homeschool';
+        // 2026-12-15: each podcast welcome signs its OWN show's list, so its unsubscribe link leaves that show only
+        // (a both-shows sign-up gets the Tales & Table Talk welcome; leaving it keeps the Crunchy Christian emails).
+        const welcomeList: EmailList = entry_funnel === 'podcast'
+          ? (welcomeKey === 'podcast_ccp' ? PODCAST_SHOW_LIST.ccp : PODCAST_SHOW_LIST.ttt)
+          : 'homeschool';
         const sent = await sendEmail(normalizedEmail, emailContent.subject, emailContent.html, welcomeList, { medium: 'welcome', campaign: welcomeKey, content: 'welcome' },
           welcomeKey === 'podcast_ccp' ? CCP_SENDER : undefined);
         welcomeSent = sent.ok;

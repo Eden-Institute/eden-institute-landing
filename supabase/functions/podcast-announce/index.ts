@@ -34,7 +34,7 @@
 // render, test or send.
 //
 // SUPPRESSION: see recipients.ts. Global bounces/complaints on ANY list, plus
-// email_list_unsubscribes WHERE list = 'podcast', plus this campaign's send log.
+// email_list_unsubscribes WHERE list is 'podcast' or the show's own list (podcastOptOutLists), plus this campaign's send log.
 //
 // IDEMPOTENCY: founders_send_log (campaign, email) is claimed BEFORE each send, so a
 // crash drops at most one email instead of re-mailing from the crash point. A transient
@@ -46,7 +46,7 @@
 // ever be one request away from mailing a whole list.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { applyUnsub } from '../_shared/email-unsubscribe.ts';
+import { applyUnsub, type EmailList, PODCAST_SHOW_LIST, podcastOptOutLists } from '../_shared/email-unsubscribe.ts';
 import { tagEmailHtml } from '../_shared/email-utm.ts';
 import { isServiceRoleRequest } from '../_shared/require-service-role.ts';
 import { checkCampaignConfirm } from '../_shared/send-confirm.ts';
@@ -201,11 +201,15 @@ async function recipients(
         .order('email', { ascending: true }).range(f, t),
     'waitlist_signups(unsubscribed)',
   );
+  // 2026-12-15 (per-show unsubscribe): an opt-out of the old both-shows list ('podcast') OR this show's own list
+  // stops this show's email, for every address including both-shows families. No show = the whole podcast list,
+  // so any podcast opt-out counts.
+  const optOutLists: EmailList[] = show ? podcastOptOutLists(show) : ['podcast', PODCAST_SHOW_LIST.ttt, PODCAST_SHOW_LIST.ccp];
   const podcastOptOuts = await pagedEmails(
     (f, t) =>
-      db.from('email_list_unsubscribes').select('email').eq('list', 'podcast')
+      db.from('email_list_unsubscribes').select('email').in('list', optOutLists)
         .order('email', { ascending: true }).range(f, t),
-    'email_list_unsubscribes(podcast)',
+    `email_list_unsubscribes(${optOutLists.join(',')})`,
   );
   const alreadySent = campaignKey
     ? await pagedEmails(
@@ -258,7 +262,8 @@ async function sendOne(
   key: string | null,
   show: PodcastShow,
 ): Promise<{ status: number; message: string } | null> {
-  const { html: unsubHtml, headers } = await applyUnsub(content.html, to, 'podcast');
+  // 2026-12-15: signed with the show's own list, so the footer link leaves this show only and the page names it.
+  const { html: unsubHtml, headers } = await applyUnsub(content.html, to, PODCAST_SHOW_LIST[show]);
   // UTM tags on every edeninstitute.health link (founder rule 2026-10-08, _shared/email-utm.ts).
   // With no campaign loaded this is the internal rail check, tagged under the function name.
   const html = tagEmailHtml(unsubHtml, {

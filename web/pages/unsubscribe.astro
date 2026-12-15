@@ -21,6 +21,11 @@
 // can unsubscribe its owner, so nothing on this page may read the URL and send it
 // on, matching /partner-sample and /starter/downloads.
 //
+// 2026-12-15 (Camila via L1: "Yes, have L2 fix the unsubscribe page"): the function adds ?list= (from a VERIFIED token
+// only), and a podcast list shows the show's own name, so a Crunchy Christian Podcast family is never told it is
+// leaving "Eden Institute emails" or Tales & Table Talk. Only the names below are ever shown (set as text, never HTML);
+// any other or missing list keeps the Eden Institute wording.
+//
 // Copy rule: no em dashes.
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 
@@ -45,12 +50,12 @@ const UNSUBSCRIBE_ENDPOINT = "https://noeqztssupewjidpvhar.supabase.co/functions
     <div class="max-w-xl mx-auto">
       <div class="rounded-lg p-8 bg-white border text-center" style="border-color:hsl(var(--eden-gold) / 0.4)">
         <p class="font-accent text-sm tracking-[0.3em] uppercase mb-4" style="color:hsl(var(--eden-gold-ink))">
-          The Eden Institute
+          <span id="un-brand">The Eden Institute</span>
         </p>
 
         <div id="un-confirm" class="hidden">
           <h1 class="font-serif text-3xl font-bold leading-tight mb-6" style="color:hsl(var(--eden-bark))">
-            Unsubscribe from Eden Institute emails?
+            Unsubscribe from <span id="un-what">Eden Institute</span> emails?
           </h1>
           <form id="un-form" method="post" action={UNSUBSCRIBE_ENDPOINT}>
             <input type="hidden" name="token" id="un-token" value="" />
@@ -67,7 +72,7 @@ const UNSUBSCRIBE_ENDPOINT = "https://noeqztssupewjidpvhar.supabase.co/functions
             You are unsubscribed.
           </h1>
           <p class="font-body text-base text-muted-foreground leading-relaxed">
-            You will not get any more of these emails.
+            You will not get any more <span id="un-done-what">of these</span> emails.
           </p>
         </div>
 
@@ -104,6 +109,18 @@ const UNSUBSCRIBE_ENDPOINT = "https://noeqztssupewjidpvhar.supabase.co/functions
       var status = params.get("status");
       var token = params.get("token");
       var show = function (id) { document.getElementById(id).classList.remove("hidden"); };
+      // brand line, the confirm question's "<what> emails", the done line's "any more <what> emails"
+      var NAMES = {
+        podcast_ttt: ["Tales & Table Talk", "Tales & Table Talk", "Tales & Table Talk"],
+        podcast_ccp: ["Crunchy Christian Podcast", "Crunchy Christian Podcast", "Crunchy Christian Podcast"],
+        podcast: ["Camila's podcasts", "Tales & Table Talk and Crunchy Christian Podcast", "Tales & Table Talk or Crunchy Christian Podcast"]
+      };
+      var names = Object.prototype.hasOwnProperty.call(NAMES, params.get("list")) ? NAMES[params.get("list")] : null;
+      if (names) {
+        document.getElementById("un-brand").textContent = names[0];
+        document.getElementById("un-what").textContent = names[1];
+        document.getElementById("un-done-what").textContent = names[2];
+      }
       if (status === "done") return show("un-done");
       if (status === "error") return show("un-error");
       if (token && status !== "invalid") {
