@@ -30,7 +30,7 @@ import BandWaitlistModal from "./BandWaitlistModal";
 import WiredOwnQuestions from "./WiredOwnQuestions";
 import WiredPilotNextStep from "./WiredPilotNextStep";
 import { pilotPageUrl } from "../../../supabase/functions/_shared/wired-pilot-next-step";
-import { APPROACHES, COMING_SOON_912, LINK_SCOPE_DRAFT, REASONS, RESULTS, SCREENS, TIP_LABELS, TIPS, fill, type TipKind } from "../../lib/wiredCopy";
+import { APPROACHES, COMING_SOON_912, LINK_SCOPE, REASONS, RESULTS, SCREENS, TIP_LABELS, TIPS, fill, type TipKind } from "../../lib/wiredCopy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import { Observers, type RaterView, SideBySide, TeenLink } from "./WiredRaterPanels";
 import { W9 } from "../../lib/wiredCopyW9";
@@ -168,7 +168,7 @@ export default function WiredResults() {
   // shows no buy buttons and no offer boxes (removal only, no new words). wired-results says so with buy_closed.
   const [buyClosed, setBuyClosed] = useState(false);
   // 2026-12-15 privacy fix: a one-child link (a quiz sent without her own private link) with other children on file:
-  // the page points her to the private link we email (LINK_SCOPE_DRAFT, DRAFT words).
+  // the page points her to the private link we email (LINK_SCOPE, approved words).
   const [moreChildren, setMoreChildren] = useState(false);
   const [waitlist, setWaitlist] = useState<UpperBand | null>(null);
   const [paid, setPaid] = useState(false);
@@ -282,7 +282,7 @@ export default function WiredResults() {
 
   // A selected tester whose next step is Survey 1 sees where it is, at the top (2026-11-30); nobody else does.
   const pilotBox = token ? <WiredPilotNextStep token={token} /> : null;
-  const allByEmail = moreChildren ? <p className="mb-6" role="status" data-wired-all-by-email>{LINK_SCOPE_DRAFT.allChildrenByEmail}</p> : null;
+  const allByEmail = moreChildren ? <p className="mb-6" role="status" data-wired-all-by-email>{LINK_SCOPE.allChildrenByEmail}</p> : null;
 
   if (!child.unlocked) {
     const wiring = child.preview ? wname(child.preview.top_wiring) : "";

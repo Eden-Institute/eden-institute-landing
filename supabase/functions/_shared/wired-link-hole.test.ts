@@ -18,7 +18,7 @@ import { assert, assertEquals, assertStringIncludes } from "https://deno.land/st
 import { DOMAINS, type Domain, type Scores } from "./wired-engine.ts";
 import { signWiredToken, verifyWiredToken } from "./wired-token.ts";
 import { grantCovers } from "./wired-link-scope.ts";
-import { buildLinkEmail, LINK_EMAIL_DRAFT, sendResultsLinkEmail } from "./wired-link-email.ts";
+import { buildLinkEmail, LINK_EMAIL, sendResultsLinkEmail } from "./wired-link-email.ts";
 import { familyChildRequest } from "./wired-family-auth.ts";
 
 Deno.env.set("SUPABASE_URL", "https://db");
@@ -288,12 +288,13 @@ Deno.test("a one-child link cannot reach another child elsewhere (wired-matches,
   assert(grantCovers({ childId: undefined }, LILY) && grantCovers({ childId: ZED }, ZED) && !grantCovers({ childId: ZED }, LILY));
 });
 
-Deno.test("the private-link email: DRAFT words, the family link + UTM, nothing typed on the page", async () => {
+Deno.test("the private-link email: approved words, the family link + UTM, nothing typed on the page", async () => {
   const mail = buildLinkEmail({ nickname: "Lily", resultsToken: "TOK" });
   assertEquals(mail.buttonUrl, "https://edeninstitute.health/wired/results?t=TOK&utm_source=email&utm_medium=email&utm_campaign=learner_quiz&utm_content=results_link");
-  assertStringIncludes(mail.text, "Lily's results for this school year");
+  assertStringIncludes(mail.text, "You already have Lily's results, so here is your private link to them.");
+  assertEquals(mail.text.includes("this school year"), false); // Camila 12/15 "All 3 OK": line 1 without it
   assertStringIncludes(mail.text, "303 Holly Cir, Unit 3262, Clarksville, TN 37043");
-  assert(!/—/.test(mail.text + LINK_EMAIL_DRAFT.lines.join("")), "no em dashes");
+  assert(!/—/.test(mail.text + LINK_EMAIL.lines.join("")), "no em dashes");
   assert(!/\[[^\]]+\]/.test(mail.text.replace("[button]", "")), "no unfilled placeholder");
 });
 

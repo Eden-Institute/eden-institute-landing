@@ -1,8 +1,8 @@
 // 2026-12-15 privacy fix (ticket "Wired results link hole"): the quiz screen may open only the child just finished.
-//   1. A repeat quiz sent without her own private link: wired-submit answers 409 with NO link. The page shows the DRAFT
-//      line (LINK_SCOPE_DRAFT.alreadyHaveResults), keeps nothing on the device and never goes to the results page.
+//   1. A repeat quiz sent without her own private link: wired-submit answers 409 with NO link. The page shows the approved
+//      line (LINK_SCOPE.alreadyHaveResults), keeps nothing on the device and never goes to the results page.
 //      (Before the fix the 409 carried the whole family's link and the page opened it.)
-//   2. A one-child link with other children on file: the results page adds LINK_SCOPE_DRAFT.allChildrenByEmail, for an
+//   2. A one-child link with other children on file: the results page adds LINK_SCOPE.allChildrenByEmail, for an
 //      unlocked and a locked child; a family link (no more_children) shows no such line.
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ vi.mock("@/lib/trackCta", () => ({ trackCta: vi.fn() }));
 import WiredQuiz from "../../web/components/islands/WiredQuiz";
 import WiredResults from "../../web/components/islands/WiredResults";
 import { PILOT_KEY, PREVIEW_KEY, RESULTS_KEY, RETAKE_KEY, SCREEN_KEY } from "../../web/lib/wiredApi";
-import { FAMILY_QUESTIONS, LINK_SCOPE_DRAFT, LINK_SCOPE_PREVIOUS_YEAR_DRAFT, RANKING, RESULTS, SCREENS } from "../../web/lib/wiredCopy";
+import { FAMILY_QUESTIONS, LINK_SCOPE, LINK_SCOPE_PREVIOUS_YEAR, RANKING, RESULTS, SCREENS } from "../../web/lib/wiredCopy";
 
 const BANK = {
   version: "g35-v1", instructions: "Pick the one that sounds most like your child.", frequency_stem: "How often does your child...",
@@ -26,7 +26,7 @@ beforeEach(() => { localStorage.clear(); sessionStorage.clear(); window.history.
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("the quiz, a repeat quiz sent without her own link", () => {
-  it("shows the DRAFT line with the nickname and email, keeps no link, never opens results", async () => {
+  it("shows the approved line with the nickname and email, keeps no link, never opens results", async () => {
     const assign = vi.fn();
     vi.stubGlobal("location", { ...window.location, href: window.location.href, pathname: "/wired", search: "", hash: "", assign });
     vi.stubGlobal("fetch", vi.fn((url: string) => {
@@ -62,14 +62,14 @@ describe("the results page, a one-child link", () => {
   const serve = (results: Record<string, unknown>) => vi.stubGlobal("fetch", vi.fn((url: string) =>
     String(url).includes("wired-results") ? ok(results) : ok({ matches: [], budget_filter_offered: true })));
 
-  it("other children on file: results as usual, plus the DRAFT line pointing to the emailed link", async () => {
+  it("other children on file: results as usual, plus the approved line pointing to the emailed link", async () => {
     window.history.replaceState(null, "", "/wired/results");
     localStorage.setItem(RESULTS_KEY, "ONE_CHILD");
     serve({ first_name: null, children: [kid], family_map_upgrade: null, has_family_map: false, own_questions_answered: false, link_scope: "child", more_children: true });
     render(<WiredResults />);
     expect(await screen.findByText("How God wired Zed")).toBeTruthy();
-    expect(screen.getByText(LINK_SCOPE_DRAFT.allChildrenByEmail)).toBeTruthy();
-    expect(LINK_SCOPE_DRAFT.allChildrenByEmail).toBe("To see all your children together, open the private link we emailed you.");
+    expect(screen.getByText(LINK_SCOPE.allChildrenByEmail)).toBeTruthy();
+    expect(LINK_SCOPE.allChildrenByEmail).toBe("To see all your children together, open the private link we emailed you.");
   });
 
   it("a locked child with other children on file gets the line too", async () => {
@@ -78,7 +78,7 @@ describe("the results page, a one-child link", () => {
     serve({ children: [{ child_id: "c9", nickname: "Zed", grade: 5, unlocked: false, preview: { top_wiring: "maker" }, offers: { blueprint: true, family_map: true } }], link_scope: "child", more_children: true });
     render(<WiredResults />);
     expect(await screen.findByText(/Zed's top wiring is Maker\./)).toBeTruthy();
-    expect(screen.getByText(LINK_SCOPE_DRAFT.allChildrenByEmail)).toBeTruthy();
+    expect(screen.getByText(LINK_SCOPE.allChildrenByEmail)).toBeTruthy();
   });
 
   it("her family link (no more_children): no such line", async () => {
@@ -87,7 +87,7 @@ describe("the results page, a one-child link", () => {
     serve({ first_name: "Sarah", children: [kid] });
     render(<WiredResults />);
     expect(await screen.findByText("How God wired Zed")).toBeTruthy();
-    expect(screen.queryByText(LINK_SCOPE_DRAFT.allChildrenByEmail)).toBeNull();
+    expect(screen.queryByText(LINK_SCOPE.allChildrenByEmail)).toBeNull();
   });
 });
 
@@ -162,10 +162,10 @@ describe("round 2: the quiz save", () => {
     expect(sessionStorage.getItem(SCREEN_KEY)).toBeNull();
   });
 
-  it("a child from an EARLIER school year: the DRAFT line without 'this school year'", async () => {
+  it("a child from an EARLIER school year: the approved line without 'this school year'", async () => {
     await finish({ status: 409, body: { status: "already_completed", emailed: true, this_year: false } });
     expect(await screen.findByText("You already have results for Lily. We just emailed your private link to mom@example.com.")).toBeTruthy();
-    expect(LINK_SCOPE_PREVIOUS_YEAR_DRAFT.alreadyHaveResults).toBe("You already have results for {name}. We just emailed your private link to {email}.");
+    expect(LINK_SCOPE_PREVIOUS_YEAR.alreadyHaveResults).toBe("You already have results for {name}. We just emailed your private link to {email}.");
     expect(screen.queryByText(/this school year/)).toBeNull();
   });
 });

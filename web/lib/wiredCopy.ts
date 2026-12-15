@@ -282,20 +282,20 @@ export const OWN_QUESTIONS = {
  * APPROVED word for word 2026-12-15 ~12:58 CT (Camila typed "Both OK" in the NP chat; privacy fix "Wired results link
  * hole"). Change the words here only, and only with her OK. A quiz sent without her own private link may open only the child just finished:
  *   - alreadyHaveResults: a repeat quiz for a child already done this school year (no results on screen; the private
- *     link is emailed to the address, supabase/functions/_shared/wired-link-email.ts, whose EMAIL words are still DRAFT);
+ *     link is emailed to the address, supabase/functions/_shared/wired-link-email.ts, whose email words are approved too);
  *   - allChildrenByEmail: under the results of one child when other children are on file for that address.
  */
-export const LINK_SCOPE_DRAFT = {
+export const LINK_SCOPE = {
   alreadyHaveResults: "You already have results for {name} this school year. We just emailed your private link to {email}.",
   allChildrenByEmail: "To see all your children together, open the private link we emailed you.",
 } as const;
 
 /**
- * 🛑 DRAFT, NOT YET APPROVED (2026-12-15, round 2 of the same fix): Camila's OK needed before shipping. Shown instead of
- * LINK_SCOPE_DRAFT.alreadyHaveResults when the child is on file from an EARLIER school year (that line says "this
+ * APPROVED word for word 2026-12-15 ~14:09 CT (Camila typed "All 3 OK" in the NP chat; plan 1.4b step 1b). Shown instead of
+ * LINK_SCOPE.alreadyHaveResults when the child is on file from an EARLIER school year (that line says "this
  * school year", which would be wrong). Nothing was saved; the private link is emailed to the address.
  */
-export const LINK_SCOPE_PREVIOUS_YEAR_DRAFT = {
+export const LINK_SCOPE_PREVIOUS_YEAR = {
   alreadyHaveResults: "You already have results for {name}. We just emailed your private link to {email}.",
 } as const;
 

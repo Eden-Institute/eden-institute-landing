@@ -4,8 +4,8 @@
 // sent WITHOUT her own private link, the screen no longer opens the results. It says "We just emailed your private link
 // to [email]", and this email carries the family link to that address, so only whoever reads that inbox gets in.
 //
-// 🛑 DRAFT WORDS, NOT YET APPROVED BY CAMILA. Everything in LINK_EMAIL_DRAFT needs her OK before this ships; the screen
-// lines that promise this email are in web/lib/wiredCopy.ts (LINK_SCOPE_DRAFT).
+// Words APPROVED word for word 2026-12-15 ~14:09 CT (Camila typed "All 3 OK" in the NP chat; plan 1.4b step 1b). Change them only with her OK.
+// The screen lines that promise this email are in web/lib/wiredCopy.ts (LINK_SCOPE).
 //
 // Sent straight to Resend (like wired-delete's confirm email), never through the queue: at most ONE per address per
 // 24 hours, counted from a durable row in public.email_oneoff_log (campaign 'wired_results_link'; that table exists for
@@ -19,13 +19,13 @@ import { footer, SITE } from './wired-email-tx.ts';
 import { type Db, pg } from './wired-submit-flow.ts';
 import { signWiredToken } from './wired-token.ts';
 
-/** 🛑 DRAFT (2026-12-15): needs Camila's OK. [Nickname] = the child the quiz was for. */
-export const LINK_EMAIL_DRAFT = {
+/** APPROVED word for word 2026-12-15 ~14:09 CT (Camila typed "All 3 OK" in the NP chat; plan 1.4b step 1b). [Nickname] = the child the quiz was for. */
+export const LINK_EMAIL = {
   subject: "Your private link to [Nickname]'s results",
   preview: 'Your Wired quiz results, all in one place.',
   greeting: 'Hi,',
   lines: [
-    "Someone just took the Wired quiz for [Nickname] again with this email address. You already have [Nickname]'s results for this school year, so here is your private link to them.",
+    "Someone just took the Wired quiz for [Nickname] again with this email address. You already have [Nickname]'s results, so here is your private link to them.",
     '[button]',
     "It opens the results for every child you've taken the quiz for. Keep this email, and please don't share the link.",
     "Didn't take the quiz just now? Nothing has changed, and your children's results stay private. Just ignore this email.",
@@ -41,23 +41,23 @@ export function buildLinkEmail(o: { nickname: string; resultsToken: string }): {
   const fill = (s: string) => s.replace(/\[Nickname\]/g, o.nickname);
   const buttonUrl = `${SITE}/wired/results?t=${encodeURIComponent(o.resultsToken)}&${UTM}`;
   const p = (s: string) => `<p style="margin:0 0 16px 0;font-family:Georgia,serif;font-size:16px;line-height:1.6;color:${BRAND.text};">${esc(s)}</p>`;
-  const button = `<p style="margin:8px 0 24px 0;text-align:center;"><a href="${esc(buttonUrl)}" style="display:inline-block;background:#2C3E2D;color:#FFFFFF;font-family:Georgia,serif;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 26px;border-radius:4px;">${esc(LINK_EMAIL_DRAFT.button)}</a></p>`;
-  const foot = footer(LINK_EMAIL_DRAFT.footer);
-  const preview = fill(LINK_EMAIL_DRAFT.preview);
+  const button = `<p style="margin:8px 0 24px 0;text-align:center;"><a href="${esc(buttonUrl)}" style="display:inline-block;background:#2C3E2D;color:#FFFFFF;font-family:Georgia,serif;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 26px;border-radius:4px;">${esc(LINK_EMAIL.button)}</a></p>`;
+  const foot = footer(LINK_EMAIL.footer);
+  const preview = fill(LINK_EMAIL.preview);
   const html = emailShell(
-    `<span style="display:none;max-height:0;overflow:hidden;">${esc(preview)}</span>` + p(LINK_EMAIL_DRAFT.greeting) +
-      LINK_EMAIL_DRAFT.lines.map((s) => (s === '[button]' ? button : p(fill(s)))).join('') +
+    `<span style="display:none;max-height:0;overflow:hidden;">${esc(preview)}</span>` + p(LINK_EMAIL.greeting) +
+      LINK_EMAIL.lines.map((s) => (s === '[button]' ? button : p(fill(s)))).join('') +
       `<p style="margin:24px 0 0 0;font-family:Georgia,serif;font-size:16px;font-weight:bold;">Camila</p>` +
       `<p style="margin:4px 0 0 0;font-family:Georgia,serif;font-size:14px;">The Eden Institute</p>`,
     foot.html,
     { shopCard: false },
   );
   const text = [
-    LINK_EMAIL_DRAFT.greeting,
-    ...LINK_EMAIL_DRAFT.lines.map((s) => (s === '[button]' ? `${LINK_EMAIL_DRAFT.button}: ${buttonUrl}` : fill(s))),
+    LINK_EMAIL.greeting,
+    ...LINK_EMAIL.lines.map((s) => (s === '[button]' ? `${LINK_EMAIL.button}: ${buttonUrl}` : fill(s))),
     'Camila', 'The Eden Institute', '', foot.text,
   ].join('\n\n');
-  return { subject: fill(LINK_EMAIL_DRAFT.subject), html: tagEmailHtml(html, { medium: 'nurture', campaign: 'learner_quiz', content: 'results_link' }), text, buttonUrl };
+  return { subject: fill(LINK_EMAIL.subject), html: tagEmailHtml(html, { medium: 'nurture', campaign: 'learner_quiz', content: 'results_link' }), text, buttonUrl };
 }
 
 const FROM = 'Camila at The Eden Institute <hello@edeninstitute.health>';

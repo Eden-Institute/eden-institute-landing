@@ -29,7 +29,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { trackCta } from "@/lib/trackCta";
 import { getBank, getRetake, keepResultsToken, RETAKE_KEY, submitQuiz, WiredDark } from "../../lib/wiredApi";
-import { FAMILY_INTRO, FAMILY_QUESTIONS, LINK_SCOPE_DRAFT, LINK_SCOPE_PREVIOUS_YEAR_DRAFT, RANKING, RESULTS, SCREENS, fill } from "../../lib/wiredCopy";
+import { FAMILY_INTRO, FAMILY_QUESTIONS, LINK_SCOPE, LINK_SCOPE_PREVIOUS_YEAR, RANKING, RESULTS, SCREENS, fill } from "../../lib/wiredCopy";
 import WiredNotOpen from "./WiredNotOpen";
 import WiredMoment, { type MomentAnswer } from "./WiredMoment";
 import WiredV2Steps, { type V2Extra } from "./WiredV2Steps";
@@ -215,7 +215,7 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
   if (step === "saved_later") return card(<p className="font-body text-base">{RESULTS.savingFailed}</p>);
   if (step === "already") {
     return card(<p className="font-body text-base" role="status" data-wired-already>
-      {fill(earlierYear ? LINK_SCOPE_PREVIOUS_YEAR_DRAFT.alreadyHaveResults : LINK_SCOPE_DRAFT.alreadyHaveResults, { name: nickname.trim(), email: email.trim() })}
+      {fill(earlierYear ? LINK_SCOPE_PREVIOUS_YEAR.alreadyHaveResults : LINK_SCOPE.alreadyHaveResults, { name: nickname.trim(), email: email.trim() })}
     </p>);
   }
 
