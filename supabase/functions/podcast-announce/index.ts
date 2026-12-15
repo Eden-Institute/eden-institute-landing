@@ -34,7 +34,7 @@
 // render, test or send.
 //
 // SUPPRESSION: see recipients.ts. Global bounces/complaints on ANY list, plus
-// email_list_unsubscribes WHERE list = 'podcast', plus this campaign's send log.
+// email_list_unsubscribes WHERE list is 'podcast' or the show's own list (podcastOptOutLists), plus this campaign's send log.
 //
 // IDEMPOTENCY: founders_send_log (campaign, email) is claimed BEFORE each send, so a
 // crash drops at most one email instead of re-mailing from the crash point. A transient

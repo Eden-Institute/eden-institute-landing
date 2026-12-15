@@ -56,3 +56,26 @@ Deno.test('the senders sign the show list, not the old both-shows list', async (
   assert(unsub.includes('confirmPageUrl(route.token, parsed.list)'));
   assert(unsub.includes("resultPageUrl(ok ? 'done' : 'error', parsed.list)"));
 });
+
+// ── Round 2 (independent review of #949): behaviour, not source text ──
+import { applyUnsub } from './email-unsubscribe.ts';
+import { CCP_SENDER, EDEN_SENDER, senderForList, TTT_SENDER } from './podcast-shows.ts';
+
+Deno.test('the email FOOTER link carries a podcast list to the page; other lists keep today\'s link', async () => {
+  const ccp = await applyUnsub('<a href="{{UNSUB_URL}}">Unsubscribe</a>', 'mom@example.com', 'podcast_ccp');
+  assert(/\/unsubscribe\?token=[^"&]+&amp;list=podcast_ccp"|\/unsubscribe\?token=[^"&]+&list=podcast_ccp"/.test(ccp.html), ccp.html);
+  const ttt = await applyUnsub('<a href="{{UNSUB_URL}}">x</a>', 'mom@example.com', 'podcast_ttt');
+  assert(ttt.html.includes('list=podcast_ttt'));
+  const home = await applyUnsub('<a href="{{UNSUB_URL}}">x</a>', 'mom@example.com', 'homeschool');
+  assert(!home.html.includes('list='), home.html);
+  // The inbox one-click header stays the plain function link (the function reads the list from the token).
+  assert(!ccp.headers['List-Unsubscribe'].includes('list='));
+});
+
+Deno.test('each list sends from the right name', () => {
+  assertEquals(senderForList('podcast_ttt'), TTT_SENDER);
+  assertEquals(senderForList('podcast'), TTT_SENDER);
+  assertEquals(senderForList('podcast_ccp'), CCP_SENDER);
+  assertEquals(senderForList('homeschool'), EDEN_SENDER);
+  assertEquals(senderForList('podcast_ttt', CCP_SENDER), CCP_SENDER);
+});

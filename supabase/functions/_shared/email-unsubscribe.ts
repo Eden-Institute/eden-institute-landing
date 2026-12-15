@@ -58,6 +58,11 @@ export function podcastOptOutLists(show: 'ttt' | 'ccp'): EmailList[] {
   return ['podcast', PODCAST_SHOW_LIST[show]];
 }
 
+/** A podcast list (the old both-shows one or a show's own). Its footer link tells /unsubscribe which, so the page names the show. */
+export function isPodcastList(list: EmailList): boolean {
+  return list === 'podcast' || list === PODCAST_SHOW_LIST.ttt || list === PODCAST_SHOW_LIST.ccp;
+}
+
 export function isEmailList(value: unknown): value is EmailList {
   return typeof value === 'string' && value in EMAIL_LISTS;
 }
@@ -187,7 +192,9 @@ export async function applyUnsub(
   const token = await signUnsubToken(email, list);
   const oneClick = `${unsubEndpoint()}?token=${encodeURIComponent(token)}`;
   return {
-    html: html.split('{{UNSUB_URL}}').join(confirmPageUrl(token)),
+    // 2026-12-15 (review of #949): the footer link goes straight to /unsubscribe, so a podcast list rides along in
+    // it too, or the most common click would still read "Eden Institute emails". Other lists keep today's URL.
+    html: html.split('{{UNSUB_URL}}').join(confirmPageUrl(token, isPodcastList(list) ? list : undefined)),
     headers: {
       'List-Unsubscribe': `<${oneClick}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',

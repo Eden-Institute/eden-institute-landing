@@ -10,7 +10,7 @@ import { buildCcpWelcomeEmail, buildPodcastWelcomeEmail } from '../_shared/podca
 import { applyUnsub, type EmailList, PODCAST_SHOW_LIST } from '../_shared/email-unsubscribe.ts';
 import { tagEmailHtml, type EmailTag } from '../_shared/email-utm.ts';
 import { addContactToSegment, ensureSegments, setContactProperties, type ContactProperties } from '../_shared/resend-contacts.ts';
-import { CCP_SENDER, cleanPodcastShows, podcastSegments, podcastSource, sendsCcpWelcome, sendsTttWelcome } from '../_shared/podcast-shows.ts';
+import { CCP_SENDER, cleanPodcastShows, senderForList, podcastSegments, podcastSource, sendsCcpWelcome, sendsTttWelcome } from '../_shared/podcast-shows.ts';
 import { escapeHtml } from '../_shared/html-escape.ts';
 import { bumpRateBucket, clientIp } from '../_shared/rate-bucket.ts';
 import { pgrstFetch } from '../_shared/pgrst-retry.ts';
@@ -189,9 +189,8 @@ async function sendEmail(to: string, subject: string, html: string, list: EmailL
   const payload = {
     // The podcast list is its own brand; everything else stays The Eden Institute.
     // 2026-12-10: a Crunchy Christian Podcast welcome passes its own sender (fromOverride).
-    from: fromOverride ?? (list === 'podcast'
-      ? 'Tales & Table Talk <hello@edeninstitute.health>'
-      : 'Camila at The Eden Institute <hello@edeninstitute.health>'),
+    // 2026-12-15 (#949 review): the per-show lists keep their show's sender (senderForList, tested).
+    from: senderForList(list, fromOverride),
     reply_to: 'hello@edeninstitute.health',
     to: [to],
     subject,
