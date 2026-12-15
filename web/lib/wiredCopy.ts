@@ -279,10 +279,10 @@ export const OWN_QUESTIONS = {
 } as const;
 
 /**
- * 🛑 DRAFT, NOT YET APPROVED (2026-12-15, privacy fix "Wired results link hole"): Camila's OK is needed before this
- * ships. Change the words here only. A quiz sent without her own private link may open only the child just finished:
+ * APPROVED word for word 2026-12-15 ~12:58 CT (Camila typed "Both OK" in the NP chat; privacy fix "Wired results link
+ * hole"). Change the words here only, and only with her OK. A quiz sent without her own private link may open only the child just finished:
  *   - alreadyHaveResults: a repeat quiz for a child already done this school year (no results on screen; the private
- *     link is emailed to the address, supabase/functions/_shared/wired-link-email.ts, whose email words are DRAFT too);
+ *     link is emailed to the address, supabase/functions/_shared/wired-link-email.ts, whose EMAIL words are still DRAFT);
  *   - allChildrenByEmail: under the results of one child when other children are on file for that address.
  */
 export const LINK_SCOPE_DRAFT = {
