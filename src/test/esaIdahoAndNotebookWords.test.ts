@@ -50,7 +50,15 @@ describe("2026-12-14 corrections (Camila, \"Yes, all three\")", () => {
     const text = JSON.stringify(la);
     expect(text).not.toMatch(/Extra Student Notebook/);
     expect(la.statusLabel).toBe("Approved \u00b7 Starter Units orderable now");
-    expect(la.summary).toContain("printed sets and notebooks cannot be ordered there yet");
+    expect(la.summary).toContain("notebooks cannot be ordered there yet");
+  });
+
+  it("2026-12-15: Louisiana no longer promises the printed sets (Odyssey: not eligible)", () => {
+    const la = ESA_STATES.find((s) => s.slug === "louisiana")!;
+    const text = JSON.stringify(la);
+    expect(la.summary).toContain("printed curriculum sets are not offered in the LA GATOR marketplace");
+    expect(text).not.toMatch(/write back the day they open/);
+    expect(text).not.toMatch(/printed sets and notebooks cannot be ordered/);
   });
 
   it("West Virginia: the call happened, and nothing says approved", () => {
