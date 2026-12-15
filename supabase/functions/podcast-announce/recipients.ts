@@ -13,9 +13,13 @@
 //   3. alreadySent: founders_send_log rows for THIS campaign key, so "remaining"
 //      stays honest across batches. The claim at send time is the real guard.
 
+import { type PodcastShow, showsFromSource } from '../_shared/podcast-shows.ts';
+
 export interface SignupRow {
   email: string | null;
   first_name: string | null;
+  /** waitlist_signups.source: which show(s) the sign-up asked for (_shared/podcast-shows.ts showsFromSource). */
+  source?: string | null;
 }
 
 export interface Recipient {
@@ -32,10 +36,15 @@ export function selectPodcastRecipients(input: {
   globallySuppressed: Set<string>;
   podcastOptOuts: Set<string>;
   alreadySent: Set<string>;
+  /** Only sign-ups that asked for this show (2026-12-15). Omitted = the whole podcast list. */
+  show?: PodcastShow;
 }): Recipient[] {
   const seen = new Set<string>();
   const out: Recipient[] = [];
   for (const r of input.podcastRows) {
+    // A show filter: a family on the list for the other show only never gets this one. An address with
+    // two rows (one per show) is kept when ANY of its rows asked for this show.
+    if (input.show && !showsFromSource(r.source).includes(input.show)) continue;
     const email = normalizeEmail(r.email);
     if (!email || !email.includes('@')) continue;
     if (seen.has(email)) continue;

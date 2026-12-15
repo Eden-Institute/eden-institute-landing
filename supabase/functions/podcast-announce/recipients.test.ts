@@ -70,3 +70,31 @@ Deno.test('a blank first name is kept blank (the builder says "there")', () => {
   });
   assertEquals(out, [{ email: 'anon@example.com', first_name: '' }]);
 });
+
+Deno.test('a show filter keeps only sign-ups that asked for that show; both counts for each', () => {
+  const rows = [
+    { email: 'ttt-old@example.com', first_name: 'A', source: 'ttt_eden_page' },
+    { email: 'ccp@example.com', first_name: 'B', source: 'podcasts_page_ccp' },
+    { email: 'both@example.com', first_name: 'C', source: 'podcasts_page_both' },
+    { email: 'ttt-new@example.com', first_name: 'D', source: 'podcasts_page_ttt' },
+    { email: 'two-rows@example.com', first_name: 'E', source: 'ttt_site' },
+    { email: 'two-rows@example.com', first_name: 'E', source: 'podcasts_page_ccp' },
+  ];
+  const base = { podcastRows: rows, globallySuppressed: none(), podcastOptOuts: none(), alreadySent: none() };
+  assertEquals(selectPodcastRecipients({ ...base, show: 'ttt' }).map((r) => r.email),
+    ['ttt-old@example.com', 'both@example.com', 'ttt-new@example.com', 'two-rows@example.com']);
+  assertEquals(selectPodcastRecipients({ ...base, show: 'ccp' }).map((r) => r.email),
+    ['ccp@example.com', 'both@example.com', 'two-rows@example.com']);
+  assertEquals(selectPodcastRecipients(base).length, 5);
+});
+
+Deno.test('the show filter never overrides an opt-out', () => {
+  const out = selectPodcastRecipients({
+    podcastRows: [{ email: 'left@example.com', first_name: 'F', source: 'podcasts_page_ccp' }],
+    globallySuppressed: none(),
+    podcastOptOuts: new Set(['left@example.com']),
+    alreadySent: none(),
+    show: 'ccp',
+  });
+  assertEquals(out.length, 0);
+});
