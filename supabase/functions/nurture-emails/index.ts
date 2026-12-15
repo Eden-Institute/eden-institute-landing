@@ -1495,19 +1495,8 @@ ${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;
   return { subject: `How did the ${plant} week go?`, html };
 }
 
-// Day-7 A/B split (2026-11-16): a stable 50/50 by address, so a family keeps the same version
-// for both bands and on every retry. FNV-1a 32-bit over the trimmed, lowercased address; even
-// = A (9/24 copy, key magnet_checkin_<band>), odd = B (V2, key magnet_checkin_v2_<band>).
-// Lane FW's analysis script recomputes the same hash to put each reply in its arm, so do not
-// change this function while the test runs.
-function day7Variant(email: string): 'A' | 'B' {
-  let h = 0x811c9dc5;
-  for (const ch of email.trim().toLowerCase()) {
-    h ^= ch.codePointAt(0) ?? 0;
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h % 2 === 0 ? 'A' : 'B';
-}
+// The Day-7 A/B split (day7Variant, 2026-11-16) ended 2026-12-14: every family gets version A. The hash
+// (FNV-1a 32-bit over the trimmed, lowercased address, even = A) is kept in git history for reading old sends.
 
 // Lock #83 / Phase 3.1.2: drains public.magnet_email_queue. Week 2 (band-specific)
 // + Week 3-7 (band-agnostic). No quiz_completions row needed; first name comes
@@ -1664,15 +1653,11 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
         // to open, so the slot now carries a short personal check-in from Camila
         // that asks for a reply. Same number of emails, one better one. New key so
         // the dashboard never merges it with the old offer's numbers.
-        // 2026-11-16 A/B (founder): half get the 9/24 copy (A), half the one-word-reply
-        // version (B), split by address. Separate keys keep the two arms' numbers apart.
-        if (day7Variant(email) === 'B') {
-          built = buildFreeWeekCheckinEmailV2(row.first_name, band);
-          emailKey = `magnet_checkin_v2_${band}`;
-        } else {
-          built = buildFreeWeekCheckinEmail(row.first_name, band);
-          emailKey = `magnet_checkin_${band}`;
-        }
+        // 2026-11-16 to 2026-12-14 A/B: half got the 9/24 copy (A), half the one-word-reply version (B).
+        // Ended 2026-12-14 (Camila: "Yes, end the Day 7 test and keep A"): A 81 sent, 25 opened, 1 clicked,
+        // 1 replied; B 80 sent, 18 opened, 0 clicked, 0 replied. Every family now gets A, under its own key.
+        built = buildFreeWeekCheckinEmail(row.first_name, band);
+        emailKey = `magnet_checkin_${band}`;
       } else if (pos === 8) {
         // 2026-10-14 (founder-approved by inbox proof): the Day-10 Starter note, three days
         // after the check-in. Never to a family who already owns that band.
