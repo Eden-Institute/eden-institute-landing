@@ -15,7 +15,7 @@
 import { WIRED_PDF_COPY as COPY, type CopyItem } from "./wired-pdf-content.ts";
 import { BRAND, emailShell } from "./nurture-email-templates.ts";
 import { tagEmailHtml } from "./email-utm.ts";
-import { pilotVersion } from "./wired-email-tx.ts";
+import { pilotVersion, resendVersion } from "./wired-email-tx.ts";
 
 export type DeliveryKind = "blueprint" | "family_map";
 
@@ -85,10 +85,15 @@ function render(o: { preview: string; greeting: string; body: string[]; button: 
  * whenever the email shows its button (paid and pilot alike); the page moves the token to storage and strips it from
  * the address bar.
  */
-export function buildDeliveryEmail(kind: DeliveryKind, o: { firstName: string | null; nickname?: string; hasOwnAnswers?: boolean; pilot?: boolean; resultsToken?: string; childId?: string | null }): DeliveryEmail {
+export function buildDeliveryEmail(kind: DeliveryKind, o: { firstName: string | null; nickname?: string; hasOwnAnswers?: boolean; pilot?: boolean; resultsToken?: string; childId?: string | null; resend?: boolean }): DeliveryEmail {
   const it = items(kind);
   const v: Record<string, string> = { Nickname: o.nickname ?? "", "first name": o.firstName ?? "" };
-  const subject = fill(field(it, "Subject:"), v);
+  // A tester's Family Map re-sent because a later child was added (2026-12-14, ticket 1.4f): the approved re-send
+  // subject and first line, [Nickname] = that child. Pilot Family Map only; every other email is unchanged.
+  const resend = o.resend && o.pilot && kind === "family_map" ? resendVersion(it) : null;
+  if (o.resend && o.pilot && kind === "family_map" && !resend) throw new Error(`${KEYS[kind]}: no approved re-send version`);
+  if (resend && !o.nickname) throw new Error(`${KEYS[kind]}: a re-send needs the added child's nickname`);
+  const subject = fill(resend ? resend.subject : field(it, "Subject:"), v);
   const preview = fill(field(it, "Preview:"), v);
   const [btnLabel, btnTarget] = field(it, "Button:").split(" -> ");
 
@@ -101,7 +106,7 @@ export function buildDeliveryEmail(kind: DeliveryKind, o: { firstName: string | 
     if (!pilot.firstLine) throw new Error(`${KEYS[kind]}: the pilot first line is missing from its note`);
     // The first line after the greeting is the one the pilot version replaces ("Thank you! ...").
     if (!/^Thank you!/.test(body[0] ?? "")) throw new Error(`${KEYS[kind]}: the first line is not the one the pilot version replaces`);
-    body = [pilot.firstLine, ...body.slice(1)];
+    body = [resend ? resend.firstLine : pilot.firstLine, ...body.slice(1)];
   }
   if (kind === "family_map" && o.hasOwnAnswers) {
     body = body.filter((s) => !/^One quick step:/.test(s) && s !== "[button]" && !/^As soon as you finish/.test(s));

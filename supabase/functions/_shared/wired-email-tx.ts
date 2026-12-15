@@ -90,6 +90,19 @@ export function pilotVersion(items: CopyItem[], name: string): { firstLine: stri
   return { firstLine, footerSentence: footer.split(DELETE_PART)[0].trim() };
 }
 
+/**
+ * The re-send version of the pilot Family Map email (APPROVED by Camila 2026-12-14, ticket 1.4f): its subject and first
+ * line, read word for word from the approved note. Null when the email has no re-send version.
+ */
+export function resendVersion(items: CopyItem[]): { subject: string; firstLine: string } | null {
+  const note = items.find((i) => i.t === "li" && i.s.startsWith("Re-send version"));
+  if (!note) return null;
+  const subject = note.s.match(/the subject is "([^"]+)"/)?.[1];
+  const firstLine = note.s.match(/the first line is "([^"]+)"/)?.[1];
+  if (!subject || !firstLine) throw new Error("Re-send version: subject or first line missing from its note");
+  return { subject, firstLine };
+}
+
 /** The paid footer line with its first sentence swapped for the pilot sentence; the rest of the line is unchanged. */
 export function pilotFooterLine(paidLine: string, pilotSentence: string): string {
   const at = paidLine.indexOf(DELETE_PART);

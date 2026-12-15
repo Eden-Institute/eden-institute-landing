@@ -360,3 +360,18 @@ Camila
 The Eden Institute
 
 - First sends if built in time: Survey 3 Miranda ~Mon 12/14 (her drip #6 is Sun 12/13), Annette ~Mon 12/14 is a drip morning so Tue 12/15; retake Miranda ~Wed 12/30.
+
+## 12. A tester's 3rd child (APPROVED by Camila 2026-12-14, LNP chat, "Yes, let the free Family Map cover up to 5"; ticket 1.4f)
+
+Testers only (buying is closed for them). Everyone else keeps the approved price line and both buy buttons. The free Family Map covers up to 5 children, whenever each child is added.
+
+### 3rd child, before Survey 2
+[Nickname]'s top wiring is [Wiring]. Finish Surveys 1 and 2 to open [Nickname]'s full results. Your free Family Map covers up to 5 children.
+
+Button: Go to my surveys
+
+### Under "Take it for another child", once 2 children are in
+Your free Family Map covers up to 5 children.
+
+### A 6th child
+[Nickname]'s top wiring is [Wiring]. Your free Family Map covers 5 children, and all 5 are in.

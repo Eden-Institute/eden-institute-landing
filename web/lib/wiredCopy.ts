@@ -10,6 +10,7 @@
 //     2026-11-19 2:19 PM CT; the child step's "Which school year are you choosing curriculum for?" approved
 //     2026-11-22) and its "Mom's own questions box" (approved 2026-11-21 ~8:58-9:06 AM CT)
 //   - the 9 write-ups: web/lib/wiredWriteups.ts (generated from the approved file)
+//   - docs/wired-copy/Wired_Quiz_Pilot_Pieces.md section 12 (a tester's 3rd child, approved 2026-12-14, ticket 1.4f)
 // Placeholders: {name} = [Nickname], {wiring} = [Wiring], {approach} = [Approach],
 // {description} = [its one-line description], {a} {b} {c} = [A] [B] [C], {state} = [State].
 // src/test/wiredCopy.test.ts puts each placeholder back and checks the string is in the approved
@@ -42,6 +43,8 @@ export const SCREENS = {
   anotherChild: "Take it for another child",
   anotherChildFree: "Your 2nd child's results are free too.",
   anotherChildPaid: "Results for a 3rd child unlock with a Blueprint or the Family Map.",
+  /** Testers only (buy_closed), once 2 children are in (Wired_Quiz_Pilot_Pieces.md section 12, approved 2026-12-14, ticket 1.4f). */
+  anotherChildTester: "Your free Family Map covers up to 5 children.",
 } as const;
 
 export const RESULTS = {
@@ -64,6 +67,10 @@ export const RESULTS = {
   thirdChild: "{name}'s top wiring is {wiring}. Your quiz includes free results for 2 children, so to see {name}'s full results, unlock them with a Blueprint ($19) or the Family Map ($47).",
   thirdChildBlueprint: "Unlock with a Blueprint ($19)",
   thirdChildFamilyMap: "Unlock with the Family Map ($47)",
+  /** Testers only (buy_closed), Wired_Quiz_Pilot_Pieces.md section 12 (approved 2026-12-14, ticket 1.4f): no prices. */
+  thirdChildTesterSurveys: "{name}'s top wiring is {wiring}. Finish Surveys 1 and 2 to open {name}'s full results. Your free Family Map covers up to 5 children.",
+  thirdChildTesterButton: "Go to my surveys",
+  thirdChildTesterFull: "{name}'s top wiring is {wiring}. Your free Family Map covers 5 children, and all 5 are in.",
   savingFailed: "We saved your answers. Your results are on their way by email.",
   approachHeading: "Approaches with room for {name}'s wiring",
   approachLine: "{approach}: {description} It gives room to {name}'s {a} and {b} sides.",
