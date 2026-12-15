@@ -15,6 +15,10 @@
 // Wired v2 (2026-12-09, item 7): WiredHomeBlock right under the heading and intro (headline, Is this [Nickname]?, side +
 // pair blurb, asking / needs to hear, on a hard day, the wheel, Wired like [Nickname], the share card) when the server
 // sends `home`; the approved top-3 write-ups, chart, tips, matches and offers follow unchanged.
+// 2026-12-14 (ticket 1.4f, Camila: "Yes, let the free Family Map cover up to 5"): a TESTER's locked child (buy_closed)
+// gets the approved tester words picked by wired-results' `pilot_lock` (no prices): before Survey 2 the surveys line +
+// "Go to my surveys" (her tester page), with 5 covered the "all 5 are in" line; and under "Take it for another child"
+// she reads the Family Map line, not the Blueprint one. Everyone else: unchanged (price line + both buy buttons).
 
 import { useEffect, useState } from "react";
 import { getMatches, getResults, RESULTS_KEY, savedResultsToken, startWiredCheckout, WiredDark, wiredIsDark, writeStore, type WiredBuy } from "../../lib/wiredApi";
@@ -24,6 +28,7 @@ import { upperBandOf, type UpperBand } from "../../lib/bandWaitlist";
 import BandWaitlistModal from "./BandWaitlistModal";
 import WiredOwnQuestions from "./WiredOwnQuestions";
 import WiredPilotNextStep from "./WiredPilotNextStep";
+import { pilotPageUrl } from "../../../supabase/functions/_shared/wired-pilot-next-step";
 import { APPROACHES, COMING_SOON_912, REASONS, RESULTS, SCREENS, TIP_LABELS, TIPS, fill, type TipKind } from "../../lib/wiredCopy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import { Observers, type RaterView, SideBySide, TeenLink } from "./WiredRaterPanels";
@@ -50,6 +55,8 @@ interface ChildResults {
   home?: Home; pair_blurb?: string | null;
   /** Wired v2 (12/9): [Nickname]'s turn (grades 3-5); kid_turn = the child's own top 3 once done. */
   kid_turn_allowed?: boolean; kid_turn?: { top3: Domain[] } | null;
+  /** Testers only, a locked child (ticket 1.4f): which approved tester words it gets. Absent for everyone else. */
+  pilot_lock?: "surveys" | "full" | null;
 }
 
 const TIP_ORDER: TipKind[] = ["try_today", "low_prep", "together"];
@@ -270,10 +277,27 @@ export default function WiredResults() {
   const pilotBox = token ? <WiredPilotNextStep token={token} /> : null;
 
   if (!child.unlocked) {
+    const wiring = child.preview ? wname(child.preview.top_wiring) : "";
+    // A tester (buy_closed) whose free Family Map covers this child once she finishes the surveys, or whose 5 are in.
+    if (buyClosed && child.pilot_lock === "surveys") {
+      return wrap(<>
+        {pilotBox}
+        {tabs}
+        <p className="text-base">{fill(RESULTS.thirdChildTesterSurveys, { name, wiring })}</p>
+        {token && <a href={pilotPageUrl(token)} className={`${btn} mt-5`} style={forest} data-wired-pilot-surveys>{RESULTS.thirdChildTesterButton}</a>}
+      </>);
+    }
+    if (buyClosed && child.pilot_lock === "full") {
+      return wrap(<>
+        {pilotBox}
+        {tabs}
+        <p className="text-base">{fill(RESULTS.thirdChildTesterFull, { name, wiring })}</p>
+      </>);
+    }
     return wrap(<>
       {pilotBox}
       {tabs}
-      <p className="text-base">{fill(RESULTS.thirdChild, { name, wiring: child.preview ? wname(child.preview.top_wiring) : "" })}</p>
+      <p className="text-base">{fill(RESULTS.thirdChild, { name, wiring })}</p>
       {!buyClosed && (<>
         <div className="flex flex-wrap gap-3 mt-5">
           <button type="button" className={btn} style={forest} disabled={!!buying} onClick={() => buy("blueprint", [child.child_id])}>{RESULTS.thirdChildBlueprint}</button>
@@ -441,7 +465,7 @@ export default function WiredResults() {
 
     <section className="mt-8">
       <a href="/wired" className={btn} style={forest}>{SCREENS.anotherChild}</a>
-      <p className="text-sm mt-2">{children.filter((c) => c.unlocked).length < 2 ? SCREENS.anotherChildFree : SCREENS.anotherChildPaid}</p>
+      <p className="text-sm mt-2">{children.filter((c) => c.unlocked).length < 2 ? SCREENS.anotherChildFree : buyClosed ? SCREENS.anotherChildTester : SCREENS.anotherChildPaid}</p>
     </section>
 
     <section className="mt-8">
