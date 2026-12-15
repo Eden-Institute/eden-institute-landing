@@ -28,13 +28,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { trackCta } from "@/lib/trackCta";
-import { getBank, getRetake, submitQuiz, WiredDark, writeStore, RESULTS_KEY } from "../../lib/wiredApi";
-import { FAMILY_INTRO, FAMILY_QUESTIONS, RANKING, RESULTS, SCREENS, fill } from "../../lib/wiredCopy";
+import { getBank, getRetake, keepResultsToken, RETAKE_KEY, submitQuiz, WiredDark } from "../../lib/wiredApi";
+import { FAMILY_INTRO, FAMILY_QUESTIONS, LINK_SCOPE, LINK_SCOPE_PREVIOUS_YEAR, RANKING, RESULTS, SCREENS, fill } from "../../lib/wiredCopy";
 import WiredNotOpen from "./WiredNotOpen";
 import WiredMoment, { type MomentAnswer } from "./WiredMoment";
 import WiredV2Steps, { type V2Extra } from "./WiredV2Steps";
 
-type Step = "checking" | "welcome" | "child" | "scenario" | "frequency" | "family" | "ranking" | "v2" | "email" | "saving" | "saved_later" | "dark" | "error";
+type Step = "checking" | "welcome" | "child" | "scenario" | "frequency" | "family" | "ranking" | "v2" | "email" | "saving" | "saved_later" | "already" | "dark" | "error";
 
 interface PublicBank {
   version: string;
@@ -54,7 +54,6 @@ const forest = { backgroundColor: "hsl(var(--eden-forest))", color: "hsl(var(--e
 const choice = "w-full text-left font-body text-base rounded-md border px-4 py-3 mt-3 transition-colors";
 const choiceStyle = (on: boolean) => ({ borderColor: "hsl(var(--eden-gold) / 0.6)", backgroundColor: on ? "hsl(var(--eden-cream))" : "transparent" });
 
-const RETAKE_KEY = "eden_wired_retake";
 /** The July link's ?r=: kept for this tab only and removed from the address bar before anything reads it. */
 function takeRetake(): string | null {
   try {
@@ -105,6 +104,8 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
   const [email, setEmail] = useState("");
   const [firstName, setFirstName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // A repeat for a child from an EARLIER school year (wired-submit this_year: false): the line without "this school year".
+  const [earlierYear, setEarlierYear] = useState(false);
   const name = nickname.trim() || "your child";
   const oneChild = family.kids === "1";
   const rankOptions = useMemo(() => RANKING.options.filter(([code]) => !(oneChild && code === "siblings")), [oneChild]);
@@ -177,10 +178,13 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
       if (status === 200 || status === 409) { try { window.sessionStorage.removeItem(RETAKE_KEY); } catch { /* nothing kept */ } }
       const token = (data as { token?: string }).token;
       if ((status === 200 || status === 409) && token) {
-        writeStore(RESULTS_KEY, token);
+        keepResultsToken(token); // never replaces a family-wide link saved on this device
         window.location.assign("/wired/results");
         return;
       }
+      // 2026-12-15 privacy fix: a repeat quiz sent without her own private link gets no link on screen; the server
+      // emails her private link to the address instead. Nothing is saved on this device.
+      if (status === 409) { setEarlierYear((data as { this_year?: boolean }).this_year === false); return setStep("already"); }
       if (status === 502) return setStep("saved_later");
       if (status === 429) {
         setError((data as { message?: string }).message ?? "Please try again a little later.");
@@ -209,6 +213,11 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
   if (step === "checking") return card(<p className="font-body text-base">Loading...</p>);
   if (step === "dark") return <WiredNotOpen />;
   if (step === "saved_later") return card(<p className="font-body text-base">{RESULTS.savingFailed}</p>);
+  if (step === "already") {
+    return card(<p className="font-body text-base" role="status" data-wired-already>
+      {fill(earlierYear ? LINK_SCOPE_PREVIOUS_YEAR.alreadyHaveResults : LINK_SCOPE.alreadyHaveResults, { name: nickname.trim(), email: email.trim() })}
+    </p>);
+  }
 
   if (step === "welcome") {
     return card(<>

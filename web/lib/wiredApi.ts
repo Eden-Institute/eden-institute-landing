@@ -43,7 +43,49 @@ export class WiredDark extends Error {}
 
 export interface WiredResponse<T> { status: number; data: T }
 
-type CallInit = { method: "GET" | "POST"; query?: string; body?: unknown; cred?: unknown; noPass?: boolean };
+type CallInit = { method: "GET" | "POST"; query?: string; body?: unknown; cred?: unknown; noPass?: boolean; extra?: Record<string, string> };
+
+// ── 2026-12-15 privacy fix (results link hole): her own family link vs the one-child link ──
+// The quiz screen now gets a link for the ONE child just finished unless the save proves her own family. Her saved
+// results link rides in its own header (x-wired-results), so a pilot or preview pass never hides it, and her July
+// retake link (x-wired-retake) proves that one child. A one-child link never replaces a family-wide one on the device:
+// it is kept for this tab only (SCREEN_KEY, sessionStorage) and the results page reads it first.
+export const SCREEN_KEY = "eden_wired_screen";
+export const RETAKE_KEY = "eden_wired_retake";
+
+/** What a results link opens, read from its own (signed, not secret) payload; the server still checks every link. */
+export function linkScope(token: string | null): "family" | "child" | null {
+  if (!token) return null;
+  try {
+    const p = JSON.parse(atob(token.split(".")[0].replace(/-/g, "+").replace(/_/g, "/")));
+    if (p?.p !== "results") return null;
+    return typeof p.c === "string" ? "child" : "family";
+  } catch {
+    return null;
+  }
+}
+function readSession(k: string): string | null {
+  try { return window.sessionStorage.getItem(k); } catch { return null; }
+}
+function writeSession(k: string, v: string | null): void {
+  try { if (v === null) window.sessionStorage.removeItem(k); else window.sessionStorage.setItem(k, v); } catch { /* nothing kept */ }
+}
+/**
+ * Keep the link wired-submit gave: a family-wide one is saved for good; a one-child one is saved only when no
+ * family-wide link is saved on this device, else it is kept for this tab only.
+ */
+export function keepResultsToken(token: string): void {
+  if (linkScope(token) === "child" && linkScope(readStore(RESULTS_KEY)) === "family") {
+    writeSession(SCREEN_KEY, token);
+    return;
+  }
+  writeSession(SCREEN_KEY, null);
+  writeStore(RESULTS_KEY, token);
+}
+/** The link the results page opens: this tab's one-child link first, else the saved one. */
+export const screenResultsToken = () => readSession(SCREEN_KEY) || readStore(RESULTS_KEY);
+/** An emailed link (?t=) arrived: it is saved, and this tab's one-child link is dropped. */
+export const forgetScreenToken = () => writeSession(SCREEN_KEY, null);
 
 /** The x-wired-pass value for a call: her pilot pass, else the call's own link, else her saved results token. */
 export function testerPass(cred?: unknown): string | null {
@@ -60,6 +102,7 @@ async function call<T>(fn: string, init: CallInit): Promise<WiredResponse<T>> {
     const tp = testerPass(init.cred);
     if (tp) headers["x-wired-pass"] = tp;
   }
+  if (init.extra) for (const [k, v] of Object.entries(init.extra)) headers[k] = v;
   const res = await fetch(`${BASE}/${fn}${init.query ?? ""}`, {
     method: init.method,
     headers,
@@ -77,7 +120,16 @@ export const nextQuizStep = (body: { bank_version: string; answers: unknown; por
 /** v2 (12/9): [Nickname]'s turn (grades 3-5), by her results token: the 9 rounds, then her child's picks. */
 export const kidTurn = (body: { action: "bank" | "submit"; token: string; child_id: string; picks?: Record<string, string>; started_at?: string | null }) =>
   call<Record<string, unknown>>("wired-kid", { method: "POST", body, cred: body.token });
-export const submitQuiz = (body: unknown) => call<Record<string, unknown>>("wired-submit", { method: "POST", body, cred: (body as { token?: unknown })?.token });
+/** The quiz save. Her saved results link (x-wired-results) and this tab's July retake link (x-wired-retake) go along as
+ *  proof of her own family / that one child (2026-12-15), whatever pass rides in x-wired-pass. */
+export const submitQuiz = (body: unknown) => {
+  const extra: Record<string, string> = {};
+  const saved = readStore(RESULTS_KEY);
+  if (saved) extra["x-wired-results"] = saved;
+  const retake = readSession(RETAKE_KEY);
+  if (retake) extra["x-wired-retake"] = retake;
+  return call<Record<string, unknown>>("wired-submit", { method: "POST", body, cred: (body as { token?: unknown })?.token, extra });
+};
 export const getResults = (token: string, childId?: string) =>
   call<Record<string, unknown>>("wired-results", { method: "POST", body: { token, ...(childId ? { child_id: childId } : {}) }, cred: token });
 export const getMatches = (body: unknown) => call<Record<string, unknown>>("wired-matches", { method: "POST", body, cred: (body as { token?: unknown })?.token });

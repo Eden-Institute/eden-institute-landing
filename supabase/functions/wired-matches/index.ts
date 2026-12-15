@@ -12,6 +12,7 @@ import { cleanRanking, type FamilyAnswers, prefsFromAnswers } from '../_shared/w
 import { approvedCurricula, type Db, esaRows, helpfulExtraRows, matchDisplayRows, pg } from '../_shared/wired-submit-flow.ts';
 import { pickHelpfulExtras, withDisplay } from '../_shared/wired-display.ts';
 import { verifyWiredToken } from '../_shared/wired-token.ts';
+import { grantCovers } from '../_shared/wired-link-scope.ts';
 import { wiredJson } from '../_shared/wired-gate.ts';
 import { wiredTesterGate } from '../_shared/wired-pilot-pass.ts';
 import { keptPrefs } from '../_shared/wired-prefs-privacy.ts';
@@ -38,6 +39,8 @@ Deno.serve(async (req) => {
   }
   if (!grant) return wiredJson(401, { error: 'invalid_or_expired_link' });
   if (typeof body.child_id !== 'string' || !UUID_RE.test(body.child_id)) return wiredJson(400, { error: 'child_id is required' });
+  // 2026-12-15: a one-child link opens only its own child (_shared/wired-link-scope.ts).
+  if (!grantCovers(grant, body.child_id)) return wiredJson(404, { error: 'not_found' });
 
   const f = body.filters && typeof body.filters === 'object' ? body.filters : {};
   const state = typeof f.state === 'string' && STATE_RE.test(f.state) ? f.state.toUpperCase() : null;
@@ -75,8 +78,10 @@ Deno.serve(async (req) => {
     // Remember her latest filters, ranking and state (the only writer of wired_family_prefs). The state is kept ONLY
     // while the ESA box is ticked (privacy page section 10, approved 11/19: "your state only if you tick the ESA
     // box"); the page still sends it after an untick, so it is dropped here, in both columns (2026-12-11).
+    // 2026-12-15: only her family link saves them (a one-child link is all a quiz sent without her own link gets, and
+    // that never writes the family's saved filters or state).
     const kept = keptPrefs(filters, state);
-    await pg(db, 'wired_family_prefs?on_conflict=family_id', {
+    if (!grant.childId) await pg(db, 'wired_family_prefs?on_conflict=family_id', {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify({ family_id: grant.familyId, filters: kept.filters, priority_ranking: ranking, state: kept.state, updated_at: new Date().toISOString() }),
