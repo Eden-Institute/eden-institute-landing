@@ -54,7 +54,14 @@ Deno.serve(async (req) => {
     return wiredJson(500, { error: 'server_misconfigured' });
   }
   if (!grant) return wiredJson(401, { error: 'invalid_or_expired_link' });
-  const only = typeof body.child_id === 'string' && UUID_RE.test(body.child_id) ? body.child_id : null;
+  // 2026-12-15 privacy fix: a one-child link (what the quiz screen gets without her own link) opens that child ONLY,
+  // whatever child_id the page asks for, and none of the family's own fields (her first name, another child's
+  // Blueprint name, her own questions). `more_children` says other children are on file, so the page can point her to
+  // the private link we email (never which ones).
+  const scoped = grant.childId ?? null;
+  const asked = typeof body.child_id === 'string' && UUID_RE.test(body.child_id) ? body.child_id : null;
+  if (scoped && asked && asked !== scoped) return wiredJson(404, { error: 'not_found' });
+  const only = scoped ?? asked;
 
   const db: Db = { url: Deno.env.get('SUPABASE_URL') ?? '', key: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '' };
   try {
@@ -75,8 +82,8 @@ Deno.serve(async (req) => {
     const [extraRows, curricula, family_map_upgrade, own] = await Promise.all([
       anyUnlocked ? helpfulExtraRows(db) : Promise.resolve([]),
       anyUnlocked ? approvedCurricula(db) : Promise.resolve([] as MatchCurriculum[]),
-      familyMapUpgradeFor(db, grant.familyId),
-      familyMapOwnQuestions(db, grant.familyId),
+      scoped ? Promise.resolve(null) : familyMapUpgradeFor(db, grant.familyId),
+      scoped ? Promise.resolve({ has_family_map: false, own_questions_answered: false }) : familyMapOwnQuestions(db, grant.familyId),
     ]);
     for (const k of kids ?? []) {
       const res = await pg<{ quiz_year: number; blended_scores: Scores; top3: Domain[]; renaissance: boolean; matches_snapshot: { matches?: Match[]; coming_soon?: { name: string; eden_band: string | null }[] } | null }[]>(
@@ -140,6 +147,13 @@ Deno.serve(async (req) => {
         teen_link_allowed: k.unlocked_via !== null && k.grade >= 9,
         ...(locks.has(k.id) ? { pilot_lock: locks.get(k.id) } : {}),
         observers_allowed: k.unlocked_via === 'blueprint' || k.unlocked_via === 'family_map' || k.unlocked_via === 'pilot',
+      });
+    }
+    if (scoped) {
+      const others = await pg<{ id: string }[]>(db, `wired_children?family_id=eq.${grant.familyId}&removed_at=is.null&id=neq.${scoped}&select=id&limit=1`);
+      return wiredJson(200, {
+        first_name: null, children, family_map_upgrade: null, has_family_map: false, own_questions_answered: false,
+        buy_closed: access.via === 'tester', link_scope: 'child', more_children: (others ?? []).length > 0,
       });
     }
     return wiredJson(200, { first_name: fam[0].first_name, children, family_map_upgrade, has_family_map: own.has_family_map, own_questions_answered: own.own_questions_answered, buy_closed: access.via === 'tester' });

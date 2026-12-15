@@ -156,15 +156,17 @@ export async function queueFamilyMapUpdate(db: Db, familyId: string, email: stri
 /**
  * Her own questions sent from her private results page carry her results token, not an email (the page never holds
  * it). For that form ({set: 'adult', token}) the family's own email is read from the token's family and the token is
- * dropped (so a dead-lettered copy carries no token). Any other body comes back unchanged; a bad or expired token, or
- * a family that no longer exists, gives null (401).
+ * dropped (so a dead-lettered copy carries no token). Any other body comes back unchanged; a bad or expired token, a
+ * one-child link (2026-12-15), or a family that no longer exists, gives null (401).
  */
 export async function adultBodyFromToken(db: Db, body: unknown): Promise<unknown | null> {
   if (!body || typeof body !== 'object') return body;
   const b = body as Record<string, unknown>;
   if (b.set !== 'adult' || b.token === undefined) return body;
   const grant = await verifyWiredToken(b.token, 'results');
-  if (!grant) return null;
+  // 2026-12-15 privacy fix: her own questions only with HER family link. A one-child link (what the quiz screen holds
+  // after a quiz sent without her own link) never opens them.
+  if (!grant || grant.childId) return null;
   const fam = (await pg<{ email: string }[]>(db, `wired_families?id=eq.${grant.familyId}&select=email&limit=1`))?.[0];
   if (!fam?.email) return null;
   const { token: _token, first_name: _first, ...rest } = b;

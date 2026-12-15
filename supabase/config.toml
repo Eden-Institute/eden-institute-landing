@@ -312,7 +312,7 @@ verify_jwt = true
 [functions.list-announce]
 verify_jwt = true
 
-# podcast-announce mails the whole Tales & Table Talk list (punch #307). Same rule as
+# podcast-announce mails the podcast list one show at a time (punch #307; per show 2026-12-15). Same rule as
 # list-announce: service-role only via _shared/require-service-role.ts, and verify_jwt
 # MUST stay true.
 [functions.podcast-announce]

@@ -230,3 +230,34 @@ Deno.test("live (no e2e): a real family with an outside address still buys as be
   assertEquals(r.status, 200);
   assertEquals(r.params!.customer_email, "mom@example.com");
 });
+
+// 2026-12-15 (Wired results link hole, round 2): a one-child link buys only a Blueprint for its own child, and every
+// refusal to it is the same line (never the cart size, a too-many-children note, or what the family already owns).
+Deno.test("a one-child link: a Blueprint for its own child only; anything family-wide gets one refusal that reveals nothing", async () => {
+  const one = await signWiredToken({ familyId: FAM, purpose: "results", childId: K2 });
+  const ok = await run({ token: one, product: "blueprint", child_ids: [K2] });
+  assertEquals(ok.status, 200);
+  assertEquals((ok.db.inserted.wired_pending_checkouts[0] as Record<string, unknown>).child_ids, [K2]);
+  const refused = [
+    await run({ token: one, product: "family_map" }),                         // would cover every child
+    await run({ token: one, product: "family_map", child_ids: [K2] }),
+    await run({ token: one, product: "blueprint_upgrade", child_ids: [K2] }),
+    await run({ token: one, product: "family_map_upgrade" }),
+    await run({ token: one, product: "blueprint", child_ids: [K1] }),          // another child
+    await run({ token: one, product: "blueprint", child_ids: [K2, K1] }),
+  ];
+  // what she already owns: a Family Map this year, or this child's Blueprint, answers the same line
+  const rows = baseRows();
+  rows.wired_buyers = [{ family_id: FAM, quiz_year: 2026, product: "family_map", refunded_at: null, disputed_at: null }];
+  refused.push(await run({ token: one, product: "blueprint", child_ids: [K2] }, { rows }));
+  const rows2 = baseRows();
+  rows2.wired_unlocks = [{ family_id: FAM, child_id: K2, product: "blueprint", granted_at: "2026-09-01T00:00:00Z" }];
+  refused.push(await run({ token: one, product: "blueprint", child_ids: [K2] }, { rows: rows2 }));
+  for (const r of refused) {
+    assertEquals([r.status, r.body.code, r.body.error], [403, "WIRED_FAMILY_LINK_NEEDED", "To buy this, open the private link we emailed you."]);
+    assertEquals(r.params, null, "never reaches Stripe");
+    assertEquals(r.db.inserted.wired_pending_checkouts, undefined);
+  }
+  // her family link is unchanged
+  assertEquals((await run({ token, product: "family_map" })).status, 200);
+});
