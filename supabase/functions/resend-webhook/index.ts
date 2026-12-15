@@ -50,6 +50,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { decodeBase64 } from "https://deno.land/std@0.224.0/encoding/base64.ts";
 import { parseTopicsUpdate, type TopicsUpdate } from "../_shared/email-topics.ts";
+import { redactClickEvent, redactPrivateLink } from "../_shared/email-link-redact.ts";
 
 const RESEND_WEBHOOK_SECRET = Deno.env.get("RESEND_WEBHOOK_SECRET") ?? "";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -204,7 +205,8 @@ async function logEngagementEvent(event: ResendEvent): Promise<Response> {
     ? (() => {
         const click = (data as { click?: { link?: unknown } }).click;
         const link = click?.link;
-        return typeof link === "string" ? link : null;
+        // 2026-12-15: stored with the private part removed (a results link opens her children's results).
+        return typeof link === "string" ? redactPrivateLink(link) : null;
       })()
     : null;
 
@@ -230,7 +232,7 @@ async function logEngagementEvent(event: ResendEvent): Promise<Response> {
     email_key: emailKey,
     clicked_url: clickedUrl,
     occurred_at: occurredAt,
-    raw: event as unknown as Record<string, unknown>,
+    raw: redactClickEvent(event) as unknown as Record<string, unknown>, // the same link, redacted, in the raw copy
   });
 
   // 23505 = unique_violation → a duplicate redelivery; that's success for us.

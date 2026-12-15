@@ -278,7 +278,19 @@ export const OWN_QUESTIONS = {
   done: "Thank you! Your complete Family Map is on its way to your inbox.",
 } as const;
 
+/**
+ * 🛑 DRAFT, NOT YET APPROVED (2026-12-15, privacy fix "Wired results link hole"): Camila's OK is needed before this
+ * ships. Change the words here only. A quiz sent without her own private link may open only the child just finished:
+ *   - alreadyHaveResults: a repeat quiz for a child already done this school year (no results on screen; the private
+ *     link is emailed to the address, supabase/functions/_shared/wired-link-email.ts, whose email words are DRAFT too);
+ *   - allChildrenByEmail: under the results of one child when other children are on file for that address.
+ */
+export const LINK_SCOPE_DRAFT = {
+  alreadyHaveResults: "You already have results for {name} this school year. We just emailed your private link to {email}.",
+  allChildrenByEmail: "To see all your children together, open the private link we emailed you.",
+} as const;
+
 /** Fill the {placeholders} in an approved string. */
 export function fill(s: string, vars: Record<string, string>): string {
-  return s.replace(/\{(name|wiring|approach|description|a|b|c|state)\}/g, (m, k: string) => (k in vars ? vars[k] : m));
+  return s.replace(/\{(name|wiring|approach|description|a|b|c|state|email)\}/g, (m, k: string) => (k in vars ? vars[k] : m));
 }

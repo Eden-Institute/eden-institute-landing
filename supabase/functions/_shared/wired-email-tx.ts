@@ -51,7 +51,7 @@ export interface TxEmail { subject: string; preview: string; html: string; text:
 
 /** The footer, rendered from the approved line: one row per " · " part, the address placeholder filled,
  *  and "Unsubscribe from these emails" / "Delete my quiz data" turned into links wherever they appear. */
-function footer(line: string): { html: string; text: string; unsubscribe: boolean } {
+export function footer(line: string): { html: string; text: string; unsubscribe: boolean } {
   const ADDR = /\[business name and mailing address[^\]]*\]/;
   const MARK = "@@ADDRESS@@";
   const UNSUB = "Unsubscribe from these emails";

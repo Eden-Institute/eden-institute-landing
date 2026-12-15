@@ -29,12 +29,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { trackCta } from "@/lib/trackCta";
 import { getBank, getRetake, submitQuiz, WiredDark, writeStore, RESULTS_KEY } from "../../lib/wiredApi";
-import { FAMILY_INTRO, FAMILY_QUESTIONS, RANKING, RESULTS, SCREENS, fill } from "../../lib/wiredCopy";
+import { FAMILY_INTRO, FAMILY_QUESTIONS, LINK_SCOPE_DRAFT, RANKING, RESULTS, SCREENS, fill } from "../../lib/wiredCopy";
 import WiredNotOpen from "./WiredNotOpen";
 import WiredMoment, { type MomentAnswer } from "./WiredMoment";
 import WiredV2Steps, { type V2Extra } from "./WiredV2Steps";
 
-type Step = "checking" | "welcome" | "child" | "scenario" | "frequency" | "family" | "ranking" | "v2" | "email" | "saving" | "saved_later" | "dark" | "error";
+type Step = "checking" | "welcome" | "child" | "scenario" | "frequency" | "family" | "ranking" | "v2" | "email" | "saving" | "saved_later" | "already" | "dark" | "error";
 
 interface PublicBank {
   version: string;
@@ -181,6 +181,9 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
         window.location.assign("/wired/results");
         return;
       }
+      // 2026-12-15 privacy fix: a repeat quiz sent without her own private link gets no link on screen; the server
+      // emails her private link to the address instead. Nothing is saved on this device.
+      if (status === 409) return setStep("already");
       if (status === 502) return setStep("saved_later");
       if (status === 429) {
         setError((data as { message?: string }).message ?? "Please try again a little later.");
@@ -209,6 +212,11 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
   if (step === "checking") return card(<p className="font-body text-base">Loading...</p>);
   if (step === "dark") return <WiredNotOpen />;
   if (step === "saved_later") return card(<p className="font-body text-base">{RESULTS.savingFailed}</p>);
+  if (step === "already") {
+    return card(<p className="font-body text-base" role="status" data-wired-already>
+      {fill(LINK_SCOPE_DRAFT.alreadyHaveResults, { name: nickname.trim(), email: email.trim() })}
+    </p>);
+  }
 
   if (step === "welcome") {
     return card(<>
