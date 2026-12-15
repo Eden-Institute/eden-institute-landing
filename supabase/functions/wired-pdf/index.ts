@@ -103,7 +103,18 @@ Deno.serve(async (req) => {
     // A pilot job (no order, no buyer: wired_pilot_grant) gets the approved pilot first line + footer (2026-11-21).
     // The button is her private link (signed results token), paid and pilot alike (2026-11-21, PR #829).
     const resultsToken = await signWiredToken({ familyId: job.family_id, purpose: "results" });
-    const mail = buildDeliveryEmail(job.kind as "blueprint" | "family_map", { firstName: loaded.firstName, nickname: loaded.children[0]?.nickname, hasOwnAnswers: loaded.hasOwnAnswers, pilot: isPilotJob(job), resultsToken, childId: job.child_id });
+    // A re-armed pilot Family Map (round 1+, ticket 1.4f) is a re-send: its approved line names the child just added,
+    // the most recently covered one still on file.
+    let resendNickname: string | null = null;
+    if (round > 0 && job.kind === "family_map" && isPilotJob(job)) {
+      const newest = (await pg<{ child_id: string }[]>(db,
+        `wired_unlocks?family_id=eq.${job.family_id}&product=eq.pilot_family_map&child_id=not.is.null&select=child_id&order=granted_at.desc&limit=1`))?.[0];
+      resendNickname = newest
+        ? (await pg<{ nickname: string }[]>(db, `wired_children?id=eq.${newest.child_id}&family_id=eq.${job.family_id}&removed_at=is.null&select=nickname&limit=1`))?.[0]?.nickname ?? null
+        : null;
+      if (!resendNickname) throw new Error("re-send: the added child was not found");
+    }
+    const mail = buildDeliveryEmail(job.kind as "blueprint" | "family_map", { firstName: loaded.firstName, nickname: resendNickname ?? loaded.children[0]?.nickname, hasOwnAnswers: loaded.hasOwnAnswers, pilot: isPilotJob(job), resultsToken, childId: job.child_id, resend: resendNickname !== null });
     if (body.dry_run) {
       // Lane 2 check: build everything, send nothing, put the job back as it was.
       await pg(db, `wired_pdf_jobs?id=eq.${job.id}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ status: job.status, attempts: job.attempts, claimed_at: null }) });

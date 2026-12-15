@@ -42,7 +42,12 @@ function world(job: Record<string, unknown>, opts: { failBuild?: boolean } = {})
     const p = decodeURIComponent(url.split("/rest/v1/")[1] ?? "");
     if (p.startsWith("wired_pdf_jobs?")) return method === "GET" ? ok([job]) : method === "PATCH" && p.includes("attempts=eq.") ? ok([job]) : ok(null, 204);
     if (p.startsWith("wired_families?")) return ok(opts.failBuild ? [] : [{ id: FAM, email: "tester@example.com", first_name: "Sarah" }]);
-    if (p.startsWith("wired_unlocks?")) return ok(KIDS.map((child_id) => ({ child_id })));
+    // newest-first when asked (granted_at order = KIDS order, so Ana is the child added last)
+    if (p.startsWith("wired_unlocks?")) return ok((p.includes("order=granted_at.desc") ? [...KIDS].reverse() : KIDS).map((child_id) => ({ child_id })));
+    if (p.startsWith("wired_children?id=eq.")) {
+      const i = KIDS.indexOf(p.slice("wired_children?id=eq.".length, p.indexOf("&")));
+      return ok(i < 0 ? [] : [{ nickname: ["Lily", "Ben", "Ana"][i] }]);
+    }
     if (p.startsWith("wired_children?")) return ok(KIDS.map((id, i) => ({ id, nickname: ["Lily", "Ben", "Ana"][i], grade: 2 + i, created_at: `2026-0${i + 1}-01T00:00:00Z` })));
     if (p.startsWith("wired_results?")) return ok([{ quiz_year: 2026, blended_scores: scores, top3: TOP3, computed_at: "2026-12-01T00:00:00Z", renaissance: false, matches_snapshot: null }]);
     if (p.startsWith("wired_sessions?")) return ok([{ family_answers: FA, completed_at: "2026-12-01T00:00:00Z", rater_role: "mom", observer_id: null, scores, top3: TOP3, bank_version: "g35-v1", engine_version: null, portrait_pick: null }]);
@@ -70,8 +75,10 @@ Deno.test("a re-armed pilot Family Map (round 2): every covered child, a FRESH I
   const sent = mail[0].body as { to: string[]; attachments: unknown[]; text: string };
   assertEquals(sent.to, ["tester@example.com"]);
   assertEquals(sent.attachments.length, 1);
-  // the approved pilot version of the Family Map delivery email (em-familymap), unchanged words
-  assert(sent.text.includes("Thank you for the second survey! Your Family Learning Map is attached, with a full Blueprint for each child."));
+  // the approved RE-SEND version (Camila 2026-12-14): its subject, and its first line naming the child added last
+  assertEquals((mail[0].body as { subject: string }).subject, "Your updated Family Learning Map");
+  assert(sent.text.includes("Ana is in your Family Learning Map now! Your updated map is attached, with a full Blueprint for each child."));
+  assert(!sent.text.includes("Thank you for the second survey!"));
   assert(sent.text.includes("You're getting this because you're testing the Fearfully & Wonderfully Wired quiz."));
   // the job read asked for the round; the covered children came from the pilot_family_map unlocks (all three)
   assert(calls.some((c) => c.method === "GET" && c.url.includes("wired_pdf_jobs?") && c.url.includes("delivery_round")));
@@ -90,6 +97,10 @@ Deno.test("round 0 (every paid job, and every first pilot send) keeps the old Id
     const out = await (await run()).json();
     assertEquals(out.sent, true, JSON.stringify(out));
     assertEquals(resendOf(calls)[0].headers["Idempotency-Key"], `wired-pdf-${JOB}`);
+    // the first send after Survey 2 keeps its approved pilot subject and line
+    const first = resendOf(calls)[0].body as { subject: string; text: string };
+    assertEquals(first.subject, "Your Family Learning Map");
+    assert(first.text.includes("Thank you for the second survey! Your Family Learning Map is attached, with a full Blueprint for each child."));
     assert(endWrites(calls)[0].url.includes(`delivery_round=eq.0`));
   }
 });
@@ -103,4 +114,17 @@ Deno.test("a failed build writes back only to the round it claimed, and sends no
   assertEquals(w.length, 1);
   assert(w[0].url.includes(`id=eq.${JOB}&delivery_round=eq.3`), w[0].url);
   assertEquals((w[0].body as { status: string }).status, "queued");
+});
+
+Deno.test("re-send wording only on a re-sent PILOT Family Map: never on a paid Family Map or a Blueprint", async () => {
+  const { buildDeliveryEmail } = await import("./wired-delivery-email.ts");
+  const paid = buildDeliveryEmail("family_map", { firstName: "Sarah", nickname: "Ana", resultsToken: "t", resend: true });
+  assertEquals(paid.subject, "Your Family Learning Map");
+  assert(!paid.text.includes("is in your Family Learning Map now"));
+  const bp = buildDeliveryEmail("blueprint", { firstName: "Sarah", nickname: "Ana", resultsToken: "t", pilot: true, resend: true });
+  assert(!bp.text.includes("is in your Family Learning Map now"));
+  const re = buildDeliveryEmail("family_map", { firstName: "Sarah", nickname: "Ana", resultsToken: "t", pilot: true, resend: true });
+  assertEquals(re.subject, "Your updated Family Learning Map");
+  assert(re.text.includes("Ana is in your Family Learning Map now! Your updated map is attached, with a full Blueprint for each child."));
+  assert(re.text.includes("You're getting this because you're testing the Fearfully & Wonderfully Wired quiz."));
 });

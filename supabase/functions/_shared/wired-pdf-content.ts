@@ -1026,6 +1026,14 @@ export const WIRED_PDF_COPY: WiredPdfCopy = {
    },
    {
     "t": "p",
+    "s": "Which school year are you choosing curriculum for? Answers: This school year / Next school year"
+   },
+   {
+    "t": "p",
+    "s": "(APPROVED by Camila 2026-11-22, tap \"Use as written\", Lane NP. Rules: This school year = matches fit her current grade (+/-1, as before) and the Eden's Table waitlist line shows only if THAT grade's set is not ready; Next school year = matches fit grade + 1 (+/-1) and the waitlist shows only if that grade's set is not ready; skipped = This school year; the wiring questions still use her current grade; a 12th grader planning next year stays at 12.)"
+   },
+   {
+    "t": "p",
     "s": "Button: Next"
    }
   ],
@@ -1995,6 +2003,10 @@ export const WIRED_PDF_COPY: WiredPdfCopy = {
    {
     "t": "li",
     "s": "Pilot version (APPROVED by Camila 2026-11-21 ~8:58 AM CT, tap \"Use as written\"): for a pilot unlock, the first line is \"Thank you for the second survey! Your Family Learning Map is attached, with a full Blueprint for each child.\" and the footer is the pilot footer (\"You're getting this because you're testing the Fearfully & Wonderfully Wired quiz.\"). Everything else unchanged."
+   },
+   {
+    "t": "li",
+    "s": "Re-send version (APPROVED by Camila 2026-12-14 ~6:46 PM CT, Lane NP chat, \"Use the new line\"; ticket 1.4f): when a tester's Family Map is re-sent because a later child was added, the subject is \"Your updated Family Learning Map\" and the first line is \"[Nickname] is in your Family Learning Map now! Your updated map is attached, with a full Blueprint for each child.\" [Nickname] is the child just added. Everything else is the pilot version. The first send after Survey 2 keeps the pilot version above."
    },
    {
     "t": "li",
