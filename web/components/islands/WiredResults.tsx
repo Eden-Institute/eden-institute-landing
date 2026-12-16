@@ -37,6 +37,7 @@ import { W9 } from "../../lib/wiredCopyW9";
 import { DOMAINS, type Domain, type Home } from "../../../supabase/functions/_shared/wired-engine";
 import WiredHomeBlock from "./WiredHomeBlock";
 import WiredKidTurn from "./WiredKidTurn";
+import { REMINDER_BOX_LINE, useReminderBox } from "./CheckoutContact";
 
 interface Match {
   id: string; name: string; because: string[]; served_top3: Domain[]; components: Record<string, number>; esa_state?: string;
@@ -176,7 +177,8 @@ export default function WiredResults() {
   const [buyError, setBuyError] = useState<string | null>(null);
   const [upsell, setUpsell] = useState(false);
   // The store's one-reminder box, same approved words (answer 20): her email is already known from the quiz.
-  const [remind, setRemind] = useState(false);
+  // Ticked for a visitor the server reports in the US, unticked otherwise (2026-12-16, see CheckoutContact).
+  const [remind, setRemind] = useReminderBox();
   const [landing, setLanding] = useState(emailLanding);
 
   useEffect(() => {
@@ -262,7 +264,7 @@ export default function WiredResults() {
   const remindBox = (
     <label className="mt-3 flex items-start gap-2 font-body text-sm text-muted-foreground">
       <input id="wired-remind" type="checkbox" className="mt-1" checked={remind} onChange={(e) => setRemind(e.target.checked)} />
-      <span>If I don&apos;t finish checking out, send me one reminder.</span>
+      <span>{REMINDER_BOX_LINE}</span>
     </label>
   );
   const buyNote = buyError ? <p className="text-sm mt-3" role="alert">{buyError}</p> : buying ? <p className="text-sm mt-3">{CHECKOUT.starting}</p> : null;

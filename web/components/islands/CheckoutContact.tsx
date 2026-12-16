@@ -12,7 +12,8 @@
 //     validation fires before any JS and its tooltip often does not show, which is
 //     how the preorder Reserve button swallowed clicks for days in July. (Until
 //     2026-12-06 a blank email was simply not sent; see the required rule below.)
-//   - The box is default UNCHECKED, like the site's text-message consent box.
+//   - The box starts UNCHECKED, like the site's text-message consent box, EXCEPT for a
+//     visitor the server reports in the US (2026-12-16, below).
 //   - No em dashes in buyer-facing copy.
 //
 // 2026-12-06 (lane ROI review, "capture the email before Stripe"): the email is
@@ -23,8 +24,21 @@
 // disabled button (the July rule above): the buy button runs `contactEmailMissing`
 // and, when it is blank or unusable, shows CONTACT_EMAIL_MISSING under the field,
 // focuses it, and does not call create-checkout.
+//
+// 2026-12-16 (founder tap "Yes, pre-tick for US (Recommended)"): the reminder box
+// starts TICKED when the visitor's country is the US, and unticked everywhere else
+// and whenever the country is unknown. Why: since 12/6, 8 real shoppers left
+// checkout and 7 got no reminder only because the box was unticked. Nothing else
+// changes: one reminder, the same words, and Stripe's own opt-out still wins.
+// The country comes ONLY from /api/visitor-country (api/visitor-country.ts), which
+// answers with Vercel's `x-vercel-ip-country` request header; see
+// web/lib/visitorCountry.ts. Never from time zone or language. A failed or slow
+// (over 1.5 s) lookup leaves the box unticked, and a box the shopper has touched is
+// never changed by the lookup. Every box on the site gets its state from
+// useCheckoutContact or useReminderBox below, so the rule lives in one place.
 
-import { useId, type Ref } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type Ref, type SetStateAction } from "react";
+import { getVisitorCountry, knownVisitorCountry } from "../../lib/visitorCountry";
 // A usable email or null. Shared with create-checkout and the print ship-to form, so
 // all three refuse exactly the addresses Stripe refuses (a trailing dot or comma,
 // "<...>", a zero-width space); one Stripe refused used to fail the whole checkout
@@ -42,6 +56,64 @@ export interface CheckoutContactValue {
 export const REMINDER_BOX_LINE = "If I don't finish checking out, send me one reminder.";
 
 export const EMPTY_CHECKOUT_CONTACT: CheckoutContactValue = { email: "", remind: false };
+
+/** Where the reminder box starts: ticked only for a server-reported country of exactly "US". */
+export function reminderStartsTicked(country: string | null | undefined): boolean {
+  return country === "US";
+}
+
+/**
+ * Once per mount: if the server says the visitor is in the US and the shopper has not
+ * touched the box yet, tick it. Unknown, failed, slow or non-US: nothing happens.
+ */
+function usePretickForUs(tick: () => void, touched: { current: boolean }) {
+  useEffect(() => {
+    let live = true;
+    void getVisitorCountry().then((country) => {
+      if (live && !touched.current && reminderStartsTicked(country)) tick();
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
+/**
+ * The email + reminder state for a buy box (CheckoutContact or ReminderOnlyBox).
+ * Starts with the reminder box unticked (ticked straight away if this page already
+ * knows the visitor is in the US), then ticks it for the US once the lookup answers.
+ * Any change to `remind` from the setter counts as the shopper's own choice, and the
+ * lookup never overrides it.
+ */
+export function useCheckoutContact(): [CheckoutContactValue, (next: SetStateAction<CheckoutContactValue>) => void] {
+  const touched = useRef(false);
+  const [value, setValue] = useState<CheckoutContactValue>(() => ({
+    ...EMPTY_CHECKOUT_CONTACT,
+    remind: reminderStartsTicked(knownVisitorCountry()),
+  }));
+  usePretickForUs(() => setValue((prev) => (touched.current || prev.remind ? prev : { ...prev, remind: true })), touched);
+  const set = useCallback((next: SetStateAction<CheckoutContactValue>) => {
+    setValue((prev) => {
+      const v = typeof next === "function" ? next(prev) : next;
+      if (v.remind !== prev.remind) touched.current = true;
+      return v;
+    });
+  }, []);
+  return [value, set];
+}
+
+/** The reminder box alone (a page that already has the email): same start rule as useCheckoutContact. */
+export function useReminderBox(): [boolean, (next: boolean) => void] {
+  const touched = useRef(false);
+  const [remind, setRemind] = useState<boolean>(() => reminderStartsTicked(knownVisitorCountry()));
+  usePretickForUs(() => setRemind((prev) => (touched.current ? prev : true)), touched);
+  const set = useCallback((next: boolean) => {
+    touched.current = true;
+    setRemind(next);
+  }, []);
+  return [remind, set];
+}
 
 /** The email field's label (2026-12-06, required). */
 export const CONTACT_EMAIL_LABEL = "Your email (for your receipt)";
@@ -127,7 +199,8 @@ export default function CheckoutContact({
 
 /**
  * The one-reminder box alone, for a cart that already asks for the email in its
- * own form (a heavy print order's ship-to address). Same approved words.
+ * own form (a heavy print order's ship-to address). Same approved words. Its state
+ * comes from useCheckoutContact, so it starts ticked for the US like the full box.
  */
 export function ReminderOnlyBox({
   checked,
