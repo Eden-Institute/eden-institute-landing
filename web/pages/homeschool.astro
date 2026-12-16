@@ -319,7 +319,14 @@ const PRINT_SET = {
             <span class="block mt-1 whitespace-nowrap">$249</span>
             <span class="block mt-1 text-[11px] sm:text-xs font-normal normal-case tracking-normal opacity-85">All 36 weeks. At your door in about 2 to 3 weeks.</span>
           </a>
-          <a href="#choose-band" data-cta="homeschool-hero-starter" class={cn(buttonVariants({ variant: "eden-outline", size: "xl" }), "text-center w-full h-auto flex-col whitespace-normal text-sm sm:text-base leading-snug min-h-[48px] py-3 px-4")}>
+          {/* 2026-12-16 (Lane 2, conversion first): the $39 door opens the Sprouts Starter page, the way the
+              $249 door opens /books. From 9/24 (#562) it scrolled to the band chooser instead, where a phone
+              shows a heading, the band switch and the full "Week 1, free" card before any $39. Oct 17 - Dec 16:
+              6 taps, 4 never reached a Starter page (3 did nothing more, 1 went to the free week). Sprouts is
+              where her 9/24 rule starts most families; right under its hero /starter says "Children in grades
+              3-5? Most families still start here" and links the Seedlings Starter. Measure: homeschool-hero-starter
+              -> /starter view -> starter-hero-buy. */}
+          <a href="/starter" data-cta="homeschool-hero-starter" class={cn(buttonVariants({ variant: "eden-outline", size: "xl" }), "text-center w-full h-auto flex-col whitespace-normal text-sm sm:text-base leading-snug min-h-[48px] py-3 px-4")}>
             <span class="block">Try 9 weeks digital</span>
             <span class="block mt-1 whitespace-nowrap">$39</span>
             <span class="block mt-1 text-[11px] sm:text-xs font-normal normal-case tracking-normal opacity-85">Instant download. Teach it tonight.</span>
@@ -883,7 +890,7 @@ const PRINT_SET = {
         <a href="/books#seedlings" data-cta="homeschool-pricing-seedlings-books" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center")}>Seedlings, 3-5 · $249</a>
       </div>
       <p class="font-body text-sm mt-4">
-        <a href="#choose-band" data-cta="homeschool-pricing-starter" class="underline" style="color:hsl(var(--eden-forest))">Or try nine weeks first, as a download · $39</a>
+        <a href="/starter" data-cta="homeschool-pricing-starter" class="underline" style="color:hsl(var(--eden-forest))">Or try nine weeks first, as a download · $39</a>
       </p>
       <PayOverTime client:only="react" amountCents={24900} align="center" className="max-w-md mx-auto mt-4" />
       <p class="font-body text-sm text-muted-foreground mt-6">
