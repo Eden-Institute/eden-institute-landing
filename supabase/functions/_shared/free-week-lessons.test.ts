@@ -31,6 +31,12 @@ import {
   nextStartMonday,
   onlineYearUntilLabel,
   starterHolidayCodeSentence,
+  buildFreeWeekStartWeekEmail,
+  FREE_WEEK_START_WEEK_POSITION,
+  FRESHSTART_2027,
+  freeWeekStartWeekEmailKey,
+  freeWeekStartWeekSendAt,
+  freshStart2027WindowOpen,
 } from './free-week-lessons.ts';
 import { centralParts, centralWallTimeToUtc, nextMorningSendAt } from './next-morning.ts';
 
@@ -307,9 +313,9 @@ Deno.test('freeWeekLessonSendAt from a next-morning time rolls over the month en
   assertEquals(iso(freeWeekLessonSendAt(Date.parse('2026-12-29T14:00:00Z'), 5)), '2027-01-03T14:00:00.000Z');
 });
 
-Deno.test('both-band spacing: 1, 2, 8 and every lesson are spaced; dormant 3-7 are not', () => {
-  for (const pos of [1, 2, 8, 11, 12, 13, 14, 15]) assert(FREE_WEEK_BAND_SPACED_POSITIONS.has(pos), `position ${pos}`);
-  for (const pos of [3, 4, 5, 6, 7, 9, 10, 16]) assert(!FREE_WEEK_BAND_SPACED_POSITIONS.has(pos), `position ${pos}`);
+Deno.test('both-band spacing: 1, 2, 8, every lesson and Day 30 are spaced; dormant 3-7 are not', () => {
+  for (const pos of [1, 2, 8, 11, 12, 13, 14, 15, 16]) assert(FREE_WEEK_BAND_SPACED_POSITIONS.has(pos), `position ${pos}`);
+  for (const pos of [3, 4, 5, 6, 7, 9, 10, 17]) assert(!FREE_WEEK_BAND_SPACED_POSITIONS.has(pos), `position ${pos}`);
   assertEquals(BAND_SPACING_MS, 2 * DAY);
 
   // Simulate the send-time rule (nurture-emails drainMagnetQueue) for a family who took
@@ -403,7 +409,7 @@ Deno.test('nurture-emails dispatches 11-15 before the unknown-position branch an
   // Lessons go to owners too: the owner skip stays inside the position-8 branch only. Since 2026-12-06 the
   // P.S. (not the email) is left off for owners. Since 2026-12-12 both use ownsBandOrOnlineYear, and a Complete Kit counts.
   assertEquals(drain.match(/ownsBand\(/g), null);
-  assertEquals(drain.match(/ownsBandOrOnlineYear\(/g)?.length, 2);
+  assertEquals(drain.match(/ownsBandOrOnlineYear\(/g)?.length, 3); // P.S. rule, Day 10 skip, Day 30 skip (2026-12-16)
   assert(drain.indexOf('} else if (pos === 8) {') < drain.lastIndexOf('ownsBandOrOnlineYear('), 'Day 10 skips Online Year families');
   assertStringIncludes(src, "sprouts: ['sprouts_starter_unit', 'sprouts_print_set', 'both_bands_print_set', 'sprouts_kit'],");
   assertStringIncludes(drain, 'buildFreeWeekLessonForPosition(pos, row.first_name, band, { nowMs: Date.now(), showPs })');
@@ -420,6 +426,119 @@ Deno.test('resend-waitlist enqueues positions 1, 11-15, 2 and 8 for a free-week 
   const block = src.slice(src.indexOf('const lessonRows = '), src.indexOf('magnet_email_queue?on_conflict='));
   assert(block.length > 0, 'magnet enqueue block found');
   for (const pos of [1, 2, 8]) assertStringIncludes(block, `sequence_position: ${pos}, scheduled_for:`);
+  // 2026-12-16: Day 30 at 8 AM Central on Day 30.
+  assertStringIncludes(block, 'sequence_position: FREE_WEEK_START_WEEK_POSITION, scheduled_for: new Date(freeWeekStartWeekSendAt(nextMorningMs)).toISOString()');
+  assertStringIncludes(src, 'day-10 note + day-30 note enqueued');
   // No magnet row at the dormant 3-7.
   for (const pos of [3, 4, 5, 6, 7]) assert(!block.includes(`sequence_position: ${pos},`), `position ${pos}`);
+});
+
+// ── 2026-12-16: Day 30 "start week" note (position 16) ────────────────────────────────────────
+
+Deno.test('Day 30: position 16, 8 AM Central 29 Central days after the next-morning note', () => {
+  assertEquals(FREE_WEEK_START_WEEK_POSITION, 16);
+  assertEquals(freeWeekStartWeekEmailKey('sprouts'), 'magnet_startweek_sprouts');
+  assertEquals(freeWeekStartWeekEmailKey('seedlings'), 'magnet_startweek_seedlings');
+  // Evening sign-up Tue Nov 24 2026, 7 PM CST: note (Day 1) Wed Nov 25, Day 30 Thu Dec 24.
+  const nm = nextMorningSendAt(Date.parse('2026-11-25T01:00:00Z'));
+  assertEquals(iso(freeWeekStartWeekSendAt(nm)), '2026-12-24T14:00:00.000Z');
+  // Month and year roll over: note Fri Dec 18 2026 -> Sat Jan 16 2027.
+  assertEquals(iso(freeWeekStartWeekSendAt(Date.parse('2026-12-18T14:00:00Z'))), '2027-01-16T14:00:00.000Z');
+  // Spring change (Mar 14 2027): note Mon Mar 1 at 8 AM CST (14:00Z) -> Day 30 Tue Mar 30 at 8 AM CDT (13:00Z).
+  assertEquals(iso(freeWeekStartWeekSendAt(Date.parse('2027-03-01T14:00:00Z'))), '2027-03-30T13:00:00.000Z');
+  // Fall change (Nov 7 2027): note Wed Oct 20 at 8 AM CDT (13:00Z) -> Day 30 Thu Nov 18 at 8 AM CST (14:00Z).
+  assertEquals(iso(freeWeekStartWeekSendAt(Date.parse('2027-10-20T13:00:00Z'))), '2027-11-18T14:00:00.000Z');
+  for (const signup of ['2026-11-24T20:13:00Z', '2026-11-25T06:30:00Z', '2027-02-20T18:00:00Z', '2027-10-10T03:00:00Z']) {
+    const n = nextMorningSendAt(Date.parse(signup));
+    const t = freeWeekStartWeekSendAt(n);
+    const p = centralParts(t);
+    assertEquals([p.h, p.min], [8, 0], signup);
+    const days = Math.round((Date.UTC(p.y, p.m - 1, p.d) - Date.UTC(centralParts(n).y, centralParts(n).m - 1, centralParts(n).d)) / DAY);
+    assertEquals(days, 29, `${signup}: Day 30 is 29 Central days after Day 1`);
+  }
+});
+
+Deno.test('Day 30 email: both bands, Dec 23 (code live, after Christmas) and Jan 18 (no code)', () => {
+  const plants: Record<FreeWeekBand, [string, string]> = { sprouts: ['lavender', 'chamomile'], seedlings: ['elderberry', 'tulsi'] };
+  for (const band of BANDS) {
+    const name = band === 'sprouts' ? 'Sprouts' : 'Seedlings';
+    const path = band === 'sprouts' ? '/starter?' : '/starter/seedlings?';
+    const dec = buildFreeWeekStartWeekEmail('Camila', band, at(2026, 12, 23));
+    assertEquals(dec.subject, 'Is this your starting week?');
+    const h = dec.html;
+    assertStringIncludes(h, '>Week 2 is ready when you are.</div>');
+    assertStringIncludes(h, 'Hi Camila,');
+    assertStringIncludes(h, `It's been about a month since you picked up your free week of ${name}. Lots of families save it for a fresh start, so I wanted to check in.`);
+    assertStringIncludes(h, 'Start after Christmas, on Monday, January 4, and do one plant a week: ');
+    assertStringIncludes(h, "You'll finish on Friday, March 5.");
+    assertStringIncludes(h, `Already did ${plants[band][0]} week? Start with ${plants[band][1]} and you'll finish on Friday, February 26.`);
+    assertStringIncludes(h, 'Weeks 1 to 9 are a $39 download you print at home: the Teacher');
+    assertStringIncludes(h, 'Through December 31, code EDENGIFT10 takes 10% off at checkout.');
+    assertStringIncludes(h, '>Get Weeks 1 to 9 for $39</a>');
+    assertStringIncludes(h, "Not sure yet? Hit reply and tell me how old your kids are, and I'll tell you honestly whether it's a fit.");
+    assertStringIncludes(h, 'Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043');
+    assertStringIncludes(h, 'href="{{UNSUB_URL}}"');
+    const hrefs = [...h.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    assertEquals(hrefs.length, 2, 'the button and the unsubscribe link');
+    assertEquals(hrefs[0], `https://edeninstitute.health${path}utm_source=email&amp;utm_medium=nurture&amp;utm_campaign=free_week_1&amp;utm_content=day_30_start&amp;promo=EDENGIFT10`);
+
+    const jan = buildFreeWeekStartWeekEmail(null, band, at(2027, 1, 18)).html;
+    assertStringIncludes(jan, 'Hi there,');
+    assertStringIncludes(jan, 'Start on Monday, January 25, and do one plant a week: ');
+    assert(!jan.includes('after Christmas'), 'no after-Christmas label in late January');
+    assertStringIncludes(jan, "You'll finish on Friday, March 26.");
+    assertStringIncludes(jan, "you'll finish on Friday, March 19.");
+    assert(!/code [A-Z0-9]+ takes/.test(jan), 'no code sentence once every code has ended');
+    const janHref = [...jan.matchAll(/href="([^"]*)"/g)].map((m) => m[1])[0];
+    assertEquals(janHref, `https://edeninstitute.health${path}utm_source=email&amp;utm_medium=nurture&amp;utm_campaign=free_week_1&amp;utm_content=day_30_start`);
+
+    for (const x of [dec.subject, h, jan]) {
+      assert(!/[\u2013\u2014]|&mdash;|&ndash;/.test(x), `${band}: no em or en dash`);
+      assert(!x.includes('${'), `${band}: nothing left unrendered`);
+    }
+    // Through Christmas week no finish date is given (it would not be true).
+    const nov = buildFreeWeekStartWeekEmail('Camila', band, at(2027, 11, 3)).html;
+    assert(!nov.includes('finish on'), 'no finish date through Christmas');
+    assertStringIncludes(nov, `Already did ${plants[band][0]} week? Start with ${plants[band][1]}.`);
+  }
+});
+
+Deno.test('Day 30: the fresh-start window is 7 days either side of the Jan 3 email, cohort Nov 1 to Dec 31 Central', () => {
+  assertEquals(FRESHSTART_2027.cohortFromIso, '2026-11-01T05:00:00Z');
+  assertEquals(FRESHSTART_2027.cohortToIso, '2027-01-01T06:00:00Z');
+  const send = Date.parse('2027-01-04T01:30:00Z');
+  assert(!freshStart2027WindowOpen(send - 7 * DAY - 1));
+  assert(freshStart2027WindowOpen(send - 7 * DAY));
+  assert(freshStart2027WindowOpen(send));
+  assert(freshStart2027WindowOpen(send + 7 * DAY - 1));
+  assert(!freshStart2027WindowOpen(send + 7 * DAY));
+  // 8 AM Central Day 30 sends: Sun Dec 27 out, Mon Dec 28 in, Sun Jan 10 in, Mon Jan 11 out.
+  assertEquals([at(2026, 12, 27), at(2026, 12, 28), at(2027, 1, 10), at(2027, 1, 11)].map(freshStart2027WindowOpen), [false, true, true, false]);
+});
+
+Deno.test('nurture-emails: Day 30 branch skips owners, buyers and the fresh-start families, before the unknown-position failure', async () => {
+  const src = (await Deno.readTextFile(new URL('../nurture-emails/index.ts', import.meta.url))).replace(/\r\n/g, '\n');
+  const start = src.indexOf('async function drainMagnetQueue(');
+  const drain = src.slice(start, src.indexOf('\n}\n', start));
+  const i16 = drain.indexOf('} else if (pos === FREE_WEEK_START_WEEK_POSITION) {');
+  const iUnknown = drain.indexOf('Unknown sequence_position');
+  const iSend = drain.indexOf('await sendEmail(');
+  assert(i16 > 0 && i16 < iUnknown, 'Day 30 dispatch before the unknown-position failure');
+  assert(i16 < iSend);
+  const branch = drain.slice(i16, drain.indexOf('} else if (pos === 3) {'));
+  assertStringIncludes(branch, 'if (await ownsBandOrOnlineYear(email, band)) skip = `recipient already owns ${band}`;');
+  assertStringIncludes(branch, "else if (await hasPaidOrder(email)) skip = 'recipient has a paid order';");
+  assertStringIncludes(branch, 'freshStart2027WindowOpen(Date.now()) && await inFreshStart2027Cohort(email)');
+  assertStringIncludes(branch, 'magnet_email_queue?id=eq.${row.id}&status=eq.pending');
+  assertStringIncludes(branch, "status: 'cancelled',");
+  assertStringIncludes(branch, 'error_message: `skipped: ${skip}`,');
+  assertStringIncludes(branch, 'built = buildFreeWeekStartWeekEmail(row.first_name, band, Date.now());');
+  assertStringIncludes(branch, 'emailKey = freeWeekStartWeekEmailKey(band);');
+  // Paid orders: any product, our own test orders out; read fail-closed.
+  assertStringIncludes(src, '&payment_status=eq.paid&is_internal=not.is.true&select=id&limit=1');
+  assertStringIncludes(src, "'paid order check',");
+  assertStringIncludes(src, "'fresh-start cohort check',");
+  // Not chained, not band-agnostic.
+  assertStringIncludes(src, 'const MAGNET_CHAIN_NEXT: Record<number, number> = { 3: 4, 4: 5, 5: 6, 6: 7 };');
+  assertStringIncludes(src, 'const MAGNET_BAND_AGNOSTIC = new Set<number>([3, 4, 5, 6, 7]);');
 });

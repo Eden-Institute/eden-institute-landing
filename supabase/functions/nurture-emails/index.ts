@@ -96,7 +96,12 @@ import {
   FREE_WEEK_BAND_SPACED_POSITIONS,
   type FreeWeekPs,
   buildFreeWeekPlanEmail,
+  buildFreeWeekStartWeekEmail,
+  FREE_WEEK_START_WEEK_POSITION,
+  FRESHSTART_2027,
   freeWeekNextMorningPs,
+  freeWeekStartWeekEmailKey,
+  freshStart2027WindowOpen,
   freeWeekPsHtml,
   isFreeWeekLessonPosition,
   MAGNET_DRAIN_ORDER,
@@ -197,8 +202,8 @@ const MAGNET_KEY_BY_POS: Record<number, string> = {
 const MAGNET_BAND_AGNOSTIC = new Set<number>([3, 4, 5, 6, 7]);
 
 // Band-specific welcome steps a both-band family gets once per band: the next-morning
-// note (1), the Day 7 check-in (2), the Day 10 Starter note (8) and, since 2026-11-19,
-// the daily Lessons 1-5 (11-15). The set and BAND_SPACING_MS live in
+// note (1), the Day 7 check-in (2), the Day 10 Starter note (8), since 2026-11-19
+// the daily Lessons 1-5 (11-15) and, since 2026-12-16, the Day 30 "start week" note (16). The set and BAND_SPACING_MS live in
 // _shared/free-week-lessons.ts so the lesson tests cover them. About 1 family in 5
 // takes both free weeks, most within minutes, so each pair used to land in the same
 // minute. Founder decision 2026-10-14: the second band's copy of a step goes 2 days after
@@ -1676,6 +1681,31 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
         // 2026-12-12: one plan email for everyone, replacing both arms of the 12/5 A/B (each arm near zero clicks).
         built = buildFreeWeekPlanEmail(row.first_name, band, Date.now());
         emailKey = `magnet_starter_v3_${band}`;
+      } else if (pos === FREE_WEEK_START_WEEK_POSITION) {
+        // 2026-12-16 (Lane 1, founder "Build it + test-send"): the Day 30 "start week" note (position 16). 6 of the 7
+        // purchases free-week families ever made came 36 to 118 days after sign-up, so one note meets them at a natural
+        // start. Skipped (cancelled, never retried) for: a family who owns this band or has its Online Year; anyone with
+        // a paid order of anything (not our own test orders); and, around the Jan 3 fresh-start email, the Nov + Dec 2026
+        // families that email is for. An unreadable check throws (fail closed): the row stays pending and retries.
+        let skip: string | null = null;
+        if (await ownsBandOrOnlineYear(email, band)) skip = `recipient already owns ${band}`;
+        else if (await hasPaidOrder(email)) skip = 'recipient has a paid order';
+        else if (freshStart2027WindowOpen(Date.now()) && await inFreshStart2027Cohort(email)) {
+          skip = 'Nov/Dec 2026 family, gets the Jan 3 fresh-start email instead';
+        }
+        if (skip) {
+          await supabaseQuery(`magnet_email_queue?id=eq.${row.id}&status=eq.pending`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              status: 'cancelled',
+              error_message: `skipped: ${skip}`,
+              updated_at: new Date().toISOString(),
+            }),
+          });
+          continue;
+        }
+        built = buildFreeWeekStartWeekEmail(row.first_name, band, Date.now());
+        emailKey = freeWeekStartWeekEmailKey(band);
       } else if (pos === 3) {
         built = buildMagnetWeek3FacebookEmail(firstName);
         emailKey = MAGNET_KEY_BY_POS[3];
@@ -1801,6 +1831,31 @@ async function ownsBandOrOnlineYear(email: string, band: 'sprouts' | 'seedlings'
     'online year license check',
   );
   return lic.length > 0;
+}
+
+// 2026-12-16 (Day 30 note): any paid order of anything, our own test orders left out (orders.is_internal, one rule
+// since 2026-11-30). A refunded order still reads payment_status 'paid' here, which only ever skips an email.
+async function hasPaidOrder(email: string): Promise<boolean> {
+  const rows = rowsOrThrow(
+    await supabaseQuery(
+      `orders?customer_email=ilike.${encodeURIComponent(escapeLikePattern(email))}&payment_status=eq.paid&is_internal=not.is.true&select=id&limit=1`,
+    ),
+    'paid order check',
+  );
+  return rows.length > 0;
+}
+
+// 2026-12-16 (Day 30 note): in the January fresh-start Broadcast's cohort, the same rule as broadcast_audience's `fresh`
+// CTE: any free-week row created Nov 1 to Dec 31 2026, Central (FRESHSTART_2027 in _shared/free-week-lessons.ts).
+async function inFreshStart2027Cohort(email: string): Promise<boolean> {
+  const rows = rowsOrThrow(
+    await supabaseQuery(
+      `magnet_email_queue?recipient_email=ilike.${encodeURIComponent(escapeLikePattern(email))}` +
+        `&created_at=gte.${encodeURIComponent(FRESHSTART_2027.cohortFromIso)}&created_at=lt.${encodeURIComponent(FRESHSTART_2027.cohortToIso)}&select=id&limit=1`,
+    ),
+    'fresh-start cohort check',
+  );
+  return rows.length > 0;
 }
 
 async function hasPreordered(email: string): Promise<boolean> {

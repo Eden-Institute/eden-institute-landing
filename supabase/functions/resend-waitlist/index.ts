@@ -20,7 +20,7 @@ import { applyMemberRetake, memberRetakeUserId } from '../_shared/quiz-member-re
 import { insertOrFetchWithRetry, sendWelcomeWithRetry, type WelcomeSendResult } from '../_shared/signup-safety.ts';
 import { centralMorningLabel, nextMorningSendAt } from '../_shared/next-morning.ts';
 import { cleanHeardAbout } from '../_shared/heard-about.ts';
-import { FREE_WEEK_LESSON_NUMBERS, freeWeekLessonSendAt, lessonPosition } from '../_shared/free-week-lessons.ts';
+import { FREE_WEEK_LESSON_NUMBERS, FREE_WEEK_START_WEEK_POSITION, freeWeekLessonSendAt, freeWeekStartWeekSendAt, lessonPosition } from '../_shared/free-week-lessons.ts';
 import { alertFounder } from '../_shared/founder-alert.ts';
 import { attributionFillFilter, attributionPatch, type SignupAttribution } from '../_shared/signup-attribution.ts';
 import { buildSignupEventRow, recordSignupEvent } from '../_shared/signup-events.ts';
@@ -1047,6 +1047,9 @@ Deno.serve(async (req) => {
           { recipient_email: normalizedEmail, first_name: firstNameSafe, band, sequence_position: 2, scheduled_for: day7, status: 'pending' },
           // 2026-10-14: Day-10 Starter note (nurture-emails position 8), skipped there for owners.
           { recipient_email: normalizedEmail, first_name: firstNameSafe, band, sequence_position: 8, scheduled_for: day10, status: 'pending' },
+          // 2026-12-16: Day 30 "start week" note (position 16), 8 AM Central on Day 30; skipped there for owners, buyers
+          // and the Jan 3 fresh-start families around that email.
+          { recipient_email: normalizedEmail, first_name: firstNameSafe, band, sequence_position: FREE_WEEK_START_WEEK_POSITION, scheduled_for: new Date(freeWeekStartWeekSendAt(nextMorningMs)).toISOString(), status: 'pending' },
         ];
         // ignore-duplicates, not merge: merging would flip an already 'sent'
         // row back to pending with a new date and re-send the day-7 offer to a
@@ -1065,7 +1068,7 @@ Deno.serve(async (req) => {
           const t = await mqRes.text().catch(() => '<unreadable>');
           console.error('magnet_email_queue UPSERT failed', { status: mqRes.status, body: t });
         } else {
-          console.log(`Magnet next-morning + lessons 1-5 + day-7 check-in + day-10 note enqueued (${band})`);
+          console.log(`Magnet next-morning + lessons 1-5 + day-7 check-in + day-10 note + day-30 note enqueued (${band})`);
         }
       } catch (mqErr) {
         console.error('Magnet enqueue error:', String(mqErr));
