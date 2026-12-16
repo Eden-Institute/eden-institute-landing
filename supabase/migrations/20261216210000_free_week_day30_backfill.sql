@@ -1,8 +1,9 @@
 -- Free week Day 30 "start week" note (magnet_email_queue position 16), Lane 1, 2026-12-16 (founder: "Build it + test-send").
 -- NOT APPLIED by the PR: waits for the founder's go. No table is created, so no grants are needed.
--- Apply this BEFORE (or together with) deploying resend-waitlist and nurture-emails from this PR: part 1 is harmless on
--- its own (no position-16 row exists yet), and without it the first Day 30 rows would drop their families from the
--- Jan 3 fresh-start Broadcast.
+-- ORDER: deploy nurture-emails and resend-waitlist from this PR FIRST, then apply this migration in the same sitting.
+-- Deploying first means nobody who signs up in between is missed (the backfill picks up every row the old code queued,
+-- and it is idempotent, so re-running it later is safe). Part 1 must be live before the Jan 3 segment refresh
+-- (refresh_due, from about 2027-01-02T23:30Z): without it Day 30 rows would drop their families from that Broadcast.
 --
 -- 1. public.broadcast_audience: the 'freshstart_2027' cohort's "last free-week email" (fresh.last_q) leaves out
 --    position 16. Body = live function (pg_get_functiondef, read 2026-12-16 ~14:45 CT) plus the line marked NEW 2026-12-16.
@@ -14,18 +15,20 @@
 -- 2. Backfill: every free-week family + band whose next-morning note (position 1) is sent or pending and whose Day 30
 --    (8 AM Central on position 1's scheduled_for Central date + 29 days) is still ahead gets a pending position-16 row.
 --    - Idempotent: on conflict (recipient_email, band, sequence_position) do nothing.
---    - first_name copied from the position-1 row; created_at copied from it too, so the drain's opt-out rule
---      (email_send_blocked(email, 'homeschool', row.created_at)) treats the row as queued at sign-up, exactly like the
---      family's other rows (with now() a family who opted out after signing up would read as NOT blocked), and so the
---      fresh-start cohort test (created_at Nov 1 to Dec 31) is not widened by the backfill.
---    - Left out: internal_testers, @example.test addresses, and anyone email_send_blocked for the homeschool list as of
---      their sign-up (unsubscribed, hard bounce, complaint), the same rule the drain applies at send time.
+--    - first_name copied from the position-1 row. created_at = the LATEST created_at of that family + band's rows (their
+--      latest sign-up: a family who left and came back has re-queued rows), so the drain's opt-out rule
+--      (email_send_blocked(email, 'homeschool', row.created_at)) treats the row as queued at that sign-up, like the
+--      family's other live rows. With now(), a family who opted out after signing up would read as NOT blocked. It also
+--      keeps the fresh-start cohort test (created_at Nov 1 to Dec 31) from being widened by the backfill.
+--    - Left out: internal_testers, @example.test and @edeninstitute.health addresses (as broadcast_audience), and anyone
+--      email_send_blocked for the homeschool list as of that sign-up (unsubscribed, hard bounce, complaint), the same
+--      rule the drain applies at send time.
 --    - Owners, buyers and the Jan 3 cohort inside the window are NOT filtered here: nurture-emails cancels them at send
 --      time ("skipped: ..."), the same as for rows queued by resend-waitlist.
---    Expected rows if applied 2026-12-16 ~14:45 CT: 165 rows (137 families; 174 band rows with a future Day 30, minus 9
---    blocked, minus 0 testers, minus 0 already present). Day 30 dates run 2026-12-17 to 2027-01-23; 71 of the 174 fall in
---    the fresh-start window and will be cancelled at send time for cohort families. Each day later the count drops by
---    that day's Day 30 rows. Count query (read-only, Management API "read_only": true; email_send_blocked inlined because
+--    Expected rows if applied 2026-12-16 ~15:00 CT: 164 rows for 129 families (174 band rows with a future Day 30, minus
+--    9 blocked, minus 1 on our own domain, minus 0 testers, minus 0 already present). Day 30 dates run 2026-12-17 to
+--    2027-01-23; 68 of the 164 fall in the fresh-start window and will be cancelled at send time for cohort families.
+--    Each day later the count drops by that day's Day 30 rows. Count query (read-only, Management API "read_only": true; email_send_blocked inlined because
 --    the read-only role cannot execute it) is in the PR description.
 
 -- ── 1. broadcast_audience: fresh.last_q ignores position 16 ─────────────────────────────────
@@ -241,8 +244,13 @@ select m1.recipient_email,
        16,
        ((((m1.scheduled_for at time zone 'America/Chicago')::date + 29) + time '08:00') at time zone 'America/Chicago'),
        'pending',
-       m1.created_at
+       q.queued_at
 from public.magnet_email_queue m1
+cross join lateral (
+  select max(x.created_at) as queued_at
+  from public.magnet_email_queue x
+  where x.recipient_email = m1.recipient_email and x.band = m1.band
+) q
 where m1.sequence_position = 1
   and m1.status in ('sent', 'pending')
   and m1.band in ('sprouts', 'seedlings')
@@ -250,5 +258,6 @@ where m1.sequence_position = 1
   and ((((m1.scheduled_for at time zone 'America/Chicago')::date + 29) + time '08:00') at time zone 'America/Chicago') > now()
   and lower(trim(m1.recipient_email)) not in (select lower(trim(t.email)) from public.internal_testers t where t.email is not null)
   and m1.recipient_email not ilike '%@example.test'
-  and not public.email_send_blocked(m1.recipient_email, 'homeschool', m1.created_at)
+  and m1.recipient_email not ilike '%@edeninstitute.health'
+  and not public.email_send_blocked(m1.recipient_email, 'homeschool', q.queued_at)
 on conflict (recipient_email, band, sequence_position) do nothing;

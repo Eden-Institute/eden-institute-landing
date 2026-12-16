@@ -361,6 +361,28 @@ Deno.test('Day 30 (2026-12-16): a pending Day 30 never holds the other band, and
   if (!held.send) assertEquals(centralDayNumber(held.until) - centralDayNumber(new Date(d10.scheduled_for!)), 20);
 });
 
+Deno.test('Day 30 never lands inside the other band\'s free week (PR #952 review)', () => {
+  // Sprouts done long ago, its Day 30 due Feb 10; Seedlings started Feb 8 (a later sign-up), Lesson 2 due Feb 10.
+  const rand = mulberry(33);
+  const spSignup = Date.parse('2027-01-10T18:00:00Z');
+  const sdSignup = Date.parse('2027-02-06T18:00:00Z');
+  const sp = signUp('sprouts', spSignup, rand);
+  const sd = signUp('seedlings', sdSignup, rand);
+  for (const r of sp) if (r.sequence_position !== 16) { r.status = 'sent'; r.sent_at = r.scheduled_for; }
+  const spDay30 = sp.find((r) => r.sequence_position === 16)!;
+  const rows = [...sp, ...sd];
+  drain(rows, Date.parse(sd[0].scheduled_for!) - DAY, 60);
+  assertBandRunsInOrder(rows, 'seedlings');
+  assertOneADay(rows);
+  // Seedlings ran its own rhythm untouched through Day 10, and Sprouts' Day 30 went after it.
+  assertEquals(rhythm(rows, 'seedlings'), [0, 1, 2, 3, 4, 5, 6, 9, 29]);
+  const sdCore = sentInOrder(rows, 'seedlings').filter((r) => r.sequence_position !== 16);
+  for (const r of sdCore) assertEquals(r.holds, 0, `seedlings ${r.sequence_position} never held`);
+  assertEquals(spDay30.status, 'sent');
+  assertEquals(dayN(spDay30) - dayN(sdCore.at(-1)!), 1, 'Sprouts Day 30 the morning after Seedlings Day 10');
+  assertEquals(centralParts(Date.parse(spDay30.sent_at!)).h, 8);
+});
+
 Deno.test('nurture-emails runs the order check after the opt-out check and before the spacing, dedup and send', async () => {
   const src = (await Deno.readTextFile(new URL('../nurture-emails/index.ts', import.meta.url))).replace(/\r\n/g, '\n');
   assertStringIncludes(src, "import { FREE_WEEK_ORDER_POSITIONS, isFreeWeekOrderStep, planFreeWeekStep } from '../_shared/free-week-order.ts';");

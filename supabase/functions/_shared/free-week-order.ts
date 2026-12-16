@@ -27,7 +27,8 @@
 // 2026-12-16: the Day 30 "start week" note (position 16) is the band's last step, so step order and
 // rhythm cover it (20 days after the Day 10 note). It is a TAIL step: the band order ignores it, so a
 // second band starts the day after the first band's Day 10 note, as before, instead of waiting for the
-// first band's Day 30 (FREE_WEEK_TAIL_POSITIONS).
+// first band's Day 30 (FREE_WEEK_TAIL_POSITIONS). And the other way round: a band's Day 30 waits while the
+// other band still has free-week steps pending, so a $39 note never lands inside the other band's free week.
 // A held row moves to 8 AM Central on the first day it could go, worked out from the family's
 // rows, so it is read once more instead of every morning. Nothing here sends, cancels or changes
 // wording; it only decides "send now" or "hold until".
@@ -189,6 +190,13 @@ export function planFreeWeekStep(row: FreeWeekOrderRow, family: FreeWeekOrderRow
   const proj = projectFreeWeekBand(mine, today);
   const due = proj.get(pos) ?? today;
   const earlierPending = mine.some((r) => r.status === 'pending' && r.id !== row.id && (STEP_RANK.get(r.sequence_position) ?? -1) < rank);
+  // 4. A tail step (Day 30) never lands inside the other band's free week: while that band still has free-week
+  // steps pending, it waits until the day after the last of them (review of PR #952). Core steps never wait on a
+  // tail step, so this cannot deadlock.
+  if (FREE_WEEK_TAIL_POSITIONS.has(pos) && pendingRows(theirsCore).length > 0) {
+    const end = Math.max(today, ...projectFreeWeekBand(theirsCore, today).values());
+    return { send: false, until: holdUntil(Math.max(due, end + 1)), reason: 'other_band_first' };
+  }
   if (earlierPending) return { send: false, until: holdUntil(due), reason: 'earlier_step' };
   if (due > today) return { send: false, until: holdUntil(due), reason: 'step_gap' };
   return { send: true };
