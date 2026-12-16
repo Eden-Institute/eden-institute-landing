@@ -102,6 +102,8 @@ describe("lookupVisitorCountry fails closed", () => {
     const f = reply(200, { country: "US" });
     expect(await lookupVisitorCountry(f, 1500)).toBe("US");
     expect(f).toHaveBeenCalledWith(VISITOR_COUNTRY_URL, expect.anything());
+    // Bot Protection (Challenge) recognises a passed browser by its cookie: the lookup must send it (L2 review 12/16).
+    expect(f).toHaveBeenCalledWith(VISITOR_COUNTRY_URL, expect.objectContaining({ credentials: "same-origin" }));
     expect(await lookupVisitorCountry(reply(200, { country: "CA" }), 1500)).toBe("CA");
   });
 

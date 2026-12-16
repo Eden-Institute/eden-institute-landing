@@ -9,6 +9,9 @@
 // two-letter code, or no answer within VISITOR_COUNTRY_TIMEOUT_MS all mean "unknown",
 // and unknown leaves the box unticked.
 
+// credentials "same-origin" (L2 review 12/16): Vercel Bot Protection is set to Challenge, and a browser
+// that passed it carries a cookie on same-origin requests; "omit" would drop that cookie, the endpoint
+// could be challenged, and every visitor would read as unknown, with nothing showing it.
 export const VISITOR_COUNTRY_URL = "/api/visitor-country";
 /** The longest we wait for the country; after this the box stays as it is. */
 export const VISITOR_COUNTRY_TIMEOUT_MS = 1500;
@@ -31,7 +34,7 @@ export async function lookupVisitorCountry(
   });
   const ask = (async () => {
     try {
-      const res = await fetchImpl(VISITOR_COUNTRY_URL, { signal: ctrl?.signal, credentials: "omit" });
+      const res = await fetchImpl(VISITOR_COUNTRY_URL, { signal: ctrl?.signal, credentials: "same-origin" });
       if (!res.ok) return null;
       const body = (await res.json()) as { country?: unknown };
       const c = body?.country;
