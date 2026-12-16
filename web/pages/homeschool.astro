@@ -313,8 +313,34 @@ const PRINT_SET = {
             with the print-first pivot, so the printed year leads and the $39 is
             the outlined try-it door. The kit button, its copy and its buy box are
             in git history on b8751c1 for phase two. */}
+        {/* 2026-12-16, phones only (Camila's tap in the SEO chat, "Yes, L2 builds it"; SEO ticket 12/14 09:41): the free
+            week is the first full button. In 28 days 331 visits here gave 5 free-week sign-ups, and the one-line text
+            link it replaces got 0 taps from 99 visits in a week. The two band buttons are the same pop-up triggers and
+            data-cta names as the desktop line below, so counts compare before and after. md: and up are unchanged. */}
+        <div class="md:hidden w-full max-w-xl" data-phone-free-week>
+          <p class="font-serif text-lg font-bold mb-2" style="color:hsl(var(--eden-bark))">Try Week 1 free</p>
+          <div class="grid grid-cols-2 gap-3">
+            {HERO_FREE.map((f) => (
+              <button
+                type="button"
+                class={cn(buttonVariants({ variant: "eden", size: "xl" }), "w-full h-auto whitespace-normal text-sm leading-snug min-h-[48px] py-3 px-3")}
+                data-cta={`homeschool-hero-${f.band}-free`}
+                data-waitlist-source={f.modal.source}
+                data-waitlist-form-name={`homeschool_hero_${f.band}_week1`}
+                data-waitlist-title={f.modal.title}
+                data-waitlist-subtitle={f.modal.subtitle}
+                data-waitlist-submit-label={f.modal.submitLabel}
+                data-waitlist-success-message={f.modal.successMessage}
+                data-waitlist-success-subtitle={f.modal.successSubtitle}
+                data-waitlist-cta-href={f.modal.successCtaHref}
+                data-waitlist-cta-label={f.modal.successCtaLabel}
+                data-waitlist-cta-blurb={f.modal.successCtaBlurb}
+              >{f.label}</button>
+            ))}
+          </div>
+        </div>
         <div class="grid gap-3 sm:grid-cols-2 sm:gap-4 w-full max-w-xl">
-          <a href="/books" data-cta="homeschool-hero-books" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center w-full h-auto flex-col whitespace-normal text-sm sm:text-base leading-snug min-h-[48px] py-3 px-4")}>
+          <a href="/books" data-cta="homeschool-hero-books" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center w-full h-auto flex-col whitespace-normal text-sm sm:text-base leading-snug min-h-[48px] py-3 px-4 max-md:bg-transparent max-md:text-eden-forest max-md:border-2 max-md:border-eden-forest")}>
             <span class="block">Get the printed year now</span>
             <span class="block mt-1 whitespace-nowrap">$249</span>
             <span class="block mt-1 text-[11px] sm:text-xs font-normal normal-case tracking-normal opacity-85">All 36 weeks. At your door in about 2 to 3 weeks.</span>
@@ -338,7 +364,7 @@ const PRINT_SET = {
             on desktop too (punch #482, decision 2). WaitlistController opens the band's
             Week 1 pop-up from the data-waitlist-* attributes; GA form_name
             homeschool_hero_<band>_week1. */}
-        <p class="font-body text-sm -mt-1 leading-relaxed" style="color:hsl(var(--eden-bark))">
+        <p class="hidden md:block font-body text-sm -mt-1 leading-relaxed" style="color:hsl(var(--eden-bark))">
           Or try Week 1 free:{" "}
           {HERO_FREE.map((f, i) => (
             <>
