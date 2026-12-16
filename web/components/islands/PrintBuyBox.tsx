@@ -51,7 +51,7 @@ import { partnerPromoBody, partnerPromoCode } from "../../lib/partnerPromo";
 import { centsToValue, pinTrack } from "@/lib/pinterestTag";
 import { trackCta } from "@/lib/trackCta";
 import PayOverTime from "./PayOverTime";
-import CheckoutContact, { EMPTY_CHECKOUT_CONTACT, ReminderOnlyBox, checkoutContactBody, contactEmailMissing, type CheckoutContactValue } from "./CheckoutContact";
+import CheckoutContact, { ReminderOnlyBox, checkoutContactBody, contactEmailMissing, useCheckoutContact } from "./CheckoutContact";
 import ShipToForm, { type ShipToDraft } from "./ShipToForm";
 import { checkShipTo } from "../../../supabase/functions/_shared/ship-address";
 import { likelyNeedsGround, printShippingCents, splitVolumeTierPooled } from "../../../supabase/functions/_shared/print-pricing";
@@ -157,7 +157,7 @@ export default function PrintBuyBox({ cta, band = "sprouts", offer: pageOffer }:
   const [nbQty, setNbQty] = useState<Record<string, number>>({});
   const [smsConsent, setSmsConsent] = useState(false);
   /** Email (required, 2026-12-06) + one-reminder consent (CheckoutContact). Heavy orders use the address form's email and show only the reminder box. */
-  const [contact, setContact] = useState<CheckoutContactValue>(EMPTY_CHECKOUT_CONTACT);
+  const [contact, setContact] = useCheckoutContact(); // reminder box ticked for a US visitor (2026-12-16)
   const [emailMissing, setEmailMissing] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   /** The number typed next to the SMS box; texts go to it (A2P: same form as the checkbox). */

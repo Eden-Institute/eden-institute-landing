@@ -21,7 +21,7 @@ import { getFbAttribution } from "@/lib/fbAttribution";
 import { getCheckoutAttribution } from "@/lib/attribution";
 import { trackCta } from "@/lib/trackCta";
 import { partnerPromoCode } from "../../lib/partnerPromo";
-import { REMINDER_BOX_LINE } from "./CheckoutContact";
+import { REMINDER_BOX_LINE, useReminderBox } from "./CheckoutContact";
 import { OY_APPROVED, OY_COUNTRY_CODES, OY_APPROVED_ORDER_PAGE, type OnlineYearBandKey } from "../../lib/onlineYearCopy";
 
 const MAX_CHILDREN = 10;
@@ -43,7 +43,9 @@ export default function OnlineYearCheckout() {
   const [children, setChildren] = useState<string[]>([""]);
   const [country, setCountry] = useState("");
   const [agree, setAgree] = useState(false);
-  const [remind, setRemind] = useState(false);
+  // Ticked for a visitor the server reports in the US, unticked otherwise (2026-12-16, see CheckoutContact).
+  // Not from the "Where do you live?" answer: only the server-reported country decides.
+  const [remind, setRemind] = useReminderBox();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Sandbox (2026-11-28, Camila's "Free sandbox" tap): with the E2E test switch on, checkout goes to

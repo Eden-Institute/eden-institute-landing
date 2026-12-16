@@ -9,7 +9,7 @@
  *
  * Email step (2026-12-06, lane ROI review): every buy button now opens a small
  * step before Stripe. A light print or PDF order asks for the email (required,
- * CheckoutContact) with the default-unticked one-reminder box; a heavy print order
+ * CheckoutContact) with the one-reminder box (ticked for a US visitor since 2026-12-16); a heavy print order
  * asks for the street address (its form already requires the email) plus the same
  * box. Why: 12/3 and 12/5 Back to Eden paperback carts reached Stripe with no email
  * and were left unpaid with no way to remind them (checkout_recoveries no_email).
@@ -31,11 +31,10 @@ import { likelyNeedsGround, printShippingCents } from "../../../supabase/functio
 import { checkShipTo, type ShipTo } from "../../../supabase/functions/_shared/ship-address";
 import ShipToForm, { type ShipToDraft } from "./ShipToForm";
 import CheckoutContact, {
-  EMPTY_CHECKOUT_CONTACT,
   ReminderOnlyBox,
   checkoutContactBody,
   contactEmailMissing,
-  type CheckoutContactValue,
+  useCheckoutContact,
 } from "./CheckoutContact";
 
 type Req =
@@ -151,7 +150,9 @@ export default function BookCheckoutController({ live }: { live: boolean }) {
   } | null>(null);
   const [shipTo, setShipTo] = useState<ShipToDraft>({});
   const [shipError, setShipError] = useState<string | null>(null);
-  const [contact, setContact] = useState<CheckoutContactValue>(EMPTY_CHECKOUT_CONTACT);
+  // Reminder box ticked for a US visitor, unticked otherwise (2026-12-16). Mounted with the page,
+  // so the lookup has usually answered before the step opens: no visible flip.
+  const [contact, setContact] = useCheckoutContact();
   const [emailMissing, setEmailMissing] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
 

@@ -24,7 +24,7 @@ import { pinTrack } from "@/lib/pinterestTag";
 import { trackCta } from "@/lib/trackCta";
 import { partnerPromoBody, partnerPromoCode } from "../../lib/partnerPromo";
 import PayOverTime from "./PayOverTime";
-import CheckoutContact, { EMPTY_CHECKOUT_CONTACT, checkoutContactBody, contactEmailMissing, type CheckoutContactValue } from "./CheckoutContact";
+import CheckoutContact, { checkoutContactBody, contactEmailMissing, useCheckoutContact } from "./CheckoutContact";
 // Dated offers (supabase/functions/_shared/sale-offers.ts). The FPEA 2027 convention
 // offer comes in as the `offer` prop (/fpea only). Without it, the box shows the
 // site-wide sale whose window is open (Spring Planning Week 2027: 25% off), and
@@ -98,7 +98,8 @@ export default function StarterBuyBox({ cta, wide = false, band = "sprouts", off
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cancelled, setCancelled] = useState(false);
-  const [contact, setContact] = useState<CheckoutContactValue>(EMPTY_CHECKOUT_CONTACT);
+  // Reminder box ticked for a US visitor, unticked otherwise (2026-12-16, see CheckoutContact).
+  const [contact, setContact] = useCheckoutContact();
   const [emailMissing, setEmailMissing] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
 
