@@ -32,5 +32,7 @@ describe("/homeschool phone hero", () => {
     expect(books).toContain('variant: "eden"');
     expect(books).toContain("max-md:bg-transparent");
     expect(books).toContain("max-md:border-eden-forest");
+    // Hover on phones fills like the $39 outline button, not forest-light under forest text (review 12/16).
+    expect(books).toContain("max-md:hover:bg-eden-forest max-md:hover:text-eden-parchment");
   });
 });
