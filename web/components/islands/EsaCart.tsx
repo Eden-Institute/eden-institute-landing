@@ -1,10 +1,11 @@
 // web/components/islands/EsaCart.tsx
 //
 // The scholarship-program cart page (West Virginia Hope, Camila 2026-12-14): Add to cart, View cart,
-// and a checkout that takes the family's email and the program's. Rules and prices: web/lib/esaCart.ts.
-// Both addresses go to create-checkout, which refuses a missing or repeated one, and the program is then
-// copied on every order email (supabase/functions/_shared/order-copy.ts). The Online Year sign-in code
-// goes to the family only, and the page says so.
+// and a checkout that takes the family's email. Rules and prices: web/lib/esaCart.ts. The program's
+// address is not typed here: Hope named it in writing on 2026-12-16, the page shows it
+// (ESA_CART_PROGRAM_EMAIL), and the server pins it and copies it on every order email
+// (supabase/functions/_shared/order-copy.ts). The Online Year sign-in code goes to the family only,
+// and the page says so.
 //
 // Closed until ESA_CART_OPEN: the cart works, but the pay buttons say the page is not open. A browser
 // holding the E2E test token can still pay with a test card (create-checkout-e2e), except the Starter,
@@ -20,6 +21,7 @@ import { OY_APPROVED, OY_APPROVED_ORDER_PAGE } from "../../lib/onlineYearCopy";
 import { cleanContactEmail } from "./CheckoutContact";
 import {
   ESA_CART_OPEN,
+  ESA_CART_PROGRAM_EMAIL,
   ESA_CART_STORAGE,
   afterPaid,
   canAdd,
@@ -53,7 +55,6 @@ export default function EsaCart({ open = ESA_CART_OPEN }: { open?: boolean }) {
   const [notice, setNotice] = useState("");
   const [familyName, setFamilyName] = useState("");
   const [familyEmail, setFamilyEmail] = useState("");
-  const [programEmail, setProgramEmail] = useState("");
   const [childNames, setChildNames] = useState<Record<string, string[]>>({});
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -95,11 +96,9 @@ export default function EsaCart({ open = ESA_CART_OPEN }: { open?: boolean }) {
     if (busy) return;
     setError("");
     const family = cleanContactEmail(familyEmail);
-    const program = cleanContactEmail(programEmail);
     if (familyName.trim().length < 2) return setError("Please add the parent's first and last name.");
     if (!family) return setError("Please add the family's email address.");
-    if (!program) return setError("Please add the scholarship program's email address.");
-    if (family.toLowerCase() === program.toLowerCase()) return setError("The two email addresses are the same. Please enter the family's address and the program's address.");
+    if (family.toLowerCase() === ESA_CART_PROGRAM_EMAIL.toLowerCase()) return setError("That is the scholarship program's order address. Please enter the family's own email address.");
     if (p.kind === "online_year") {
       if (names(p).some((n) => !n.trim())) return setError("Please add each child's first name or nickname for the Online Year.");
       if (!agree) return setError("Please tick the Online Year agreement box.");
@@ -111,7 +110,7 @@ export default function EsaCart({ open = ESA_CART_OPEN }: { open?: boolean }) {
         ...(Object.keys(test.headers).length ? { headers: test.headers } : {}),
         body: {
           ...getFbAttribution(), attribution: getCheckoutAttribution(),
-          ...checkoutBody(p, { familyName, familyEmail: family, programEmail: program, childNames: { [p.key]: names(p) }, agree }),
+          ...checkoutBody(p, { familyName, familyEmail: family, childNames: { [p.key]: names(p) }, agree }),
         },
       });
       if (fnError) throw new Error((await friendlyEfError(fnError, "")) || "");
@@ -205,18 +204,15 @@ export default function EsaCart({ open = ESA_CART_OPEN }: { open?: boolean }) {
             <label htmlFor="esa-family-name" className="block font-body text-sm font-semibold" style={bark}>Parent's first and last name</label>
             <input id="esa-family-name" type="text" autoComplete="name" maxLength={120} value={familyName} onChange={(e) => setFamilyName(e.target.value)} className={field} style={border} />
           </div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="esa-family-email" className="block font-body text-sm font-semibold" style={bark}>Family's email</label>
-              <input id="esa-family-email" type="email" autoComplete="email" value={familyEmail} onChange={(e) => setFamilyEmail(e.target.value)} className={field} style={border} />
-            </div>
-            <div>
-              <label htmlFor="esa-program-email" className="block font-body text-sm font-semibold" style={bark}>Scholarship program's email</label>
-              <input id="esa-program-email" type="email" autoComplete="off" value={programEmail} onChange={(e) => setProgramEmail(e.target.value)} className={field} style={border} />
-            </div>
+          <div className="mt-4">
+            <label htmlFor="esa-family-email" className="block font-body text-sm font-semibold" style={bark}>Family's email</label>
+            <input id="esa-family-email" type="email" autoComplete="email" value={familyEmail} onChange={(e) => setFamilyEmail(e.target.value)} className={field} style={border} />
           </div>
+          <p className="font-body text-sm mt-3" style={bark} data-esa-program-email>
+            A copy of every email about this order goes to the Hope Scholarship order team at {ESA_CART_PROGRAM_EMAIL}.
+          </p>
           <p className="font-body text-sm text-muted-foreground mt-2">
-            Both addresses get every email about this order, including the itemized receipt{payments.some((p) => p.kind === "print") ? " and shipping updates" : ""}.
+            The family and the order team both get the itemized receipt{payments.some((p) => p.kind === "print") ? " and shipping updates" : ""}.
             {payments.some((p) => p.kind === "online_year") && " Online Year sign-in codes go to the family's email only, because a code opens the family's account."}
           </p>
 

@@ -5,6 +5,11 @@
 // it costs, and how the cart splits into payments. The page is web/components/islands/EsaCart.tsx; the
 // second address is handled in supabase/functions/_shared/order-copy.ts.
 //
+// THE PROGRAM'S ADDRESS (Hope's email of 2026-12-16, thread 1a242e9da53c7d85): the program's copy of every
+// order email goes to exactly ESA_CART_PROGRAM_EMAIL. The page shows it and nobody types it; the server
+// pins the same address (order-copy.ts ESA_CART_COPY_TO) and ignores whatever copy_email a request sends.
+// esaCart.test.tsx holds the two equal.
+//
 // HOW HOPE BUYS (Lane 4, 2026-12-14, from Hope's own documents; quotes in the ESA tracker's last section):
 //   - Its TheoPay browser extension reads the page where the cart's items are displayed, so the cart page
 //     shows every item's name, amount and price as plain text.
@@ -15,10 +20,10 @@
 // Amounts here are for display. create-checkout prices every payment again from Stripe, and
 // esaCart.test.ts holds these numbers equal to the server's own constants.
 //
-// SWITCHES (both are Camila's to flip, after the open questions are answered):
-//   ESA_CART_OPEN   false = the page shows the cart but no real order can be started.
-//   ESA_CART_KINDS  which kinds are offered. "print" is OFF: Hope bans drop-shipping, its written definition
-//                   describes our printed sets, and it has not said yes in writing. Add "print" only then.
+// SWITCHES:
+//   ESA_CART_OPEN   false = the page shows the cart but no real order can be started. Camila flips it.
+//   ESA_CART_KINDS  which kinds are offered. "print" is ON: Hope confirmed in writing on 2026-12-16
+//                   (thread 1a242e9da53c7d85) that our print-to-order printed books are not drop-shipping.
 // Copy rules: no em dashes, none of the listed health words (esaStates.ts), and nothing that says
 // the program approved us.
 
@@ -28,9 +33,11 @@ export const ESA_CART_OPEN = false;
 export const ESA_CART_CODE = "WV";
 export const ESA_CART_URL = "https://edeninstitute.health/esa/west-virginia-cart";
 export const ESA_CART_STORAGE = "eden_esa_cart_wv";
+/** Where the program's copy of every order email goes. Display only: the server pins its own copy. */
+export const ESA_CART_PROGRAM_EMAIL = "wvorders@studentfirsttech.com";
 
 export type EsaCartKind = "print" | "starter" | "online_year";
-export const ESA_CART_KINDS: readonly EsaCartKind[] = ["starter", "online_year"];
+export const ESA_CART_KINDS: readonly EsaCartKind[] = ["print", "starter", "online_year"];
 export type EsaCartBand = "sprouts" | "seedlings";
 
 export interface EsaCartProduct {
@@ -176,20 +183,22 @@ export function afterPaid(cart: EsaCartState, key: string): EsaCartState {
 export interface EsaCheckoutForm {
   familyName: string;
   familyEmail: string;
-  programEmail: string;
   /** One name per child, per Online Year payment key. */
   childNames: Record<string, string[]>;
   agree: boolean;
 }
 
-/** The create-checkout request for one payment. Every one carries both addresses. */
+/**
+ * The create-checkout request for one payment. copy_email is the pinned program address: the server
+ * ignores it for this cart and uses its own, but sending it keeps a server that predates the pin working.
+ */
 export function checkoutBody(p: EsaPayment, form: EsaCheckoutForm): Record<string, unknown> {
   const common = {
     esa_cart: ESA_CART_CODE,
     esa_payment: p.key,
     family_name: form.familyName.trim(),
     email: form.familyEmail.trim(),
-    copy_email: form.programEmail.trim(),
+    copy_email: ESA_CART_PROGRAM_EMAIL,
     success_url: `${ESA_CART_URL}?paid=${p.key}&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${ESA_CART_URL}?cancelled=${p.key}`,
   };

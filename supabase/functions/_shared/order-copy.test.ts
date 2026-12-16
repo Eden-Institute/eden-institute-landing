@@ -1,14 +1,16 @@
 // The second address on a scholarship-program order (order-copy.ts): who may set it, who gets
 // copied, and that the copy can never cost the family their email.
 import { assert, assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts"
-import { applyFamilyName, copyEmailFor, isProgramCart, esaCartMetadata, normalizeCopyEmail, parseEsaCart, sendWithCopy } from "./order-copy.ts"
+import { ESA_CART_COPY_TO, applyFamilyName, copyEmailFor, isProgramCart, esaCartMetadata, normalizeCopyEmail, parseEsaCart, sendWithCopy } from "./order-copy.ts"
 import { dispatchTransitionMessages, sendPartialRefundEmail, sendPrintCancelledEmail } from "./order-messages.ts"
 import { onlineYearReceipt, runOnlineYearCron, sendOnlineYearOrderEmails } from "./online-year-email-send.ts"
 import { receiptBalances } from "./receipt.ts"
 import type { OrderRow } from "./order-db.ts"
 
 const FAMILY = "mom@example.com"
-const PROGRAM = "orders@program.example"
+// West Virginia's pinned copy address (Hope's email of 2026-12-16). Typed out on purpose, not read
+// from ESA_CART_COPY_TO, so a changed pin fails here.
+const PROGRAM = "wvorders@studentfirsttech.com"
 const body = { esa_cart: "WV", email: FAMILY, copy_email: PROGRAM, family_name: " Jane  Doe " }
 const meta = { esa_cart: "WV", copy_email: PROGRAM, family_name: "Jane Doe" }
 
@@ -18,16 +20,28 @@ Deno.test("an ordinary checkout is untouched, even if it sends a copy_email", ()
   assertEquals(esaCartMetadata({ email: FAMILY, copy_email: PROGRAM }), {})
 })
 
-Deno.test("a program cart needs two good, different addresses", () => {
+const code = (b: Record<string, unknown>) => { const p = parseEsaCart(b); return p.kind === "refuse" ? p.code : p.kind }
+
+Deno.test("a program cart needs a good family address, a name, and a known cart", () => {
   assertEquals(esaCartMetadata(body), meta)
-  assertEquals(esaCartMetadata({ ...body, copy_email: "  Orders@Program.Example " }), meta)
-  const code = (b: Record<string, unknown>) => { const p = parseEsaCart(b); return p.kind === "refuse" ? p.code : p.kind }
   assertEquals(code({ ...body, esa_cart: "ZZ" }), "ESA_CART_UNKNOWN")
   assertEquals(code({ ...body, esa_cart: "constructor" }), "ESA_CART_UNKNOWN")
   assertEquals(code({ ...body, email: "" }), "ESA_FAMILY_EMAIL")
-  assertEquals(code({ ...body, copy_email: undefined }), "ESA_PROGRAM_EMAIL")
-  assertEquals(code({ ...body, copy_email: FAMILY.toUpperCase() }), "ESA_SAME_EMAIL")
   for (const bad of ["", " ", "x", "<b>Jane</b>", "12", "a".repeat(121)]) assertEquals(code({ ...body, family_name: bad }), "ESA_FAMILY_NAME", bad)
+})
+
+Deno.test("West Virginia's copy address is pinned: the request cannot choose or drop it", () => {
+  assertEquals(ESA_CART_COPY_TO.WV, PROGRAM)
+  for (const sent of ["someone@else.example", "  Orders@Program.Example ", "", undefined, null, 5, "a@b.co,c@d.co", FAMILY]) {
+    assertEquals(esaCartMetadata({ ...body, copy_email: sent }), meta, String(sent))
+  }
+  assertEquals(copyEmailFor({ customer_email: FAMILY, raw: { metadata: esaCartMetadata({ ...body, copy_email: "someone@else.example" }) } }), PROGRAM)
+})
+
+Deno.test("a family email equal to the pinned program address is refused", () => {
+  assertEquals(code({ ...body, email: PROGRAM }), "ESA_SAME_EMAIL")
+  assertEquals(code({ ...body, email: "  WVOrders@StudentFirstTech.com " }), "ESA_SAME_EMAIL")
+  assertEquals(code({ ...body, email: PROGRAM, copy_email: "someone@else.example" }), "ESA_SAME_EMAIL")
 })
 
 Deno.test("one plain address only: no lists, names or header tricks", () => {

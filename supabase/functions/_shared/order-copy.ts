@@ -13,6 +13,11 @@
 // Who may set it: only a checkout that names a known program cart (ESA_CARTS). Any other checkout
 // that sends a copy_email is sold exactly as before and the address is ignored.
 //
+// PINNED (2026-12-16): West Virginia's copy address is fixed here (ESA_CART_COPY_TO), per Hope's own
+// email of 12/16 (thread 1a242e9da53c7d85): the program's copy of every order email goes to exactly
+// wvorders@studentfirsttech.com. For a pinned cart the body's copy_email is ignored entirely, so
+// neither the page nor a stranger can choose where a program's copies go.
+//
 // NEVER copied: marketing, review requests, cart reminders, texts, Online Year renewal notices, and
 // the Online Year sign-in code (the code opens the family's account). Stripe's own receipt goes to one
 // address only, so the itemized receipt in OUR email is the program's: the order confirmation (print),
@@ -22,6 +27,13 @@ import { alertFounder } from './founder-alert.ts';
 
 /** The program carts that may copy a second address, by the code the page sends. */
 export const ESA_CARTS: Readonly<Record<string, string>> = { WV: 'West Virginia Hope Scholarship' };
+
+/**
+ * The program's own copy address, by cart code. A pinned cart always copies this address and never
+ * reads body.copy_email. web/lib/esaCart.ts shows the same address (ESA_CART_PROGRAM_EMAIL), and
+ * src/test/esaCart.test.tsx holds the two equal.
+ */
+export const ESA_CART_COPY_TO: Readonly<Record<string, string>> = { WV: 'wvorders@studentfirsttech.com' };
 
 export const ESA_CART_KEY = 'esa_cart';
 export const COPY_EMAIL_KEY = 'copy_email';
@@ -52,7 +64,8 @@ export type EsaCartParse =
 /**
  * What the checkout body says about a program cart. A body with no esa_cart is every ordinary
  * checkout and changes nothing. A program cart must carry two good, different addresses: refusing
- * here is free, while a missing copy after the sale is a receipt the program never got.
+ * here is free, while a missing copy after the sale is a receipt the program never got. A pinned
+ * cart (ESA_CART_COPY_TO) takes its copy address from there and ignores body.copy_email.
  */
 export function parseEsaCart(body: Record<string, unknown> | null | undefined): EsaCartParse {
   const code = body?.esa_cart;
@@ -62,10 +75,13 @@ export function parseEsaCart(body: Record<string, unknown> | null | undefined): 
   }
   const family = normalizeCopyEmail(body?.email);
   if (!family) return { kind: 'refuse', code: 'ESA_FAMILY_EMAIL', message: "Please check the family's email address." };
-  const copy = normalizeCopyEmail(body?.copy_email);
+  const pinned = Object.prototype.hasOwnProperty.call(ESA_CART_COPY_TO, code) ? normalizeCopyEmail(ESA_CART_COPY_TO[code]) : null;
+  const copy = pinned ?? normalizeCopyEmail(body?.copy_email);
   if (!copy) return { kind: 'refuse', code: 'ESA_PROGRAM_EMAIL', message: "Please check the scholarship program's email address." };
   if (copy === family) {
-    return { kind: 'refuse', code: 'ESA_SAME_EMAIL', message: "The two email addresses are the same. Please enter the family's address and the program's address." };
+    return pinned
+      ? { kind: 'refuse', code: 'ESA_SAME_EMAIL', message: "That is the scholarship program's order address. Please enter the family's own email address." }
+      : { kind: 'refuse', code: 'ESA_SAME_EMAIL', message: "The two email addresses are the same. Please enter the family's address and the program's address." };
   }
   const name = cleanFamilyName(body?.family_name);
   if (!name) return { kind: 'refuse', code: 'ESA_FAMILY_NAME', message: "Please add the parent's first and last name." };

@@ -1,5 +1,5 @@
 // The scholarship-program cart (/esa/west-virginia-cart): what the cart costs and how it splits into
-// payments, that both email addresses go with every payment, and that it stays closed and unlisted.
+// payments, that the program's pinned address goes with every payment, and that it stays closed and unlisted.
 import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,11 +9,13 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { functions: { invo
 vi.mock("@/lib/trackCta", () => ({ trackCta: () => {} }));
 
 import EsaCart from "../../web/components/islands/EsaCart";
-import { ESA_CART_OPEN, ESA_CART_PRODUCTS, ESA_CART_STORAGE, ESA_CART_KINDS, afterPaid, canAdd, checkoutBody, planPayments, readCart, setQty } from "../../web/lib/esaCart";
+import { ESA_CART_OPEN, ESA_CART_PRODUCTS, ESA_CART_PROGRAM_EMAIL, ESA_CART_STORAGE, ESA_CART_KINDS, afterPaid, canAdd, checkoutBody, planPayments, readCart, setQty } from "../../web/lib/esaCart";
 import { esaCopyProblems } from "../../web/lib/esaStates";
 import { ONLINE_YEAR_PRICE_CENTS, onlineYearProductName } from "../../supabase/functions/_shared/online-year-checkout";
 
-const FORM = { familyName: "Jane Doe", familyEmail: "mom@example.com", programEmail: "orders@program.example", childNames: { online_year_sprouts: ["Ada", "Ben"] }, agree: true };
+// Hope's order address (2026-12-16), typed out on purpose so a changed constant fails here.
+const PROGRAM = "wvorders@studentfirsttech.com";
+const FORM = { familyName: "Jane Doe", familyEmail: "mom@example.com", childNames: { online_year_sprouts: ["Ada", "Ben"] }, agree: true };
 const read = (p: string) => readFileSync(p, "utf8");
 
 describe("cart rules", () => {
@@ -58,12 +60,16 @@ describe("cart rules", () => {
 
   it("a saved cart is cleaned: unknown lines go, amounts are capped, a switched-off kind disappears", () => {
     expect(readCart('{"online_year_sprouts":99,"nope":1,"sprouts_starter_unit":"x"}')).toEqual({ online_year_sprouts: 10 });
-    expect(readCart('{"sprouts_print_set":1,"online_year_sprouts":1}')).toEqual({ online_year_sprouts: 1 });
+    expect(readCart('{"sprouts_print_set":1,"online_year_sprouts":1}', ["starter", "online_year"])).toEqual({ online_year_sprouts: 1 });
+    expect(readCart('{"sprouts_print_set":1,"online_year_sprouts":1}')).toEqual({ sprouts_print_set: 1 });
     expect(readCart("not json")).toEqual({});
   });
 
-  it("printed books are off, and one cart is always one payment", () => {
-    expect(ESA_CART_KINDS).toEqual(["starter", "online_year"]);
+  it("printed books are on (Hope, in writing, 2026-12-16), and one cart is always one payment", () => {
+    expect(ESA_CART_KINDS).toEqual(["print", "starter", "online_year"]);
+    expect(ESA_CART_KINDS).toContain("print");
+    expect(canAdd({}, "sprouts_print_set")).toBe(true);
+    expect(canAdd({ sprouts_print_set: 1 }, "online_year_sprouts")).toBe(false);
     expect(canAdd({}, "online_year_sprouts")).toBe(true);
     expect(canAdd({ online_year_sprouts: 1 }, "online_year_sprouts")).toBe(true);
     expect(canAdd({ online_year_sprouts: 1 }, "online_year_seedlings")).toBe(false);
@@ -71,7 +77,14 @@ describe("cart rules", () => {
     expect(planPayments(readCart('{"sprouts_starter_unit":1,"online_year_sprouts":1}'))).toHaveLength(1);
   });
 
-  it("every payment carries both addresses, and the server reads the program back off the order", async () => {
+  it("the page's program address is the one the server pins", async () => {
+    const path: string = "../../supabase/functions/_shared/order-copy";
+    const { ESA_CART_COPY_TO } = await import(/* @vite-ignore */ path);
+    expect(ESA_CART_PROGRAM_EMAIL).toBe(PROGRAM);
+    expect(ESA_CART_COPY_TO.WV).toBe(ESA_CART_PROGRAM_EMAIL);
+  });
+
+  it("every payment copies the pinned address, and the server reads it back off the order", async () => {
     const path: string = "../../supabase/functions/_shared/order-copy";
     const { copyEmailFor, esaCartMetadata, esaCartReturnUrls } = await import(/* @vite-ignore */ path);
     const pays = planPayments({ sprouts_print_set: 1, seedlings_starter_unit: 1, online_year_sprouts: 2 });
@@ -79,7 +92,10 @@ describe("cart rules", () => {
     for (const p of pays) {
       const body = checkoutBody(p, FORM);
       const metadata = esaCartMetadata(body);
-      expect(copyEmailFor({ customer_email: FORM.familyEmail, raw: { metadata } })).toBe(FORM.programEmail);
+      expect(body.copy_email).toBe(PROGRAM);
+      expect(copyEmailFor({ customer_email: FORM.familyEmail, raw: { metadata } })).toBe(PROGRAM);
+      // A request naming some other address still copies only the pinned one.
+      expect(esaCartMetadata({ ...body, copy_email: "someone@else.example" }).copy_email).toBe(PROGRAM);
       expect(esaCartReturnUrls(body)).toEqual({ success: body.success_url, cancel: body.cancel_url });
     }
     expect(checkoutBody(pays[2], FORM)).toMatchObject({ lookup_key: "online_year_cart", band: "sprouts", country: "US", child_names: ["Ada", "Ben"], agree: true });
@@ -104,7 +120,7 @@ describe("the page", () => {
     for (const f of ["web/pages/sitemap.xml.ts", "web/pages/esa/index.astro", "web/lib/esaStates.ts"]) expect(read(f)).not.toContain("west-virginia-cart");
   });
 
-  it("add, view, then check out with two addresses", async () => {
+  it("add, view, then check out: the family types one address, the program's is shown, not asked", async () => {
     invoke.mockResolvedValue({ data: null, error: new Error("stop here") });
     render(<EsaCart open />);
     fillCart();
@@ -114,19 +130,24 @@ describe("the page", () => {
     fireEvent.change(screen.getByLabelText("Parent's first and last name"), { target: { value: "Jane Doe" } });
     fireEvent.click(pay);
     expect(screen.getByRole("alert").textContent).toMatch(/family's email/);
-    fireEvent.change(screen.getByLabelText("Family's email"), { target: { value: "mom@example.com" } });
+    fireEvent.change(screen.getByLabelText("Family's email"), { target: { value: "WVOrders@StudentFirstTech.com" } });
     fireEvent.click(pay);
-    expect(screen.getByRole("alert").textContent).toMatch(/program's email/);
-    fireEvent.change(screen.getByLabelText("Scholarship program's email"), { target: { value: "MOM@example.com" } });
-    fireEvent.click(pay);
-    expect(screen.getByRole("alert").textContent).toMatch(/are the same/);
+    expect(screen.getByRole("alert").textContent).toMatch(/program's order address/);
     expect(invoke).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("Scholarship program's email"), { target: { value: "orders@program.example" } });
+    fireEvent.change(screen.getByLabelText("Family's email"), { target: { value: "mom@example.com" } });
     fireEvent.click(pay);
     await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
     expect(invoke.mock.calls[0][0]).toBe("create-checkout");
-    expect(invoke.mock.calls[0][1].body).toMatchObject({ esa_cart: "WV", family_name: "Jane Doe", email: "mom@example.com", copy_email: "orders@program.example", lookup_key: "sprouts_starter_unit" });
+    expect(invoke.mock.calls[0][1].body).toMatchObject({ esa_cart: "WV", family_name: "Jane Doe", email: "mom@example.com", copy_email: PROGRAM, lookup_key: "sprouts_starter_unit" });
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+  });
+
+  it("has no program-email box and shows the pinned address as plain text", () => {
+    const { container } = render(<EsaCart open />);
+    fillCart();
+    expect(screen.queryByLabelText(/program's email/i)).toBeNull();
+    expect(container.querySelectorAll('input[type="email"]')).toHaveLength(1);
+    expect(container.textContent).toContain(`A copy of every email about this order goes to the Hope Scholarship order team at ${PROGRAM}.`);
   });
 
   it("shows each item's name, amount and price as plain text, for Hope's browser extension", () => {
@@ -154,7 +175,6 @@ describe("the page", () => {
     fireEvent.click(screen.getByRole("button", { name: "View cart (1)" }));
     fireEvent.change(screen.getByLabelText("Parent's first and last name"), { target: { value: "Jane Doe" } });
     fireEvent.change(screen.getByLabelText("Family's email"), { target: { value: "mom@example.com" } });
-    fireEvent.change(screen.getByLabelText("Scholarship program's email"), { target: { value: "orders@program.example" } });
     const pay = screen.getByRole("button", { name: "Check out: $149.00" });
     fireEvent.click(pay);
     expect(screen.getByRole("alert").textContent).toMatch(/child's first name/);
@@ -165,7 +185,7 @@ describe("the page", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(pay);
     await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
-    expect(invoke.mock.calls[0][1].body).toMatchObject({ lookup_key: "online_year_cart", child_names: ["Ada"], copy_email: "orders@program.example", agree: true });
+    expect(invoke.mock.calls[0][1].body).toMatchObject({ lookup_key: "online_year_cart", child_names: ["Ada"], copy_email: PROGRAM, agree: true });
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
   });
 
