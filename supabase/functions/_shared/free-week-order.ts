@@ -24,12 +24,16 @@
 //      step (Day 1 note, Days 2-6 lessons, Day 7 check-in, Day 10 Starter note), counted in
 //      Central calendar days. On schedule (the first band) this never holds anything: the queue
 //      times already keep these gaps.
+// 2026-12-16: the Day 30 "start week" note (position 16) is the band's last step, so step order and
+// rhythm cover it (20 days after the Day 10 note). It is a TAIL step: the band order ignores it, so a
+// second band starts the day after the first band's Day 10 note, as before, instead of waiting for the
+// first band's Day 30 (FREE_WEEK_TAIL_POSITIONS).
 // A held row moves to 8 AM Central on the first day it could go, worked out from the family's
 // rows, so it is read once more instead of every morning. Nothing here sends, cancels or changes
 // wording; it only decides "send now" or "hold until".
 
 import { centralDay, centralMorning } from './send-day-guard.ts';
-import { FREE_WEEK_LESSON_POSITIONS } from './free-week-lessons.ts';
+import { FREE_WEEK_LESSON_POSITIONS, FREE_WEEK_START_WEEK_POSITION } from './free-week-lessons.ts';
 
 export type FreeWeekOrderBand = 'sprouts' | 'seedlings';
 
@@ -39,7 +43,18 @@ export const FREE_WEEK_STEPS: readonly { pos: number; day: number }[] = [
   ...FREE_WEEK_LESSON_POSITIONS.map((pos, i) => ({ pos, day: i + 2 })), // Lessons 1-5 on Days 2-6
   { pos: 2, day: 7 }, // Day 7 check-in
   { pos: 8, day: 10 }, // Day 10 Starter note
+  { pos: FREE_WEEK_START_WEEK_POSITION, day: 30 }, // Day 30 "start week" note (2026-12-16)
 ];
+
+/**
+ * Steps that come after a band's free week proper. Step order and rhythm apply to them, but the band
+ * order does not wait on them: a second band's free week never waits weeks for the first band's Day 30.
+ */
+export const FREE_WEEK_TAIL_POSITIONS: ReadonlySet<number> = new Set<number>([FREE_WEEK_START_WEEK_POSITION]);
+
+function isCore(r: FreeWeekOrderRow): boolean {
+  return !FREE_WEEK_TAIL_POSITIONS.has(r.sequence_position);
+}
 
 /** magnet_email_queue positions this rule covers (the same set the 2-day band spacing covers). */
 export const FREE_WEEK_ORDER_POSITIONS: readonly number[] = FREE_WEEK_STEPS.map((s) => s.pos);
@@ -153,16 +168,18 @@ export function planFreeWeekStep(row: FreeWeekOrderRow, family: FreeWeekOrderRow
   const mine = [...others.filter((r) => bandOf(r.band) === band), { ...row, status: 'pending' }];
   const theirs = others.filter((r) => bandOf(r.band) !== band);
 
-  // 1. Band order.
-  if (!started(mine) && pendingRows(theirs).length > 0) {
+  // 1. Band order. Tail steps (Day 30) are left out on both sides: the other band's pending Day 30
+  // never holds this band's free week, and this band's Day 30 never decides which band goes first.
+  const theirsCore = theirs.filter(isCore);
+  if (!started(mine) && pendingRows(theirsCore).length > 0) {
     let theyGoFirst = started(theirs);
     if (!theyGoFirst) {
-      const a = firstDueMs(mine);
-      const b = firstDueMs(theirs);
+      const a = firstDueMs(mine.filter(isCore));
+      const b = firstDueMs(theirsCore);
       theyGoFirst = b < a || (b === a && band === 'seedlings');
     }
     if (theyGoFirst) {
-      const end = Math.max(today, ...projectFreeWeekBand(theirs, today).values());
+      const end = Math.max(today, ...projectFreeWeekBand(theirsCore, today).values());
       return { send: false, until: holdUntil(end + 1), reason: 'other_band_first' };
     }
   }
