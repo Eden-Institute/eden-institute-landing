@@ -75,6 +75,8 @@ It's plant science. There is no physics or earth science strand. So you can use 
 
 [Week 1 of Eden's Table is free](/freebies): five lessons for Sprouts (lavender) or Seedlings (elderberry), sent to your email as PDFs you can print tonight. If you want more, the [9-week Starter Unit](/starter) is $39, and the [printed year](/books) is $249. You can see every plant for both years on the [scope and sequence](/homeschool/scope-and-sequence) page.
 
+Looking for one grade? See Eden's Table for [kindergarten](/homeschool/kindergarten), [first grade](/homeschool/first-grade), [second grade](/homeschool/second-grade), [third grade](/homeschool/third-grade), [fourth grade](/homeschool/fourth-grade) and [fifth grade](/homeschool/fifth-grade).
+
 ## Sources
 
 - Cathy Duffy Reviews: [Apologia's Exploring Creation series, elementary grades](https://cathyduffyreviews.com/homeschool-reviews-core-curricula/science/science-unit-studies/apologia-s-exploring-creation-series-elementary-grades); [God's Design science series](https://cathyduffyreviews.com/homeschool-reviews-core-curricula/science/textbooks-and-grade-level-resources/god-s-design-science-series); [Science in History series (Berean Builders)](https://cathyduffyreviews.com/homeschool-reviews-core-curricula/science/textbooks-and-grade-level-resources/science-in-history-series); [BJU Press science series](https://cathyduffyreviews.com/homeschool-reviews-core-curricula/science/textbooks-and-grade-level-resources/bju-press-science-series); [Abeka science, grades 1-6](https://cathyduffyreviews.com/homeschool-reviews-core-curricula/science/textbooks-and-grade-level-resources/abeka-science-grades-1-6)
