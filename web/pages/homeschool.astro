@@ -323,7 +323,7 @@ const PRINT_SET = {
             {HERO_FREE.map((f) => (
               <button
                 type="button"
-                class={cn(buttonVariants({ variant: "eden", size: "xl" }), "w-full h-auto whitespace-normal text-sm leading-snug min-h-[48px] py-3 px-3")}
+                class={cn(buttonVariants({ variant: "eden", size: "xl" }), "w-full h-auto whitespace-nowrap text-xs min-[400px]:text-sm leading-snug min-h-[48px] py-3 px-2")}
                 data-cta={`homeschool-hero-${f.band}-free`}
                 data-waitlist-source={f.modal.source}
                 data-waitlist-form-name={`homeschool_hero_${f.band}_week1`}
