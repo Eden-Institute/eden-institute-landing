@@ -24,6 +24,7 @@
 // the delivery email (Starter) and the "ready" email (Online Year, online-year-email-send.ts).
 
 import { alertFounder } from './founder-alert.ts';
+import { isE2eMetadata } from './e2e-mode.ts';
 
 /** The program carts that may copy a second address, by the code the page sends. */
 export const ESA_CARTS: Readonly<Record<string, string>> = { WV: 'West Virginia Hope Scholarship' };
@@ -108,12 +109,23 @@ export function esaCartReturnUrls(body: Record<string, unknown> | null | undefin
   return { success: `${page}?paid=${key}&session_id={CHECKOUT_SESSION_ID}`, cancel: `${page}?cancelled=${key}` };
 }
 
+/**
+ * A TEST order's program copy (2026-12-17, L2). A pinned cart copies the program's real order desk
+ * (wvorders@studentfirsttech.com), and the test checkout (create-checkout-e2e) stamps e2e_test but
+ * does not touch the copy, so a test purchase would have emailed Hope a fake order. On an order
+ * stamped e2e_test the copy goes here instead: our own inbox, plus-tagged so it is not the buyer's
+ * address (E2E buys as hello@, and a copy equal to the customer is dropped below). Keyed on the
+ * ORDER's metadata, not E2E_MODE, because the later emails (shipped, delivered, Online Year ready,
+ * Starter download) are sent by the live functions, where E2E_MODE is false.
+ */
+export const E2E_PROGRAM_COPY_TO = 'hello+program-copy@edeninstitute.health';
+
 /** The address to copy on this order's emails, or null. Reads orders.raw (the stored session). */
 // deno-lint-ignore no-explicit-any
 export function copyEmailFor(order: { raw?: any; customer_email?: string | null } | null | undefined): string | null {
   const m = order?.raw?.metadata;
   if (!isProgramCart(m)) return null;
-  const copy = normalizeCopyEmail(m[COPY_EMAIL_KEY]);
+  const copy = isE2eMetadata(m) ? E2E_PROGRAM_COPY_TO : normalizeCopyEmail(m[COPY_EMAIL_KEY]);
   return copy && copy !== (order?.customer_email ?? '').trim().toLowerCase() ? copy : null;
 }
 

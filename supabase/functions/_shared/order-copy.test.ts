@@ -1,7 +1,7 @@
 // The second address on a scholarship-program order (order-copy.ts): who may set it, who gets
 // copied, and that the copy can never cost the family their email.
 import { assert, assertEquals, assertStringIncludes } from "https://deno.land/std@0.224.0/assert/mod.ts"
-import { ESA_CART_COPY_TO, applyFamilyName, copyEmailFor, isProgramCart, esaCartMetadata, normalizeCopyEmail, parseEsaCart, sendWithCopy } from "./order-copy.ts"
+import { E2E_PROGRAM_COPY_TO, ESA_CART_COPY_TO, applyFamilyName, copyEmailFor, isProgramCart, esaCartMetadata, normalizeCopyEmail, parseEsaCart, sendWithCopy } from "./order-copy.ts"
 import { dispatchTransitionMessages, sendPartialRefundEmail, sendPrintCancelledEmail } from "./order-messages.ts"
 import { onlineYearReceipt, runOnlineYearCron, sendOnlineYearOrderEmails } from "./online-year-email-send.ts"
 import { receiptBalances } from "./receipt.ts"
@@ -18,6 +18,21 @@ Deno.test("an ordinary checkout is untouched, even if it sends a copy_email", ()
   assertEquals(parseEsaCart({ email: FAMILY }).kind, "none")
   assertEquals(parseEsaCart(null).kind, "none")
   assertEquals(esaCartMetadata({ email: FAMILY, copy_email: PROGRAM }), {})
+})
+
+// Regression 2026-12-17 (L2): a TEST purchase on the West Virginia cart (create-checkout-e2e stamps
+// e2e_test) must never email Hope's real order desk. The copy goes to our own plus-tagged inbox,
+// on every email (they all read copyEmailFor), whatever the order says its copy address is.
+Deno.test("a test (e2e_test) program order copies our own inbox, never the program's real desk", () => {
+  const testMeta = { ...meta, e2e_test: "true" }
+  assertEquals(copyEmailFor({ customer_email: "hello@edeninstitute.health", raw: { metadata: testMeta } }), E2E_PROGRAM_COPY_TO)
+  assertEquals(copyEmailFor({ customer_email: FAMILY, raw: { metadata: { ...testMeta, copy_email: "x@else.example" } } }), E2E_PROGRAM_COPY_TO)
+  assert(E2E_PROGRAM_COPY_TO.endsWith("@edeninstitute.health"))
+  // A real order is unchanged: the program's desk, as pinned.
+  assertEquals(copyEmailFor({ customer_email: FAMILY, raw: { metadata: meta } }), PROGRAM)
+  // Only the exact stamp counts; an ordinary (non-program) test order still gets no copy.
+  assertEquals(copyEmailFor({ customer_email: FAMILY, raw: { metadata: { ...meta, e2e_test: "false" } } }), PROGRAM)
+  assertEquals(copyEmailFor({ customer_email: FAMILY, raw: { metadata: { e2e_test: "true" } } }), null)
 })
 
 const code = (b: Record<string, unknown>) => { const p = parseEsaCart(b); return p.kind === "refuse" ? p.code : p.kind }
