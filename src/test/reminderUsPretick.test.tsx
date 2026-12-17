@@ -1,6 +1,7 @@
 // The one-reminder box starts TICKED for a visitor in the US (founder tap 2026-12-16,
-// "Yes, pre-tick for US (Recommended)"). Since 12/6, 8 real shoppers left checkout and
-// 7 got no reminder only because the box was unticked.
+// "Yes, pre-tick for US (Recommended)"). (Its 12/16 reason, "7 of 8 left checkouts got no
+// reminder only because the box was unticked", was corrected 12/17: all 8 were no-email
+// Deep-Dive sessions, none after a site visit.)
 //
 // Pins (each fails on the code before this change, where every box started unticked):
 //   - a server-reported country of exactly "US" ticks the box, and the yes reaches create-checkout

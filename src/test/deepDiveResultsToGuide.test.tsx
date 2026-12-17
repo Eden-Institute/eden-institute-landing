@@ -3,7 +3,8 @@
 // one-reminder box, so a shopper who left at Stripe could never get the reminder. It now opens
 // the guide page's own buy box, /guide/:slug#buy-guide, which asks for both before Stripe.
 //   - the static /results page links to /guide/<slug>#buy-guide, never to /go/deep-dive
-//   - no page under web/pages links a shopper to /go/deep-dive (the quiz emails still may)
+//   - nothing on the site (web/, src/ outside tests) links a shopper to /go/deep-dive
+//     (the quiz emails still do; they are Lane 1's, see supabase/functions/_shared)
 //   - /guide/:slug#buy-guide lands on the box that holds the email field and the buy button
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -26,10 +27,11 @@ import { CONTACT_EMAIL_LABEL } from "../../web/components/islands/CheckoutContac
 const ROOT = join(__dirname, "..", "..");
 const RESULTS_PAGE = join(ROOT, "web", "pages", "results", "[slug].astro");
 
-function astroFiles(dir: string): string[] {
+function siteFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
-    return statSync(p).isDirectory() ? astroFiles(p) : p.endsWith(".astro") ? [p] : [];
+    if (statSync(p).isDirectory()) return name === "test" || name === "node_modules" ? [] : siteFiles(p);
+    return /\.(astro|tsx?|jsx?)$/.test(name) && !/\.test\./.test(name) ? [p] : [];
   });
 }
 
@@ -50,14 +52,20 @@ describe("/results/:slug Deep-Dive button", () => {
     expect(button![0]).not.toContain("/go/deep-dive");
   });
 
-  it("no site page sends a shopper to /go/deep-dive (it skips the email + reminder box)", () => {
-    const offenders = astroFiles(join(ROOT, "web", "pages")).filter((p) => markup(p).includes("/go/deep-dive"));
+  it("nothing on the site sends a shopper to /go/deep-dive (it skips the email + reminder box)", () => {
+    // A link is the path at the start of a string or template ("/go/..., '/go/..., `/go/...);
+    // comments that only name the route (e.g. "vercel.json redirects /go/deep-dive") do not count.
+    const link = /["'`]\/go\/deep-dive/;
+    const files = [...siteFiles(join(ROOT, "web")), ...siteFiles(join(ROOT, "src"))];
+    expect(files.length).toBeGreaterThan(50);
+    const offenders = files.filter((p) => link.test(p.endsWith(".astro") ? markup(p) : readFileSync(p, "utf8")));
     expect(offenders).toEqual([]);
   });
 });
 
 describe("/guide/:slug#buy-guide", () => {
   let scrolledTo: Element[] = [];
+  const originalScrollIntoView = Element.prototype.scrollIntoView;
   beforeEach(() => {
     scrolledTo = [];
     localStorage.clear();
@@ -70,6 +78,7 @@ describe("/guide/:slug#buy-guide", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    Element.prototype.scrollIntoView = originalScrollIntoView;
   });
 
   it("lands on the box with the email field and the buy button", async () => {
