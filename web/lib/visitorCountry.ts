@@ -13,8 +13,15 @@
 // that passed it carries a cookie on same-origin requests; "omit" would drop that cookie, the endpoint
 // could be challenged, and every visitor would read as unknown, with nothing showing it.
 export const VISITOR_COUNTRY_URL = "/api/visitor-country";
-/** The longest we wait for the country; after this the box stays as it is. */
-export const VISITOR_COUNTRY_TIMEOUT_MS = 1500;
+/**
+ * The longest we wait for the country; after this the box stays as it is.
+ * Was 1500 until 2026-12-17: the endpoint's FIRST answer of a visit can be a cold start, and
+ * live on /guide/frozen-knot that day it took 1,513 ms (the next call: 98 ms), so a US visitor
+ * got an unticked box (SEO saw the same on /guide/still-water 12/16). A late tick is safe:
+ * it never overrides a box the shopper has touched (usePretickForUs in CheckoutContact.tsx),
+ * and the buy boxes sit well below the top of their pages.
+ */
+export const VISITOR_COUNTRY_TIMEOUT_MS = 5000;
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 

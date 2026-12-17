@@ -57,7 +57,7 @@ import {
   useCheckoutContact,
   useReminderBox,
 } from "../../web/components/islands/CheckoutContact";
-import { lookupVisitorCountry, VISITOR_COUNTRY_URL } from "../../web/lib/visitorCountry";
+import { lookupVisitorCountry, VISITOR_COUNTRY_TIMEOUT_MS, VISITOR_COUNTRY_URL } from "../../web/lib/visitorCountry";
 import handler, { COUNTRY_HEADER, RESPONSE_HEADERS, countryFromHeader } from "../../api/visitor-country";
 import { OY_APPROVED } from "../../web/lib/onlineYearCopy";
 import { likelyNeedsGround } from "../../supabase/functions/_shared/print-pricing";
@@ -127,6 +127,23 @@ describe("lookupVisitorCountry fails closed", () => {
     });
     expect(await lookupVisitorCountry(slow, 20)).toBeNull();
     expect(signal?.aborted).toBe(true);
+  });
+
+  // Regression 2026-12-17: live, the first lookup of a visit took 1,513 ms (a cold start) and
+  // the old 1,500 ms limit left a US visitor's box unticked. The default wait must cover that.
+  it("a cold-start answer after 1.5 s still counts with the default wait", async () => {
+    vi.useFakeTimers();
+    try {
+      const coldStart = vi.fn(
+        () => new Promise<Response>((r) => setTimeout(() => r(new Response(JSON.stringify({ country: "US" }), { status: 200 })), 1600)),
+      );
+      const answer = lookupVisitorCountry(coldStart);
+      await vi.advanceTimersByTimeAsync(1600);
+      expect(await answer).toBe("US");
+      expect(VISITOR_COUNTRY_TIMEOUT_MS).toBeGreaterThanOrEqual(4000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

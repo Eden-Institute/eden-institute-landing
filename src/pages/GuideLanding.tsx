@@ -32,6 +32,10 @@ import CheckoutContact, {
   useCheckoutContact,
 } from "../../web/components/islands/CheckoutContact";
 
+/** The buy box's id: /results/:slug links to /guide/:slug#buy-guide, and ScrollToTop
+ *  (src/components/utils/ScrollToTop.tsx) scrolls to it on load; scroll-mt-24 clears the navbar. */
+const BUY_GUIDE_ANCHOR = "buy-guide";
+
 const GuideLanding = () => {
   const { constitutionSlug } = useParams<{ constitutionSlug: string }>();
   const [searchParams] = useSearchParams();
@@ -309,9 +313,10 @@ const GuideLanding = () => {
             </div>
           </div>
 
-          {/* Upsell CTA */}
+          {/* Upsell CTA (the #buy-guide target of the /results button) */}
           <div
-            className="rounded-lg p-8 text-center mb-8"
+            id={BUY_GUIDE_ANCHOR}
+            className="rounded-lg p-8 text-center mb-8 scroll-mt-24"
             style={{ backgroundColor: "#2C3E2D" }}
           >
             <p className="text-xs tracking-[0.2em] uppercase font-bold mb-3" style={{ color: "#C5A44E" }}>
