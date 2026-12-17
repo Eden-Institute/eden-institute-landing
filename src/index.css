@@ -125,14 +125,22 @@
     @apply border-border;
   }
 
+  /* The sideways-scroll guard (kept on purpose in #520, 2026-09-15) uses overflow-x: CLIP
+     (2026-12-17, founder tap "Yes, build it": keep the top menu pinned while scrolling).
+     overflow-x: hidden on html + body turned them into scroll containers, so the header's
+     `sticky top-0` never stuck and "Shop the Curriculum" scrolled away. clip cuts off the same
+     sideways overflow without making a scroll container, so sticky works. Browsers without clip
+     (Safari before 16) keep the hidden line: guard on, menu not pinned, exactly as before. */
   html {
     overflow-x: hidden;
+    overflow-x: clip;
   }
 
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
     overflow-x: hidden;
+    overflow-x: clip;
     max-width: 100vw;
   }
 

@@ -94,7 +94,10 @@ const GuideTemplate = ({ guide }: Props) => {
   return (
     <div className="min-h-screen" style={{ backgroundColor: COLORS.cream, fontFamily: BODY, fontSize: "1.0625rem", lineHeight: 1.7, color: COLORS.body }}>
       {/* === SAVE BAR === */}
-      <header className="no-print sticky top-0 z-50 px-6 py-3 border-b" style={{ backgroundColor: COLORS.cream, borderColor: COLORS.softGold }}>
+      {/* Not sticky (2026-12-17): the site header above it is pinned now, and two bars pinned at
+          top 0 overlap. Until that day neither stuck (src/index.css overflow), so this is how the
+          save bar has always behaved. */}
+      <header className="no-print px-6 py-3 border-b" style={{ backgroundColor: COLORS.cream, borderColor: COLORS.softGold }}>
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <Eyebrow color={COLORS.forest} size="0.8125rem">The Eden Institute</Eyebrow>
           <button
