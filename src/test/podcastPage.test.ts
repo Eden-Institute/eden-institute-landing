@@ -42,6 +42,12 @@ describe("/podcast", () => {
     expect(template).not.toContain("Wired");
   });
 
+  it("links the affiliate apply page last, with no UTM (internal link)", () => {
+    expect(template).toContain('<a href="/affiliates" data-cta="podcast-page-affiliates"');
+    expect(template.indexOf("/affiliates")).toBeGreaterThan(template.indexOf("/as-heard-on"));
+    expect(template).not.toMatch(/\/affiliates\?utm_/);
+  });
+
   it("puts the free Week 1 first and Chapter 1 second, with no em dashes", () => {
     expect(template.indexOf("{week1}")).toBeLessThan(template.indexOf("{ch1}"));
     expect(template).not.toContain("—");

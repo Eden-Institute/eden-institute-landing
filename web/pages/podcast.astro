@@ -104,6 +104,11 @@ const ch1 = bookChapterOfferHtml("podcast");
       <p class="font-body text-sm text-muted-foreground text-center pt-8">
         <a href="/as-heard-on" data-cta="podcast-page-as-heard-on" class="underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))">Every show Camila has joined</a>
       </p>
+      {/* 2026-12-17 (L5 -> L2, after #958): the affiliate apply page. Internal link, so no UTM (it would
+          overwrite the listener's own source); data-cta counts the tap. */}
+      <p class="font-body text-sm text-muted-foreground text-center pt-3">
+        Share homeschool life online? <a href="/affiliates" data-cta="podcast-page-affiliates" class="underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))">Become an Eden's Table affiliate</a>
+      </p>
     </div>
   </section>
   <WaitlistController client:only="react" />
