@@ -8,6 +8,8 @@
 //   - both phone menus are capped at the screen height and scroll inside (a pinned header taller
 //     than the screen would put its last links, the buy buttons, out of reach)
 //   - the paid guide's save bar is not also pinned at top 0 (it would sit on top of the header)
+//   - #957 review: in-page jumps get a site-wide offset (scroll-padding-top), and the tall /books buy
+//     boxes are not pinned (pinned, their Order button sat below the fold on laptops)
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -21,6 +23,12 @@ function block(css: string, selector: string): string {
   const m = css.match(new RegExp(`(^|\\n)\\s*${selector}\\s*\\{([^}]*)\\}`));
   expect(m, `${selector} rule in src/index.css`).not.toBeNull();
   return m![2].replace(/\/\*[\s\S]*?\*\//g, "");
+}
+
+/** An .astro file's markup: frontmatter and HTML comments removed. */
+function markupOf(src: string): string {
+  const body = src.startsWith("---") ? src.slice(src.indexOf("\n---", 3) + 4) : src;
+  return body.replace(/<!--[\s\S]*?-->/g, "");
 }
 
 function cssFiles(dir: string): string[] {
@@ -42,6 +50,30 @@ describe("pinned top menu", () => {
     }
   });
 
+  it("no later html/body rule in index.css (a media query, say) sets overflow again", () => {
+    const css = read("src", "index.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const blocks = [...css.matchAll(/(^|[\s,}])(html|body)\s*\{([^}]*)\}/g)];
+    expect(blocks.length).toBeGreaterThanOrEqual(2);
+    const withOverflow = blocks.filter((b) => /overflow(-x|-y)?\s*:/.test(b[3]));
+    expect(withOverflow.length, "only the base html + body rules set overflow").toBe(2);
+  });
+
+  it("in-page jumps stop below the pinned header at every width", () => {
+    const css = read("src", "index.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(block(css, "html")).toMatch(/scroll-padding-top:\s*6rem/);
+    expect(css).toMatch(/@media \(min-width: 1024px\)\s*\{\s*html\s*\{\s*scroll-padding-top:\s*8rem;?\s*\}/);
+  });
+
+  // #957 review: these boxes are taller than a laptop screen; pinned, "Order the set" sat below the fold.
+  it("the /books buy boxes scroll with the page (not pinned)", () => {
+    const books = markupOf(read("web", "pages", "books.astro"));
+    for (const id of ["buy", "buy-seedlings", "buy-both"]) {
+      const cls = books.match(new RegExp(`<div id="${id}"(?: class="([^"]*)")?`));
+      expect(cls, id).not.toBeNull();
+      expect(cls![1] ?? "", id).not.toMatch(/\bsticky\b/);
+    }
+  });
+
   it("no other stylesheet sets overflow on html or body", () => {
     const offenders = [...cssFiles(join(ROOT, "src")), ...cssFiles(join(ROOT, "web"))]
       .filter((p) => !p.endsWith(join("src", "index.css")))
@@ -57,7 +89,7 @@ describe("pinned top menu", () => {
     const astroMenu = astro.match(/<div id="eden-nav-mobile" class="([^"]*)"/)?.[1] ?? "";
     const spaMenu = spa.match(/<div className="(min-\[1024px\]:hidden[^"]*flex-col[^"]*)"/)?.[1] ?? "";
     for (const cls of [astroMenu, spaMenu]) {
-      expect(cls).toContain("max-h-[calc(100dvh-5rem)]");
+      expect(cls).toContain("max-h-[calc(100dvh-6rem)]");
       expect(cls).toContain("overflow-y-auto");
     }
   });

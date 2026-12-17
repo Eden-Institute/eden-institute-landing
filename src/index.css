@@ -131,9 +131,20 @@
      `sticky top-0` never stuck and "Shop the Curriculum" scrolled away. clip cuts off the same
      sideways overflow without making a scroll container, so sticky works. Browsers without clip
      (Safari before 16) keep the hidden line: guard on, menu not pinned, exactly as before. */
+  /* scroll-padding-top (2026-12-17, #957 review): with the header pinned, every in-page jump
+     (#links, ScrollToTop, keyboard focus) stops this far below the top so the target is not hidden
+     under it. Header: 77px on phones (93 at 320 wide), 118px from 1024. Targets that already
+     carry scroll-mt-* land that much lower again: more room, never hidden. */
   html {
     overflow-x: hidden;
     overflow-x: clip;
+    scroll-padding-top: 6rem;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      scroll-padding-top: 8rem;
+    }
   }
 
   body {

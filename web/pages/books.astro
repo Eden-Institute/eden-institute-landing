@@ -321,7 +321,9 @@ const booksDisclosure = disclosureFor(booksClips);
           dried herb from your pantry, your garden, or the <a href="/homeschool/herbs" class="underline" style="color:hsl(var(--eden-forest))">herb list we keep for you</a>.
         </p>
       </div>
-      <div id="buy" class="md:sticky md:top-24 min-[1024px]:top-36 scroll-mt-24 min-[1024px]:scroll-mt-36">
+      <!-- Not sticky (2026-12-17, #957 review): the class was here but never worked until the header was
+           pinned, and this box is taller than a laptop screen, so pinned it hid "Order the set" for ~900px. -->
+      <div id="buy" class="scroll-mt-24 min-[1024px]:scroll-mt-36">
         <PrintBuyBox client:only="react" cta="books-buy" />
         <p class="font-body text-sm text-center mt-3" style="color:hsl(var(--eden-bark))">{REFUND_LINE}</p>
         <p class="font-body text-sm text-muted-foreground text-center mt-3">
@@ -379,7 +381,7 @@ const booksDisclosure = disclosureFor(booksClips);
           New to herbs? Even with a child in grades 3-5, most families start with <a href="#buy" class="underline" style="color:hsl(var(--eden-forest))" data-cta="books-seedlings-start-sprouts">Sprouts</a>, because its 36 plants are the ones Seedlings builds on. <a href="/starter#older-kids" class="underline" style="color:hsl(var(--eden-forest))">Here is why</a>.
         </p>
       </div>
-      <div id="buy-seedlings" class="md:sticky md:top-24 min-[1024px]:top-36">
+      <div id="buy-seedlings">
         <PrintBuyBox client:only="react" cta="books-buy-seedlings" band="seedlings" />
         <p class="font-body text-sm text-center mt-3" style="color:hsl(var(--eden-bark))">{REFUND_LINE}</p>
       </div>
@@ -406,7 +408,7 @@ const booksDisclosure = disclosureFor(booksClips);
           <li class="flex gap-3"><span style="color:hsl(var(--eden-gold-ink))">·</span><span><strong>Printed to order, mailed to you,</strong> tracked, within the United States.</span></li>
         </ul>
       </div>
-      <div id="buy-both" class="md:sticky md:top-24 min-[1024px]:top-36">
+      <div id="buy-both">
         <PrintBuyBox client:only="react" cta="books-buy-both" band="both" />
         <p class="font-body text-sm text-center mt-3" style="color:hsl(var(--eden-bark))">{REFUND_LINE}</p>
       </div>

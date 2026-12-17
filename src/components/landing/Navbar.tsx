@@ -103,7 +103,7 @@ export default function Navbar() {
         </div>
       </nav>
       {open && (
-        <div className="min-[1024px]:hidden bg-[#FAF8F3] border-t border-[#D6CDB8] px-6 pb-6 pt-4 flex flex-col gap-5 max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain">
+        <div className="min-[1024px]:hidden bg-[#FAF8F3] border-t border-[#D6CDB8] px-6 pb-6 pt-4 flex flex-col gap-5 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain">
           {[...NAV_LINKS, NAV_PODCAST].map((link) => (
             <NavAnchor
               key={link.href}
