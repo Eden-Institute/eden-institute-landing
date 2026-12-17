@@ -23,6 +23,11 @@ import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST } from "@/lib/navLinks";
     (2026-10-13: "Guides" added, ~74px; measure at 1024 before adding another). Keep
     whitespace-nowrap so no label can break mid-phrase.
 
+    PINNED (2026-12-17): until then `sticky top-0` never stuck, because src/index.css put
+    overflow-x: hidden on html + body (now overflow-x: clip). The phone menu below is capped
+    at the screen height minus the top row and scrolls inside, because a pinned header taller
+    than the screen would leave its last links (the buttons) out of reach.
+
     The header is ~36px taller at 1024+, so sticky elements and scroll-mt
     anchors on the marketing pages carry a min-[1024px] step to clear it
     (books #buy, freebies #get-free, homeschool #early-access/#bands, starter
@@ -79,7 +84,7 @@ import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST } from "@/lib/navLinks";
       >{NAV_PODCAST.label}</a>
     </div>
   </nav>
-  <div id="eden-nav-mobile" class="hidden min-[1024px]:hidden bg-[#FAF8F3] border-t border-[#D6CDB8] px-6 pb-6 pt-4 flex-col gap-5">
+  <div id="eden-nav-mobile" class="hidden min-[1024px]:hidden bg-[#FAF8F3] border-t border-[#D6CDB8] px-6 pb-6 pt-4 flex-col gap-5 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain">
     {NAV_LINKS.map((link) => (
       <a
         href={link.href}
