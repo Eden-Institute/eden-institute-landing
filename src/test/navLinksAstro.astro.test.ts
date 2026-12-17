@@ -38,7 +38,7 @@ describe("Astro header and footer render the shared list", () => {
     container = await AstroContainer.create();
   });
 
-  it("Navbar.astro renders every link, both buttons and the podcast link, desktop and mobile", async () => {
+  it("Navbar.astro renders every link, all three buttons and the podcast link, desktop and mobile", async () => {
     const html = await container.renderToString(Navbar);
     const [desktop, mobile] = html.split('id="eden-nav-mobile"');
     expect(mobile).toBeTruthy();
