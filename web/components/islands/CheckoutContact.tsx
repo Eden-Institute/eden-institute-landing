@@ -27,13 +27,14 @@
 //
 // 2026-12-16 (founder tap "Yes, pre-tick for US (Recommended)"): the reminder box
 // starts TICKED when the visitor's country is the US, and unticked everywhere else
-// and whenever the country is unknown. Why: since 12/6, 8 real shoppers left
-// checkout and 7 got no reminder only because the box was unticked. Nothing else
+// and whenever the country is unknown. (The 12/16 reason given, "8 real shoppers left
+// checkout and 7 got no reminder only because the box was unticked", was corrected 12/17:
+// all 8 were no-email Deep-Dive sessions, none after a site visit.) Nothing else
 // changes: one reminder, the same words, and Stripe's own opt-out still wins.
 // The country comes ONLY from /api/visitor-country (api/visitor-country.ts), which
 // answers with Vercel's `x-vercel-ip-country` request header; see
 // web/lib/visitorCountry.ts. Never from time zone or language. A failed or slow
-// (over 1.5 s) lookup leaves the box unticked, and a box the shopper has touched is
+// (over VISITOR_COUNTRY_TIMEOUT_MS, 5 s since 12/17) lookup leaves the box unticked, and a box the shopper has touched is
 // never changed by the lookup. Every box on the site gets its state from
 // useCheckoutContact or useReminderBox below, so the rule lives in one place.
 

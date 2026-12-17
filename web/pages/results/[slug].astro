@@ -145,12 +145,15 @@ const jsonLd = [
         </p>
         <div class="flex flex-wrap gap-3 justify-center">
           <a href="/assessment" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center")}>Take the free assessment</a>
-          <!-- Plain link on purpose: /go/deep-dive/:slug is the vercel.json
-               redirect into the guide-checkout function, so the buy path works
-               with no JavaScript on a static page. rel="nofollow" because every
-               GET of that redirect mints a live Stripe Checkout Session, and
-               robots.txt Disallows /go/ for the same reason. -->
-          <a href={`/go/deep-dive/${slug}`} rel="nofollow" data-product="constitution-guide" class={cn(buttonVariants({ variant: "outline", size: "xl" }), "text-center")}>Get the Deep-Dive Guide, $4.99</a>
+          <!-- 2026-12-17: opens the guide's own buy box (/guide/:slug#buy-guide), which asks
+               for the email and the one-reminder box BEFORE Stripe. It used to go straight to
+               /go/deep-dive/:slug (guide-checkout), a session with no email, so a shopper who
+               left at Stripe could never get the reminder. Every GET of /go/deep-dive mints a
+               live Stripe session; none of the 8 no-email Deep-Dive sessions of 12/6-12/16 had a
+               /results visit before them (scanners or email clicks, not shoppers on this page).
+               /go/deep-dive stays for the quiz emails (a plain server redirect that works in
+               mail apps). data-cta so the tap is counted in cta_events. -->
+          <a href={`/guide/${slug}#buy-guide`} data-cta="results-deep-dive-guide" data-product="constitution-guide" class={cn(buttonVariants({ variant: "outline", size: "xl" }), "text-center")}>Get the Deep-Dive Guide, $4.99</a>
         </div>
         <p class="font-body text-sm text-muted-foreground mt-6">
           Want the full clinical study for every herb?
