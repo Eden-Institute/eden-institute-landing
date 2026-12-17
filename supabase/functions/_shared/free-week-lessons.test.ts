@@ -37,6 +37,7 @@ import {
   freeWeekStartWeekEmailKey,
   freeWeekStartWeekSendAt,
   freshStart2027WindowOpen,
+  FREE_WEEK_AFFILIATE_URL,
 } from './free-week-lessons.ts';
 import { centralParts, centralWallTimeToUtc, nextMorningSendAt } from './next-morning.ts';
 
@@ -82,7 +83,7 @@ Deno.test('every subject, button and URL per band and lesson', () => {
       const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
       const ps = freeWeekLessonPs(band, k, Date.now());
       const next = k === 5 ? [freeWeekLesson5Next(band, Date.now()).href] : [];
-      assertEquals(hrefs, [url, ...next, ...(ps ? [ps.href] : []), '{{UNSUB_URL}}']);
+      assertEquals(hrefs, [url, ...next, ...(ps ? [ps.href] : []), FREE_WEEK_AFFILIATE_URL, '{{UNSUB_URL}}']);
       assertStringIncludes(html, `>Open Lesson ${k}</a>`);
       assertEquals(FREE_WEEK_LESSON_COPY[band][k].button, `Open Lesson ${k}`);
       assertStringIncludes(html, '<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;margin:0 0 14px 0;">Hi Camila,</p>');
@@ -231,7 +232,7 @@ Deno.test('Day 10 plan: start Monday, both finish Fridays, one button, no dash',
     assertStringIncludes(html, 'Hi there,');
     assertStringIncludes(html, "You'll finish on Friday, March 5.");
     assertStringIncludes(html, "you'll finish on Friday, February 26.");
-    assertEquals([...html.matchAll(/href="([^"]*)"/g)].length, 2);
+    assertEquals([...html.matchAll(/href="([^"]*)"/g)].length, 3); // button, affiliate footer line, unsubscribe
     assert(!/—|&mdash;|–/.test(html));
     const nov = buildFreeWeekPlanEmail('Camila', band, at(2027, 11, 3)).html;
     assert(!nov.includes('finish on'), 'no finish date through Christmas');
@@ -479,7 +480,7 @@ Deno.test('Day 30 email: both bands, Dec 23 (code live, after Christmas) and Jan
     assertStringIncludes(h, 'Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043');
     assertStringIncludes(h, 'href="{{UNSUB_URL}}"');
     const hrefs = [...h.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-    assertEquals(hrefs.length, 2, 'the button and the unsubscribe link');
+    assertEquals(hrefs.length, 3, 'the button, the affiliate footer line and the unsubscribe link');
     assertEquals(hrefs[0], `https://edeninstitute.health${path}utm_source=email&amp;utm_medium=nurture&amp;utm_campaign=free_week_1&amp;utm_content=day_30_start&amp;promo=EDENGIFT10`);
 
     const jan = buildFreeWeekStartWeekEmail(null, band, at(2027, 1, 18)).html;
@@ -541,4 +542,23 @@ Deno.test('nurture-emails: Day 30 branch skips owners, buyers and the fresh-star
   // Not chained, not band-agnostic.
   assertStringIncludes(src, 'const MAGNET_CHAIN_NEXT: Record<number, number> = { 3: 4, 4: 5, 5: 6, 6: 7 };');
   assertStringIncludes(src, 'const MAGNET_BAND_AGNOSTIC = new Set<number>([3, 4, 5, 6, 7]);');
+});
+
+Deno.test('affiliate footer line: once in every free-week email this file builds, tagged, above the provenance line', () => {
+  const href = FREE_WEEK_AFFILIATE_URL.replace(/&/g, '&amp;');
+  assertStringIncludes(FREE_WEEK_AFFILIATE_URL, 'https://edeninstitute.health/affiliates?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=affiliate_footer');
+  const now = Date.UTC(2026, 11, 17, 14, 0, 0);
+  const htmls: string[] = [];
+  for (const band of ['sprouts', 'seedlings'] as FreeWeekBand[]) {
+    for (const k of FREE_WEEK_LESSON_NUMBERS) htmls.push(buildFreeWeekLessonEmail('Camila', band, k, { nowMs: now }).html);
+    htmls.push(buildFreeWeekPlanEmail('Camila', band, now).html);
+    htmls.push(buildFreeWeekStartWeekEmail('Camila', band, now).html);
+  }
+  assertEquals(htmls.length, 14);
+  for (const html of htmls) {
+    assertEquals(html.split(href).length - 1, 1);
+    assertStringIncludes(html, 'Become an Eden&rsquo;s Table affiliate</a>');
+    assert(html.indexOf(href) < html.indexOf('You&rsquo;re receiving this because you requested a free week'));
+    assert(!html.includes('\u2014') && !html.includes('&mdash;'));
+  }
 });

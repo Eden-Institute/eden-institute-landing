@@ -265,6 +265,17 @@ export function freeWeekEsaUrl(content: string): string {
 export const NATURE_STUDY_GROUP_OPEN = false;
 export const NATURE_STUDY_GROUP_URL = 'https://www.facebook.com/groups/1829109941797061';
 
+/**
+ * The affiliate apply page (/affiliates, live 2026-12-17, L2 #958; linked from the free-week emails on AFF's
+ * 2026-12-17 brief after Camila's yes to the page). One small footer line above the "why you're getting this"
+ * line in every free-week email this file builds (Lessons 1-5, the Day 10 plan, the Day 30 start-week note).
+ * Tagged by hand like every free-week link.
+ */
+export const FREE_WEEK_AFFILIATE_URL =
+  'https://edeninstitute.health/affiliates?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=affiliate_footer';
+export const FREE_WEEK_AFFILIATE_FOOTER =
+  `Do you share homeschool ideas online? <a href="${FREE_WEEK_AFFILIATE_URL.replace(/&/g, '&amp;')}" style="color:#888888;text-decoration:underline;">Become an Eden&rsquo;s Table affiliate</a>.`;
+
 const BAND_NAME: Record<FreeWeekBand, string> = { sprouts: 'Sprouts', seedlings: 'Seedlings' };
 const WEEK1_PLANT: Record<FreeWeekBand, string> = { sprouts: 'lavender', seedlings: 'elderberry' };
 const WEEK2_PLANT: Record<FreeWeekBand, string> = { sprouts: 'chamomile', seedlings: 'tulsi' };
@@ -518,6 +529,7 @@ ${button}
 ${para('Camila')}
 ${ps ? para(freeWeekPsHtml(ps)) : ''}
 <div style="border-top:1px solid #eeeeee;margin:28px 0 12px 0;"></div>
+${small(FREE_WEEK_AFFILIATE_FOOTER)}
 ${small('You&rsquo;re receiving this because you requested a free week of Eden&rsquo;s Table from The Eden Institute.')}
 ${small('Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043')}
 ${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;">Unsubscribe</a>')}
@@ -589,6 +601,7 @@ ${para(`And if you go on to the printed ${name} year later, the $39 you paid com
 ${para("Not ready? That's okay. Your free week is yours to keep, and I'll keep sending you a plant idea every Friday.")}
 ${para('Camila')}
 <div style="border-top:1px solid #eeeeee;margin:28px 0 12px 0;"></div>
+${small(FREE_WEEK_AFFILIATE_FOOTER)}
 ${small('You&rsquo;re receiving this because you requested a free week of Eden&rsquo;s Table from The Eden Institute.')}
 ${small('Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043')}
 ${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;">Unsubscribe</a>')}
@@ -640,6 +653,7 @@ ${para(escapeText(`Weeks 1 to 9 are a $39 download you print at home: ${STARTER_
 ${para(escapeText("Not sure yet? Hit reply and tell me how old your kids are, and I'll tell you honestly whether it's a fit."))}
 ${para('Camila')}
 <div style="border-top:1px solid #eeeeee;margin:28px 0 12px 0;"></div>
+${small(FREE_WEEK_AFFILIATE_FOOTER)}
 ${small('You&rsquo;re receiving this because you requested a free week of Eden&rsquo;s Table from The Eden Institute.')}
 ${small('Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043')}
 ${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;">Unsubscribe</a>')}
