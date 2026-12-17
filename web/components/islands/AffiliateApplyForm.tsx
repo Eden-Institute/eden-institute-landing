@@ -12,10 +12,9 @@
 //
 // client:only — imports the Supabase client (touches localStorage at module load).
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { metaTrack } from "@/lib/metaPixel";
 import { FORM_ERROR_FALLBACK, visitorFacingError } from "@/lib/edgeFunctionError";
 
 export const AFFILIATE_SOURCE_PAGE = "affiliates";
@@ -33,8 +32,8 @@ export interface AffiliateAnswers {
   faith: string;
 }
 
-/** Field caps (the function caps message at 5000 and the short fields at 200-500). */
-const CAP = { name: 100, link: 500, followers: 200, kids: 300, otherLinks: 1000, long: 1500 } as const;
+/** Field caps (the function caps message at 5000, name at 200: 99 + space + 99, the rest at 200-500). */
+const CAP = { name: 99, link: 500, followers: 200, kids: 300, otherLinks: 1000, long: 1500 } as const;
 const cut = (s: string, n: number) => s.trim().slice(0, n);
 
 /** The labelled lines AFF reads in the hello@ email and the partner_inquiries row. */
@@ -76,6 +75,11 @@ export default function AffiliateApplyForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const thanksRef = useRef<HTMLDivElement>(null);
+  // The form is swapped for the thank-you, so move focus there (keyboard and screen-reader users).
+  useEffect(() => {
+    if (done) thanksRef.current?.focus();
+  }, [done]);
   const set = (k: keyof AffiliateAnswers) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const value = e.target.value;
     setA((prev) => ({ ...prev, [k]: value }));
@@ -91,9 +95,8 @@ export default function AffiliateApplyForm() {
       });
       if (fnError) throw fnError;
       if (data?.error) throw new Error(data.error);
-      try {
-        metaTrack("Lead", { content_name: "affiliate", content_category: "affiliate" }, crypto.randomUUID());
-      } catch (_e) { /* analytics is best-effort */ }
+      // No Meta "Lead" here on purpose (#958 review): the ads optimise on Lead, and an affiliate
+      // application is not a family lead. The cta beacon on the button still counts the tap.
       setDone(true);
     } catch (err: unknown) {
       setError(await visitorFacingError(err, FORM_ERROR_FALLBACK));
@@ -104,7 +107,7 @@ export default function AffiliateApplyForm() {
 
   if (done) {
     return (
-      <div className="max-w-md mx-auto text-center py-8" role="status">
+      <div ref={thanksRef} tabIndex={-1} className="max-w-md mx-auto text-center py-8 outline-none" role="status">
         <p className="font-serif text-2xl mb-3" style={{ color: "hsl(var(--eden-bark))" }}>Thank you!</p>
         <p className="font-body text-muted-foreground leading-relaxed">
           We have your application. We read every one ourselves and will write back to you by email.

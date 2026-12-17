@@ -8,7 +8,8 @@
 // (Scratch/AFF_approved_DMs_2026-12-17.json: "a code in your name that gives your followers 10% off,
 // and you'd earn 10% of every sale made with it", "three full weeks of each band, free, in exchange
 // for an honest review marked as gifted", "just let people know you earn from it") and the curriculum
-// line from the same DMs. AFF reviews the copy before ship. No em dashes. No images (real images only:
+// line from the same DMs. AFF reviewed the copy 12/17 16:46 (two exact changes: "(15% if ...), paid monthly"
+// and "set up your code"). "Paid monthly" matches scripts/affiliate_payouts.py ("Paid monthly, by hand"). No em dashes. No images (real images only:
 // none were chosen for this page). Internal links carry no UTM, so a visitor's own source is kept.
 //
 // The form (AffiliateApplyForm) posts to the existing submit-partner-inquiry function: a row in
@@ -52,7 +53,7 @@ const meta = {
         <h2 class="font-serif text-xl font-bold mb-3" style="color:hsl(var(--eden-forest))">What you get</h2>
         <ul class="font-body text-base leading-relaxed space-y-2 list-disc pl-5" style="color:hsl(var(--eden-bark))">
           <li>A code in your name that gives your followers 10% off.</li>
-          <li>You earn 10% of every sale made with it, or 15% if you have {AFFILIATE_BIG_CREATOR_FOLLOWERS} or more followers.</li>
+          <li>You earn 10% of every sale made with it (15% if you have {AFFILIATE_BIG_CREATOR_FOLLOWERS} or more followers), paid monthly.</li>
           <li>Three full weeks of each band, free, so you can try it with your kids first.</li>
         </ul>
       </div>
@@ -74,7 +75,7 @@ const meta = {
       <h2 class="font-serif text-2xl md:text-3xl font-bold mb-3" style="color:hsl(var(--eden-bark))">Apply</h2>
       <p class="font-body text-base leading-relaxed text-muted-foreground">
         Send the form below. We read every application ourselves and write back by email. If it's a fit,
-        we'll send your free weeks and make your code.
+        we'll send your free weeks and set up your code.
       </p>
     </div>
     <AffiliateApplyForm client:only="react" />

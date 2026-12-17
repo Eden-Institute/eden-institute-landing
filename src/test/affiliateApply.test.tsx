@@ -14,7 +14,10 @@ const invoke = vi.fn();
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { functions: { invoke: (...a: unknown[]) => invoke(...a) } },
 }));
-vi.mock("@/lib/metaPixel", () => ({ metaTrack: () => {} }));
+const metaTrack = vi.fn();
+vi.mock("@/lib/metaPixel", () => ({ metaTrack: (...a: unknown[]) => metaTrack(...a) }));
+
+import { FunctionsHttpError } from "@supabase/supabase-js";
 
 import AffiliateApplyForm, {
   AFFILIATE_ORG_NAME,
@@ -35,6 +38,7 @@ const ANSWERS = {
 
 beforeEach(() => {
   invoke.mockReset();
+  metaTrack.mockReset();
 });
 afterEach(() => cleanup());
 
@@ -62,7 +66,7 @@ describe("what an application sends", () => {
       ].join("\n"),
     );
     // Nothing about a code: AFF vets and Camila says yes before any code exists.
-    expect(JSON.stringify(body)).not.toMatch(/promo|coupon|code/i);
+    expect(Object.keys(body).sort()).toEqual(["audienceSize", "email", "groupSize", "inquiryType", "message", "name", "orgName", "sourcePage", "website"]);
   });
 
   it("stays under the function's 5,000-character message cap even with long answers", () => {
@@ -98,19 +102,34 @@ describe("the form", () => {
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Send my application" }));
     expect(await screen.findByText("Thank you!")).toBeInTheDocument();
+    expect(document.activeElement).toBe(screen.getByRole("status"));
+    expect(metaTrack).not.toHaveBeenCalled();
     expect(invoke).toHaveBeenCalledTimes(1);
     const [fn, opts] = invoke.mock.calls[0] as [string, { body: Record<string, unknown> }];
     expect(fn).toBe("submit-partner-inquiry");
     expect(opts.body).toMatchObject({ inquiryType: "creator", sourcePage: "affiliates", name: "Jane Doe", audienceSize: "30,000" });
   });
 
-  it("a refused application shows the server's line and no thank-you", async () => {
-    invoke.mockResolvedValue({ data: { error: "Please enter a valid email address" }, error: null });
+  it("a refused application (the function's 429 / 400) shows the server's own line and no thank-you", async () => {
+    const LIMIT = "We have received several forms from you in the last few minutes. Please wait a few minutes and try again, or email us at hello@edeninstitute.health.";
+    const refusal = (status: number, error: string) =>
+      new FunctionsHttpError(new Response(JSON.stringify({ error }), { status, headers: { "Content-Type": "application/json" } }));
+    for (const [status, line] of [[429, LIMIT], [400, "Please enter a valid email address"]] as const) {
+      cleanup();
+      invoke.mockReset();
+      invoke.mockResolvedValue({ data: null, error: refusal(status, line) });
+      render(<AffiliateApplyForm />);
+      fill();
+      fireEvent.click(screen.getByRole("button", { name: "Send my application" }));
+      await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(line));
+      expect(screen.queryByText("Thank you!")).toBeNull();
+    }
+  });
+
+  it("a blank form is not sent", () => {
     render(<AffiliateApplyForm />);
-    fill();
     fireEvent.click(screen.getByRole("button", { name: "Send my application" }));
-    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Please enter a valid email address"));
-    expect(screen.queryByText("Thank you!")).toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
   });
 });
 
@@ -118,7 +137,9 @@ describe("the /affiliates page", () => {
   it("states the offer in Camila's words, with 15% at 25,000+ followers", () => {
     const text = TEMPLATE.replace(/\{AFFILIATE_BIG_CREATOR_FOLLOWERS\}/g, "25,000").replace(/\s+/g, " ");
     expect(text).toContain("A code in your name that gives your followers 10% off.");
-    expect(text).toContain("You earn 10% of every sale made with it, or 15% if you have 25,000 or more followers.");
+    // AFF's exact wording (12/17 16:46); "paid monthly" = scripts/affiliate_payouts.py "Paid monthly, by hand".
+    expect(text).toContain("You earn 10% of every sale made with it (15% if you have 25,000 or more followers), paid monthly.");
+    expect(text).toContain("we'll send your free weeks and set up your code.");
     expect(text).toContain("Three full weeks of each band, free, so you can try it with your kids first.");
     expect(text).toContain("An honest review, marked as gifted.");
     expect(text).toContain("When you share your code, just let people know you earn from it.");
@@ -128,6 +149,12 @@ describe("the /affiliates page", () => {
   it("has no em dashes in what a visitor reads, and mounts the form client-only", () => {
     expect(TEMPLATE.replace(/<!--[\s\S]*?-->/g, "")).not.toContain("—");
     expect(TEMPLATE).toContain('<AffiliateApplyForm client:only="react" />');
+  });
+
+  it("the privacy policy names what this form collects, faith included", () => {
+    const privacy = readFileSync(join(ROOT, "web", "pages", "privacy.astro"), "utf8");
+    expect(privacy).toContain("If you apply to be an affiliate or ask about partnering with us");
+    expect(privacy).toContain("the question about your faith is optional");
   });
 
   it("is listed in the sitemap", () => {
