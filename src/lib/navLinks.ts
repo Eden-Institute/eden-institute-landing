@@ -69,6 +69,14 @@ export const NAV_LINKS: readonly SiteLink[] = [
 
 /** Header buttons, in display order (desktop row and the end of the mobile menu). */
 export const NAV_BUTTONS: readonly SiteButton[] = [
+  // 2026-12-17 (founder tap "Yes, build it"): one button that opens the shop chart on /homeschool
+  // (BandChooser, #choose-band): all four ways to get Eden's Table, free week, $39 Starter, Online Year
+  // and $249 printed, each with its own buy button, and the "Compare all four" table under them. The
+  // prices live in web/lib/compareOptions.ts, never in this label. Until now the header had no way to
+  // buy the curriculum: "Homeschool Curriculum" opens the top of /homeschool and the only shop button
+  // sold herbs. Same forest as the herbs button, so the two "Shop" buttons read as a pair.
+  // Internal link: no UTM; counted by the click beacon.
+  { label: "Shop the Curriculum", href: "/homeschool#choose-band", cta: "nav-shop-curriculum", background: "#2E3D32", color: "#FAF8F3" },
   { label: "Shop Quality Herbs", href: "/homeschool/herbs", background: "#2E3D32", color: "#FAF8F3" },
   {
     label: "Discover your Body Pattern",

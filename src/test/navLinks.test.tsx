@@ -33,8 +33,9 @@ describe("src/lib/navLinks.ts", () => {
     ]);
   });
 
-  it("holds the two header buttons", () => {
+  it("holds the three header buttons, the curriculum shop first (founder, 2026-12-17)", () => {
     expect(NAV_BUTTONS.map((b) => [b.label, b.href, b.cta])).toEqual([
+      ["Shop the Curriculum", "/homeschool#choose-band", "nav-shop-curriculum"],
       ["Shop Quality Herbs", "/homeschool/herbs", undefined],
       ["Discover your Body Pattern", "/assessment", "nav-take-quiz"],
     ]);
