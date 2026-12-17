@@ -1,0 +1,82 @@
+---
+// /affiliates: "Become an Eden's Table affiliate" (2026-12-17). Camila's yes via the AFF lane (16:3x
+// taps: the apply page, and 15% for creators with 25K+ followers while followers still get 10% off).
+// The AFF lane vets every application; a code is made only after AFF vets it and Camila says yes,
+// so nothing on this page mints, promises or prices anything beyond the offer below.
+//
+// Copy source: the offer lines are Camila's own words from the approved creator DMs
+// (Scratch/AFF_approved_DMs_2026-12-17.json: "a code in your name that gives your followers 10% off,
+// and you'd earn 10% of every sale made with it", "three full weeks of each band, free, in exchange
+// for an honest review marked as gifted", "just let people know you earn from it") and the curriculum
+// line from the same DMs. AFF reviews the copy before ship. No em dashes. No images (real images only:
+// none were chosen for this page). Internal links carry no UTM, so a visitor's own source is kept.
+//
+// The form (AffiliateApplyForm) posts to the existing submit-partner-inquiry function: a row in
+// partner_inquiries (source_page 'affiliates') plus an email to hello@. Indexable and in the sitemap.
+import MarketingLayout from "../layouts/MarketingLayout.astro";
+import AffiliateApplyForm from "../components/islands/AffiliateApplyForm.tsx";
+
+/** Followers at or above this earn the higher rate (Camila, 2026-12-17). */
+const AFFILIATE_BIG_CREATOR_FOLLOWERS = "25,000";
+
+const meta = {
+  title: "Become an Eden's Table affiliate · The Eden Institute",
+  description:
+    "Christian homeschool mamas who share online: get a code in your name that gives your followers 10% off, earn from every sale made with it, and try Eden's Table with your kids first.",
+  canonical: "https://edeninstitute.health/affiliates",
+};
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
+  <section class="pt-16 md:pt-20 pb-10 px-6" style="background-color:hsl(var(--eden-cream))">
+    <div class="max-w-3xl mx-auto text-center">
+      <p class="font-accent text-sm tracking-[0.3em] uppercase mb-4" style="color:hsl(var(--eden-gold-ink))">
+        For homeschool creators
+      </p>
+      <h1 class="font-serif text-3xl md:text-5xl font-bold leading-tight mb-6" style="color:hsl(var(--eden-bark))">
+        Become an Eden's Table affiliate
+      </h1>
+      <p class="font-body text-lg leading-relaxed" style="color:hsl(var(--eden-bark))">
+        Eden's Table is a Christ-centered herbalism and nature study curriculum for K-5, one plant a week for 36 weeks:
+        Sprouts for K-2 and Seedlings for grades 3 to 5.
+      </p>
+      <p class="font-body text-base leading-relaxed mt-4" style="color:hsl(var(--eden-bark))">
+        We're looking for Christian homeschool mamas who share online, on Instagram, YouTube, a blog or a podcast.
+      </p>
+    </div>
+  </section>
+
+  <section class="py-12 px-6 bg-background">
+    <div class="max-w-3xl mx-auto grid gap-6 md:grid-cols-2">
+      <div class="rounded-lg p-6 bg-white border" style="border-color:hsl(var(--eden-gold) / 0.35)" data-affiliate-offer>
+        <h2 class="font-serif text-xl font-bold mb-3" style="color:hsl(var(--eden-forest))">What you get</h2>
+        <ul class="font-body text-base leading-relaxed space-y-2 list-disc pl-5" style="color:hsl(var(--eden-bark))">
+          <li>A code in your name that gives your followers 10% off.</li>
+          <li>You earn 10% of every sale made with it, or 15% if you have {AFFILIATE_BIG_CREATOR_FOLLOWERS} or more followers.</li>
+          <li>Three full weeks of each band, free, so you can try it with your kids first.</li>
+        </ul>
+      </div>
+      <div class="rounded-lg p-6 bg-white border" style="border-color:hsl(var(--eden-gold) / 0.35)">
+        <h2 class="font-serif text-xl font-bold mb-3" style="color:hsl(var(--eden-forest))">What we ask</h2>
+        <ul class="font-body text-base leading-relaxed space-y-2 list-disc pl-5" style="color:hsl(var(--eden-bark))">
+          <li>An honest review, marked as gifted.</li>
+          <li>When you share your code, just let people know you earn from it.</li>
+        </ul>
+        <p class="font-body text-sm text-muted-foreground mt-4">
+          Want to see it first? <a href="/homeschool" class="underline" data-cta="affiliates-see-curriculum">Look through the curriculum</a>.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section id="apply" class="pb-16 px-6 bg-background scroll-mt-24">
+    <div class="max-w-3xl mx-auto text-center mb-8">
+      <h2 class="font-serif text-2xl md:text-3xl font-bold mb-3" style="color:hsl(var(--eden-bark))">Apply</h2>
+      <p class="font-body text-base leading-relaxed text-muted-foreground">
+        Send the form below. We read every application ourselves and write back by email. If it's a fit,
+        we'll send your free weeks and make your code.
+      </p>
+    </div>
+    <AffiliateApplyForm client:only="react" />
+  </section>
+</MarketingLayout>
