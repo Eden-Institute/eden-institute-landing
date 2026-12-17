@@ -4,7 +4,7 @@
 // detected, so the webhook can ask Stripe to redeliver the event.
 
 import { assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import { unsentOrderEmails } from './webhook-guards.ts';
+import { starterEarnsCredit, unsentOrderEmails } from './webhook-guards.ts';
 
 const row = (template_key: string, status: string, channel = 'email', triggered_by_status = 'ready_to_fulfill') =>
   ({ channel, template_key, triggered_by_status, status });
@@ -62,3 +62,22 @@ Deno.test("Meta purchase: unpaid, free, missing or unknown sessions are not repo
     if (isMetaReportablePurchase(s)) throw new Error(`should not report ${JSON.stringify(s)}`)
   }
 })
+
+// 2026-12-14: a Starter that cost the family nothing earns no $39 credit (Camila: gifted Starters earn none).
+Deno.test('a $0 Starter (100%-off code) earns no credit; a paid one does; a missing amount still does', () => {
+  assertEquals(starterEarnsCredit({ amount_total: 0 }), false);
+  assertEquals(starterEarnsCredit({ amount_total: 3900 }), true);
+  assertEquals(starterEarnsCredit({ amount_total: 3510 }), true, '10% off is still a paid Starter');
+  assertEquals(starterEarnsCredit({ amount_total: 100 }), true, 'a $1 test code still pays');
+  assertEquals(starterEarnsCredit({ amount_total: null }), true);
+  assertEquals(starterEarnsCredit({}), true);
+});
+
+Deno.test('stripe-webhook asks starterEarnsCredit before it mints a Starter credit', async () => {
+  const src = (await Deno.readTextFile(new URL('../stripe-webhook/index.ts', import.meta.url))).replace(/\r\n/g, '\n');
+  const fn = src.slice(src.indexOf('async function handleStarterUnitPurchase('));
+  const body = fn.slice(0, fn.indexOf('\n}\n'));
+  const guard = body.indexOf('if (!starterEarnsCredit(session))');
+  const mint = body.indexOf('issueStarterCreditForBand(');
+  if (guard < 0 || mint < 0 || guard > mint) throw new Error('the $0 guard must come before the credit is minted');
+});

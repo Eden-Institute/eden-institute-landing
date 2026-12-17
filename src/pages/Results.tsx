@@ -5,10 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 // The store's email + one-reminder box (2026-12-06: the email is asked for before Stripe).
 import CheckoutContact, {
-  EMPTY_CHECKOUT_CONTACT,
   checkoutContactBody,
   contactEmailMissing,
-  type CheckoutContactValue,
+  useCheckoutContact,
 } from "../../web/components/islands/CheckoutContact";
 import { useEdenPattern } from "@/hooks/useEdenPattern";
 import { useCurrentTier } from "@/hooks/useCurrentTier";
@@ -35,13 +34,13 @@ const Results = () => {
   const isSubscriber = isSubscriberTier(tier);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [error, setError] = useState("");
-  const [contact, setContact] = useState<CheckoutContactValue>(EMPTY_CHECKOUT_CONTACT);
+  const [contact, setContact] = useCheckoutContact(); // reminder box ticked for a US visitor (2026-12-16)
   const [emailMissing, setEmailMissing] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   // A signed-in reader's email is filled in for her (she can change it).
   useEffect(() => {
     if (user?.email) setContact((c) => (c.email ? c : { ...c, email: user.email ?? "" }));
-  }, [user?.email]);
+  }, [user?.email, setContact]);
 
   // PR η fix #7 — Pattern Detail page active-profile awareness.
   //

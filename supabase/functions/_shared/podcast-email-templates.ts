@@ -124,6 +124,8 @@ export interface PodcastCampaign {
   button?: { label: string; url: string };
   /** Who approved this exact copy and when, e.g. "Camila 2027-01-05". Required. */
   approvedBy: string;
+  /** Which show's masthead and list line it wears, and (in podcast-announce) whose list gets it. Default 'ttt'. */
+  show?: PodcastShellKey;
 }
 
 const EM_DASH = '\u2014';
@@ -141,6 +143,7 @@ export function validatePodcastCampaign(c: PodcastCampaign): string[] {
   if (!c.approvedBy.trim()) errors.push('approvedBy is empty: no send without a named approval');
   const allText = [c.subject, c.preheader, ...c.paragraphs, c.button?.label ?? ''].join(' ');
   if (allText.includes(EM_DASH)) errors.push('copy contains an em dash (voice rule)');
+  if (c.show !== undefined && !(c.show in PODCAST_SHELLS)) errors.push('show must be ttt or ccp');
   if (c.button) {
     if (!c.button.label.trim()) errors.push('button label is empty');
     let ok = false;
@@ -180,6 +183,6 @@ export function buildPodcastBroadcastEmail(
     c.button ? broadcastButton(c.button.label, c.button.url) : '',
     `<p style="font-family:Georgia,serif;font-size:16px;color:${ESPRESSO};margin:8px 0 16px 0;">Camila</p>`,
   ].filter(Boolean).join('\n');
-  return { subject: c.subject, html: podcastShell(body, c.preheader) };
+  return { subject: c.subject, html: podcastShell(body, c.preheader, c.show ?? 'ttt') };
 }
 

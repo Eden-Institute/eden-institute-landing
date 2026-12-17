@@ -17,6 +17,9 @@
 // Wired quiz v2 (2026-12-09): each unlocked child also carries `home` (the home wiring, its side, a blend, or
 // Renaissance: _shared/wired-v2.ts resultsHome, from her portrait pick on a v2 quiz; a v1 quiz shows the top score as
 // home, her 12/9 19:12 tap) and `pair_blurb` (the approved blurb for home + side / the blend's two, [Nickname] kept).
+// 2026-12-14 (ticket 1.4f, Camila: "Yes, let the free Family Map cover up to 5"): for a TESTER only (buy_closed), each
+// locked child also carries `pilot_lock` ('surveys' | 'full' | null, _shared/wired-pilot-cover.ts), which picks the
+// approved tester words in place of the price line. Nobody else gets the field.
 
 import { type Domain, ENGINE_VERSION_V2, type Scores } from '../_shared/wired-engine.ts';
 import { buildResultsPayload, type FamilyAnswers, prefsFromAnswers } from '../_shared/wired-submit-core.ts';
@@ -27,6 +30,7 @@ import { verifyWiredToken } from '../_shared/wired-token.ts';
 import { wiredJson } from '../_shared/wired-gate.ts';
 import { wiredAccess } from '../_shared/wired-pilot-pass.ts';
 import { comingSoonFor, type Match, type MatchCurriculum, planningGrade } from '../_shared/wired-match.ts';
+import { type PilotLock, pilotLocks } from '../_shared/wired-pilot-cover.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -50,7 +54,14 @@ Deno.serve(async (req) => {
     return wiredJson(500, { error: 'server_misconfigured' });
   }
   if (!grant) return wiredJson(401, { error: 'invalid_or_expired_link' });
-  const only = typeof body.child_id === 'string' && UUID_RE.test(body.child_id) ? body.child_id : null;
+  // 2026-12-15 privacy fix: a one-child link (what the quiz screen gets without her own link) opens that child ONLY,
+  // whatever child_id the page asks for, and none of the family's own fields (her first name, another child's
+  // Blueprint name, her own questions). `more_children` says other children are on file, so the page can point her to
+  // the private link we email (never which ones).
+  const scoped = grant.childId ?? null;
+  const asked = typeof body.child_id === 'string' && UUID_RE.test(body.child_id) ? body.child_id : null;
+  if (scoped && asked && asked !== scoped) return wiredJson(404, { error: 'not_found' });
+  const only = scoped ?? asked;
 
   const db: Db = { url: Deno.env.get('SUPABASE_URL') ?? '', key: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '' };
   try {
@@ -64,11 +75,15 @@ Deno.serve(async (req) => {
     // Read once per request: the extras and the curricula for the coming-soon line (only when a child can see
     // them) and the $28 upgrade state.
     const anyUnlocked = (kids ?? []).some((k) => k.unlocked_via !== null);
+    // Testers only: which approved words each locked child gets (ticket 1.4f). A paying family never reads this.
+    const locks: Map<string, PilotLock> = access.via === 'tester'
+      ? await pilotLocks(db, grant.familyId, (kids ?? []).filter((k) => k.unlocked_via === null).map((k) => k.id))
+      : new Map();
     const [extraRows, curricula, family_map_upgrade, own] = await Promise.all([
       anyUnlocked ? helpfulExtraRows(db) : Promise.resolve([]),
       anyUnlocked ? approvedCurricula(db) : Promise.resolve([] as MatchCurriculum[]),
-      familyMapUpgradeFor(db, grant.familyId),
-      familyMapOwnQuestions(db, grant.familyId),
+      scoped ? Promise.resolve(null) : familyMapUpgradeFor(db, grant.familyId),
+      scoped ? Promise.resolve({ has_family_map: false, own_questions_answered: false }) : familyMapOwnQuestions(db, grant.familyId),
     ]);
     for (const k of kids ?? []) {
       const res = await pg<{ quiz_year: number; blended_scores: Scores; top3: Domain[]; renaissance: boolean; matches_snapshot: { matches?: Match[]; coming_soon?: { name: string; eden_band: string | null }[] } | null }[]>(
@@ -130,7 +145,15 @@ Deno.serve(async (req) => {
         // v2 [Nickname]'s turn: grades 3-5, an unlocked child only; kid_turn = her child's own picks once done.
         kid_turn_allowed: kidTurnOpen() && k.unlocked_via !== null && k.grade >= 3 && k.grade <= 5, kid_turn: kidTurn, ...(k.unlocked_via !== null ? { extras } : {}),
         teen_link_allowed: k.unlocked_via !== null && k.grade >= 9,
+        ...(locks.has(k.id) ? { pilot_lock: locks.get(k.id) } : {}),
         observers_allowed: k.unlocked_via === 'blueprint' || k.unlocked_via === 'family_map' || k.unlocked_via === 'pilot',
+      });
+    }
+    if (scoped) {
+      const others = await pg<{ id: string }[]>(db, `wired_children?family_id=eq.${grant.familyId}&removed_at=is.null&id=neq.${scoped}&select=id&limit=1`);
+      return wiredJson(200, {
+        first_name: null, children, family_map_upgrade: null, has_family_map: false, own_questions_answered: false,
+        buy_closed: access.via === 'tester', link_scope: 'child', more_children: (others ?? []).length > 0,
       });
     }
     return wiredJson(200, { first_name: fam[0].first_name, children, family_map_upgrade, has_family_map: own.has_family_map, own_questions_answered: own.own_questions_answered, buy_closed: access.via === 'tester' });

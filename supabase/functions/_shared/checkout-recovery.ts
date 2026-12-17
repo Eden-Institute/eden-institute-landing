@@ -177,6 +177,46 @@ export function isBrandingRejection(err: unknown): boolean {
   return /branding_settings/.test(`${e.param ?? ''} ${e.raw?.param ?? ''} ${e.message ?? ''}`);
 }
 
+/**
+ * True when Stripe refused the session because of its pre-applied code. Seen for a coupon whose
+ * applies_to covers nothing in the cart: "This coupon cannot be redeemed because it does not apply
+ * to anything in this order." (recorded 2026-08-26, starter-credit.ts).
+ */
+export function isDiscountRejection(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  // deno-lint-ignore no-explicit-any
+  const e = err as any;
+  const invalid = e.type === 'StripeInvalidRequestError' || e.rawType === 'invalid_request_error' ||
+    e.raw?.type === 'invalid_request_error';
+  if (!invalid) return false;
+  const param = String(e.param ?? e.raw?.param ?? '');
+  return /^discounts/.test(param) || /coupon|promotion code/i.test(String(e.message ?? ''));
+}
+
+/**
+ * A code that only came along from a link (?promo=), so the order may go on without it. Never a
+ * Starter credit: that is the family's own $39, and its refusal must be seen, not swallowed.
+ */
+export function hasDroppableLinkCode(params: Params): boolean {
+  return Array.isArray(params.discounts) && params.discounts.length > 0 && !params.metadata?.starter_credit_promo_id;
+}
+
+/** Take the link's code off a create-params object, in place, and show Stripe's own code box instead. */
+export function stripLinkCode<T extends Params>(params: T): T {
+  // deno-lint-ignore no-explicit-any
+  const p = params as any;
+  delete p.discounts;
+  p.allow_promotion_codes = true;
+  if (p.after_expiration?.recovery) p.after_expiration.recovery.allow_promotion_codes = true;
+  for (const bag of [p.metadata, p.payment_intent_data?.metadata, p.subscription_data?.metadata]) {
+    if (bag && typeof bag === 'object') {
+      delete bag.affiliate_promo_code;
+      delete bag.affiliate_promo_id;
+    }
+  }
+  return params;
+}
+
 // Structural, so tests can pass a fake. The session type is read off the client's
 // own create() (for stripe-node, Stripe.Response<Stripe.Checkout.Session>).
 // deno-lint-ignore no-explicit-any
@@ -203,8 +243,15 @@ type CreatedSession<C extends CheckoutSessionCreator> = Awaited<ReturnType<C['ch
  * the email and retry once, so an optional field can never block a purchase.
  *
  * Every session also gets the brand name (applyCheckoutBrand, 2026-12-14); if Stripe
- * refuses that, it is dropped and the session is retried. Each fallback runs at most
- * once, in whichever order Stripe raises them, so the worst case is four calls.
+ * refuses that, it is dropped and the session is retried.
+ *
+ * And a link's code (2026-12-14): the site remembers ?promo= for the whole visit, so a family who
+ * followed a Starter-only code (EDENGIFT10) and then chose the printed set or the Back to Eden
+ * download was refused with "Could not start checkout". Now the code is dropped and the order goes
+ * on at full price, with Stripe's own code box showing (the Online Year has done this since 11/30).
+ *
+ * Each fallback runs at most once, in whichever order Stripe raises them, so the worst case is
+ * five calls.
  */
 export async function createCheckoutSessionWithRecovery<C extends CheckoutSessionCreator, T extends Params>(
   stripe: C,
@@ -216,6 +263,7 @@ export async function createCheckoutSessionWithRecovery<C extends CheckoutSessio
   let recoveryStripped = false;
   let emailStripped = false;
   let brandStripped = false;
+  let codeStripped = false;
   for (;;) {
     try {
       return await create(params);
@@ -251,6 +299,15 @@ export async function createCheckoutSessionWithRecovery<C extends CheckoutSessio
         console.warn('create-checkout: Stripe refused branding_settings; retrying once without the brand name.');
         // deno-lint-ignore no-explicit-any
         delete (params as any).branding_settings;
+        continue;
+      }
+      if (!codeStripped && hasDroppableLinkCode(params) && isDiscountRejection(err)) {
+        codeStripped = true;
+        console.warn(
+          `create-checkout: Stripe refused the code from the link (${err instanceof Error ? err.message : String(err)}); ` +
+            "retrying once without it, with Stripe's own code box showing.",
+        );
+        stripLinkCode(params);
         continue;
       }
       throw err;

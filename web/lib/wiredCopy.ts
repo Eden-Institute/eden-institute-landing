@@ -10,6 +10,7 @@
 //     2026-11-19 2:19 PM CT; the child step's "Which school year are you choosing curriculum for?" approved
 //     2026-11-22) and its "Mom's own questions box" (approved 2026-11-21 ~8:58-9:06 AM CT)
 //   - the 9 write-ups: web/lib/wiredWriteups.ts (generated from the approved file)
+//   - docs/wired-copy/Wired_Quiz_Pilot_Pieces.md section 12 (a tester's 3rd child, approved 2026-12-14, ticket 1.4f)
 // Placeholders: {name} = [Nickname], {wiring} = [Wiring], {approach} = [Approach],
 // {description} = [its one-line description], {a} {b} {c} = [A] [B] [C], {state} = [State].
 // src/test/wiredCopy.test.ts puts each placeholder back and checks the string is in the approved
@@ -42,6 +43,8 @@ export const SCREENS = {
   anotherChild: "Take it for another child",
   anotherChildFree: "Your 2nd child's results are free too.",
   anotherChildPaid: "Results for a 3rd child unlock with a Blueprint or the Family Map.",
+  /** Testers only (buy_closed), once 2 children are in (Wired_Quiz_Pilot_Pieces.md section 12, approved 2026-12-14, ticket 1.4f). */
+  anotherChildTester: "Your free Family Map covers up to 5 children.",
 } as const;
 
 export const RESULTS = {
@@ -64,6 +67,10 @@ export const RESULTS = {
   thirdChild: "{name}'s top wiring is {wiring}. Your quiz includes free results for 2 children, so to see {name}'s full results, unlock them with a Blueprint ($19) or the Family Map ($47).",
   thirdChildBlueprint: "Unlock with a Blueprint ($19)",
   thirdChildFamilyMap: "Unlock with the Family Map ($47)",
+  /** Testers only (buy_closed), Wired_Quiz_Pilot_Pieces.md section 12 (approved 2026-12-14, ticket 1.4f): no prices. */
+  thirdChildTesterSurveys: "{name}'s top wiring is {wiring}. Finish Surveys 1 and 2 to open {name}'s full results. Your free Family Map covers up to 5 children.",
+  thirdChildTesterButton: "Go to my surveys",
+  thirdChildTesterFull: "{name}'s top wiring is {wiring}. Your free Family Map covers 5 children, and all 5 are in.",
   savingFailed: "We saved your answers. Your results are on their way by email.",
   approachHeading: "Approaches with room for {name}'s wiring",
   approachLine: "{approach}: {description} It gives room to {name}'s {a} and {b} sides.",
@@ -271,7 +278,28 @@ export const OWN_QUESTIONS = {
   done: "Thank you! Your complete Family Map is on its way to your inbox.",
 } as const;
 
+/**
+ * APPROVED word for word 2026-12-15 ~12:58 CT (Camila typed "Both OK" in the NP chat; privacy fix "Wired results link
+ * hole"). Change the words here only, and only with her OK. A quiz sent without her own private link may open only the child just finished:
+ *   - alreadyHaveResults: a repeat quiz for a child already done this school year (no results on screen; the private
+ *     link is emailed to the address, supabase/functions/_shared/wired-link-email.ts, whose email words are approved too);
+ *   - allChildrenByEmail: under the results of one child when other children are on file for that address.
+ */
+export const LINK_SCOPE = {
+  alreadyHaveResults: "You already have results for {name} this school year. We just emailed your private link to {email}.",
+  allChildrenByEmail: "To see all your children together, open the private link we emailed you.",
+} as const;
+
+/**
+ * APPROVED word for word 2026-12-15 ~14:09 CT (Camila typed "All 3 OK" in the NP chat; plan 1.4b step 1b). Shown instead of
+ * LINK_SCOPE.alreadyHaveResults when the child is on file from an EARLIER school year (that line says "this
+ * school year", which would be wrong). Nothing was saved; the private link is emailed to the address.
+ */
+export const LINK_SCOPE_PREVIOUS_YEAR = {
+  alreadyHaveResults: "You already have results for {name}. We just emailed your private link to {email}.",
+} as const;
+
 /** Fill the {placeholders} in an approved string. */
 export function fill(s: string, vars: Record<string, string>): string {
-  return s.replace(/\{(name|wiring|approach|description|a|b|c|state)\}/g, (m, k: string) => (k in vars ? vars[k] : m));
+  return s.replace(/\{(name|wiring|approach|description|a|b|c|state|email)\}/g, (m, k: string) => (k in vars ? vars[k] : m));
 }

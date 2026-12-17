@@ -4,6 +4,7 @@
 
 import { type Db, pg } from "./wired-submit-flow.ts";
 import { verifyWiredToken } from "./wired-token.ts";
+import { grantCovers } from "./wired-link-scope.ts";
 import { wiredJson } from "./wired-gate.ts";
 import { wiredTesterGate } from "./wired-pilot-pass.ts";
 
@@ -36,6 +37,8 @@ export async function familyChildRequest(req: Request, fn: string): Promise<Fami
   }
   if (!grant) return wiredJson(401, { error: "invalid_or_expired_link" });
   if (typeof body.child_id !== "string" || !UUID_RE.test(body.child_id)) return wiredJson(400, { error: "child_id is required" });
+  // 2026-12-15: a one-child link opens only its own child (_shared/wired-link-scope.ts).
+  if (!grantCovers(grant, body.child_id)) return wiredJson(404, { error: "unknown_child" });
   const db: Db = { url: Deno.env.get("SUPABASE_URL") ?? "", key: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" };
   const fam = (await pg<{ email: string; first_name: string | null }[]>(db, `wired_families?id=eq.${grant.familyId}&select=email,first_name&limit=1`))?.[0];
   if (!fam) return wiredJson(404, { error: "not_found" });

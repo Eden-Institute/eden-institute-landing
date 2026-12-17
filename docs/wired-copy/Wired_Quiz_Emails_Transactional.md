@@ -63,6 +63,7 @@ The Eden Institute
 Footer: You're getting this because of your Wired quiz order. Delete my quiz data · [business name and mailing address]
 
 - Pilot version (APPROVED by Camila 2026-11-21 ~8:58 AM CT, tap "Use as written"): for a pilot unlock, the first line is "Thank you for the second survey! Your Family Learning Map is attached, with a full Blueprint for each child." and the footer is the pilot footer ("You're getting this because you're testing the Fearfully & Wonderfully Wired quiz."). Everything else unchanged.
+- Re-send version (APPROVED by Camila 2026-12-14 ~6:46 PM CT, Lane NP chat, "Use the new line"; ticket 1.4f): when a tester's Family Map is re-sent because a later child was added, the subject is "Your updated Family Learning Map" and the first line is "[Nickname] is in your Family Learning Map now! Your updated map is attached, with a full Blueprint for each child." [Nickname] is the child just added. Everything else is the pilot version. The first send after Survey 2 keeps the pilot version above.
 - Note: PROPOSED flow: the map is sent right away, and her own pages are added in an updated copy once she answers. If she has already answered, this email skips the 'one quick step' lines.
 
 ## Complete Family Map, after her own questions (`em-familymap-complete`)

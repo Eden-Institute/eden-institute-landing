@@ -96,7 +96,12 @@ import {
   FREE_WEEK_BAND_SPACED_POSITIONS,
   type FreeWeekPs,
   buildFreeWeekPlanEmail,
+  buildFreeWeekStartWeekEmail,
+  FREE_WEEK_START_WEEK_POSITION,
+  FRESHSTART_2027,
   freeWeekNextMorningPs,
+  freeWeekStartWeekEmailKey,
+  freshStart2027WindowOpen,
   freeWeekPsHtml,
   isFreeWeekLessonPosition,
   MAGNET_DRAIN_ORDER,
@@ -197,8 +202,8 @@ const MAGNET_KEY_BY_POS: Record<number, string> = {
 const MAGNET_BAND_AGNOSTIC = new Set<number>([3, 4, 5, 6, 7]);
 
 // Band-specific welcome steps a both-band family gets once per band: the next-morning
-// note (1), the Day 7 check-in (2), the Day 10 Starter note (8) and, since 2026-11-19,
-// the daily Lessons 1-5 (11-15). The set and BAND_SPACING_MS live in
+// note (1), the Day 7 check-in (2), the Day 10 Starter note (8), since 2026-11-19
+// the daily Lessons 1-5 (11-15) and, since 2026-12-16, the Day 30 "start week" note (16). The set and BAND_SPACING_MS live in
 // _shared/free-week-lessons.ts so the lesson tests cover them. About 1 family in 5
 // takes both free weeks, most within minutes, so each pair used to land in the same
 // minute. Founder decision 2026-10-14: the second band's copy of a step goes 2 days after
@@ -1495,19 +1500,8 @@ ${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;
   return { subject: `How did the ${plant} week go?`, html };
 }
 
-// Day-7 A/B split (2026-11-16): a stable 50/50 by address, so a family keeps the same version
-// for both bands and on every retry. FNV-1a 32-bit over the trimmed, lowercased address; even
-// = A (9/24 copy, key magnet_checkin_<band>), odd = B (V2, key magnet_checkin_v2_<band>).
-// Lane FW's analysis script recomputes the same hash to put each reply in its arm, so do not
-// change this function while the test runs.
-function day7Variant(email: string): 'A' | 'B' {
-  let h = 0x811c9dc5;
-  for (const ch of email.trim().toLowerCase()) {
-    h ^= ch.codePointAt(0) ?? 0;
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h % 2 === 0 ? 'A' : 'B';
-}
+// The Day-7 A/B split (day7Variant, 2026-11-16) ended 2026-12-14: every family gets version A. The hash
+// (FNV-1a 32-bit over the trimmed, lowercased address, even = A) is kept in git history for reading old sends.
 
 // Lock #83 / Phase 3.1.2: drains public.magnet_email_queue. Week 2 (band-specific)
 // + Week 3-7 (band-agnostic). No quiz_completions row needed; first name comes
@@ -1664,15 +1658,11 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
         // to open, so the slot now carries a short personal check-in from Camila
         // that asks for a reply. Same number of emails, one better one. New key so
         // the dashboard never merges it with the old offer's numbers.
-        // 2026-11-16 A/B (founder): half get the 9/24 copy (A), half the one-word-reply
-        // version (B), split by address. Separate keys keep the two arms' numbers apart.
-        if (day7Variant(email) === 'B') {
-          built = buildFreeWeekCheckinEmailV2(row.first_name, band);
-          emailKey = `magnet_checkin_v2_${band}`;
-        } else {
-          built = buildFreeWeekCheckinEmail(row.first_name, band);
-          emailKey = `magnet_checkin_${band}`;
-        }
+        // 2026-11-16 to 2026-12-14 A/B: half got the 9/24 copy (A), half the one-word-reply version (B).
+        // Ended 2026-12-14 (Camila: "Yes, end the Day 7 test and keep A"): A 81 sent, 25 opened, 1 clicked,
+        // 1 replied; B 80 sent, 18 opened, 0 clicked, 0 replied. Every family now gets A, under its own key.
+        built = buildFreeWeekCheckinEmail(row.first_name, band);
+        emailKey = `magnet_checkin_${band}`;
       } else if (pos === 8) {
         // 2026-10-14 (founder-approved by inbox proof): the Day-10 Starter note, three days
         // after the check-in. Never to a family who already owns that band.
@@ -1691,6 +1681,31 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
         // 2026-12-12: one plan email for everyone, replacing both arms of the 12/5 A/B (each arm near zero clicks).
         built = buildFreeWeekPlanEmail(row.first_name, band, Date.now());
         emailKey = `magnet_starter_v3_${band}`;
+      } else if (pos === FREE_WEEK_START_WEEK_POSITION) {
+        // 2026-12-16 (Lane 1, founder "Build it + test-send"): the Day 30 "start week" note (position 16). 6 of the 7
+        // purchases free-week families ever made came 36 to 118 days after sign-up, so one note meets them at a natural
+        // start. Skipped (cancelled, never retried) for: a family who owns this band or has its Online Year; anyone with
+        // a paid order of anything (not our own test orders); and, around the Jan 3 fresh-start email, the Nov + Dec 2026
+        // families that email is for. An unreadable check throws (fail closed): the row stays pending and retries.
+        let skip: string | null = null;
+        if (await ownsBandOrOnlineYear(email, band)) skip = `recipient already owns ${band}`;
+        else if (await hasPaidOrder(email)) skip = 'recipient has a paid order';
+        else if (freshStart2027WindowOpen(Date.now()) && await inFreshStart2027Cohort(email)) {
+          skip = 'Nov/Dec 2026 family, gets the Jan 3 fresh-start email instead';
+        }
+        if (skip) {
+          await supabaseQuery(`magnet_email_queue?id=eq.${row.id}&status=eq.pending`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              status: 'cancelled',
+              error_message: `skipped: ${skip}`,
+              updated_at: new Date().toISOString(),
+            }),
+          });
+          continue;
+        }
+        built = buildFreeWeekStartWeekEmail(row.first_name, band, Date.now());
+        emailKey = freeWeekStartWeekEmailKey(band);
       } else if (pos === 3) {
         built = buildMagnetWeek3FacebookEmail(firstName);
         emailKey = MAGNET_KEY_BY_POS[3];
@@ -1816,6 +1831,31 @@ async function ownsBandOrOnlineYear(email: string, band: 'sprouts' | 'seedlings'
     'online year license check',
   );
   return lic.length > 0;
+}
+
+// 2026-12-16 (Day 30 note): any paid order of anything, our own test orders left out (orders.is_internal, one rule
+// since 2026-11-30). A refunded order still reads payment_status 'paid' here, which only ever skips an email.
+async function hasPaidOrder(email: string): Promise<boolean> {
+  const rows = rowsOrThrow(
+    await supabaseQuery(
+      `orders?customer_email=ilike.${encodeURIComponent(escapeLikePattern(email))}&payment_status=eq.paid&is_internal=not.is.true&select=id&limit=1`,
+    ),
+    'paid order check',
+  );
+  return rows.length > 0;
+}
+
+// 2026-12-16 (Day 30 note): in the January fresh-start Broadcast's cohort, the same rule as broadcast_audience's `fresh`
+// CTE: any free-week row created Nov 1 to Dec 31 2026, Central (FRESHSTART_2027 in _shared/free-week-lessons.ts).
+async function inFreshStart2027Cohort(email: string): Promise<boolean> {
+  const rows = rowsOrThrow(
+    await supabaseQuery(
+      `magnet_email_queue?recipient_email=ilike.${encodeURIComponent(escapeLikePattern(email))}` +
+        `&created_at=gte.${encodeURIComponent(FRESHSTART_2027.cohortFromIso)}&created_at=lt.${encodeURIComponent(FRESHSTART_2027.cohortToIso)}&select=id&limit=1`,
+    ),
+    'fresh-start cohort check',
+  );
+  return rows.length > 0;
 }
 
 async function hasPreordered(email: string): Promise<boolean> {

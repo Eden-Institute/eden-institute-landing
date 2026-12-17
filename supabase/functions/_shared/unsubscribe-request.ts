@@ -94,13 +94,14 @@ export async function readUnsubForm(req: Request): Promise<UnsubForm | null> {
 }
 
 /** Where a GET with a valid token is sent: the page with the Unsubscribe button. */
-export function confirmPageUrl(token: string): string {
-  return `${UNSUBSCRIBE_PAGE_URL}?token=${encodeURIComponent(token)}`;
+export function confirmPageUrl(token: string, list?: string): string {
+  // 2026-12-15: the list rides along so the page can name the show (only from a verified token).
+  return `${UNSUBSCRIBE_PAGE_URL}?token=${encodeURIComponent(token)}${list ? `&list=${encodeURIComponent(list)}` : ''}`;
 }
 
 /** Where a bad token (any method) or a finished form post is sent. */
-export function resultPageUrl(result: UnsubResult): string {
-  return `${UNSUBSCRIBE_PAGE_URL}?status=${result}`;
+export function resultPageUrl(result: UnsubResult, list?: string): string {
+  return `${UNSUBSCRIBE_PAGE_URL}?status=${result}${list ? `&list=${encodeURIComponent(list)}` : ''}`;
 }
 
 // ── A real-looking link that failed its check (2026-11-17, Lane 2 area 8 U2) ──

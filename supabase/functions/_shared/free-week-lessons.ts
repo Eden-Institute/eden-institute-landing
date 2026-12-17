@@ -44,10 +44,10 @@ export const FREE_WEEK_LESSON_POSITIONS: readonly number[] = FREE_WEEK_LESSON_NU
 /**
  * Band-specific free-week steps a both-band family gets once per band, with the second
  * band's copy held to BAND_SPACING_MS after the first band's sent_at (nurture-emails,
- * at send time): the next-morning note (1), Day 7 check-in (2), Day 10 Starter note (8)
- * and the five lessons (11-15).
+ * at send time): the next-morning note (1), Day 7 check-in (2), Day 10 Starter note (8),
+ * the five lessons (11-15) and, since 2026-12-16, the Day 30 "start week" note (16).
  */
-export const FREE_WEEK_BAND_SPACED_POSITIONS: ReadonlySet<number> = new Set<number>([1, 2, 8, ...FREE_WEEK_LESSON_POSITIONS]);
+export const FREE_WEEK_BAND_SPACED_POSITIONS: ReadonlySet<number> = new Set<number>([1, 2, 8, ...FREE_WEEK_LESSON_POSITIONS, 16]);
 export const BAND_SPACING_MS = 2 * 24 * 60 * 60 * 1000;
 
 /**
@@ -91,6 +91,40 @@ export function freeWeekLessonUrl(band: FreeWeekBand, k: LessonNumber): string {
 export function freeWeekLessonSendAt(nextMorningMs: number, k: LessonNumber): number {
   const { y, m, d } = centralParts(nextMorningMs);
   return centralWallTimeToUtc(y, m, d + k, NEXT_MORNING_HOUR_CENTRAL);
+}
+
+/**
+ * Day 30 "start week" note (Lane 1, 2026-12-16, founder "Build it + test-send"): magnet_email_queue position 16.
+ * Why: in the 30 days to 12/16 the free-week emails carried 569 Starter asks on Days 2 to 10 for 1 click and 0 sales,
+ * while 6 of the 7 purchases free-week families ever made came 36 to 118 days after sign-up, at a natural start. One
+ * note at about Day 30 meets them there. 16 is the next free number after the lesson block (11-15); 3-7 stay dormant.
+ * Never sent to an owner or a buyer, nor to the Nov/Dec 2026 families around the Jan 3 fresh-start email
+ * (nurture-emails, at send time).
+ */
+export const FREE_WEEK_START_WEEK_POSITION = 16;
+
+/**
+ * The January fresh-start Broadcast (Resend 13665343, scheduled 2027-01-04T01:30:00Z = Sun Jan 3, 7:30 PM CT; audience
+ * 'freshstart_2027' in public.broadcast_audience, migration 20261206183300) goes to the Nov + Dec 2026 free-week families.
+ * Its cohort is the same as there: a magnet_email_queue row created from Nov 1 to Dec 31 2026, Central. While a Day 30
+ * note would land within 7 days either side of that email, a cohort family gets the Jan 3 email instead (nurture-emails).
+ */
+export const FRESHSTART_2027 = {
+  cohortFromIso: '2026-11-01T05:00:00Z', // 2026-11-01 00:00 CDT
+  cohortToIso: '2027-01-01T06:00:00Z', // 2027-01-01 00:00 CST (exclusive)
+  windowFromMs: Date.parse('2026-12-28T01:30:00Z'),
+  windowToMs: Date.parse('2027-01-11T01:30:00Z'), // exclusive
+} as const;
+
+/** True while a Day 30 note sent at `nowMs` would land within 7 days either side of the Jan 3 fresh-start email. */
+export function freshStart2027WindowOpen(nowMs: number): boolean {
+  return nowMs >= FRESHSTART_2027.windowFromMs && nowMs < FRESHSTART_2027.windowToMs;
+}
+
+/** Day 30's send time: 8 AM Central on the Central day 29 days after the next-morning note's day (Day 1). */
+export function freeWeekStartWeekSendAt(nextMorningMs: number): number {
+  const { y, m, d } = centralParts(nextMorningMs);
+  return centralWallTimeToUtc(y, m, d + 29, NEXT_MORNING_HOUR_CENTRAL);
 }
 
 /** Positions and send times of all five lessons for a sign-up at `signupMs`. */
@@ -199,6 +233,15 @@ export function starterHolidayCodeSentence(nowMs: number): string {
 
 const SITE = 'https://edeninstitute.health';
 
+/**
+ * A Starter link with the live holiday code in it (2026-12-14): StarterBuyBox sends ?promo= to create-checkout, which
+ * pre-applies it, so a family never has to copy the code by hand. No live code, no change to the link.
+ */
+export function withStarterPromo(url: string, nowMs: number): string {
+  const live = STARTER_HOLIDAY_CODES.find((c) => nowMs <= c.endsAtMs);
+  return live ? `${url}&promo=${live.code}` : url;
+}
+
 /** A Starter P.S. link: that band's Starter page, hand-tagged so tagEmailHtml leaves it as written. */
 export function freeWeekLessonPsUrl(band: FreeWeekBand, k: LessonNumber = 5): string {
   const path = band === 'sprouts' ? '/starter' : '/starter/seedlings';
@@ -263,7 +306,7 @@ export function freeWeekLessonPs(band: FreeWeekBand, k: LessonNumber, nowMs: num
           ? "P.S. In Week 2's story, Gracie pricks her finger in the garden, and the little cut starts to close before anyone can help. How did her body know what to do? That's the question you'll talk about together. Weeks 1 to 9 are a $39 download: "
           : "P.S. You already have the story for Week 2! It's Be Still, the bonus read-aloud in your download, where Manny comes home from a long summer with a hard question. The lessons that go with it are in Weeks 1 to 9, a $39 download: ",
         linkText: STARTER_LINK_TEXT[band],
-        href: freeWeekLessonPsUrl(band, 1),
+        href: withStarterPromo(freeWeekLessonPsUrl(band, 1), nowMs),
         after: withCode(nowMs),
       };
     case 2:
@@ -283,7 +326,7 @@ export function freeWeekLessonPs(band: FreeWeekBand, k: LessonNumber, nowMs: num
           ? "P.S. Keep the mug and the honey out! Week 2's Kitchen Lab is chamomile tea, and dried chamomile flowers are the only new thing on the list. Weeks 1 to 9 are a $39 download: "
           : "P.S. Your jar opens in Week 2, and it keeps about two weeks in the fridge, so have Week 2 printed before then. Weeks 1 to 9 are a $39 download: ",
         linkText: STARTER_LINK_TEXT[band],
-        href: freeWeekLessonPsUrl(band, 3),
+        href: withStarterPromo(freeWeekLessonPsUrl(band, 3), nowMs),
         after: withCode(nowMs),
       };
     case 4:
@@ -319,7 +362,7 @@ export function freeWeekLesson5Next(band: FreeWeekBand, nowMs: number): { paragr
       `Weeks 1 through 9 are $39 to download and print at home. You get ${STARTER_BOOKS[band]}.${code ? ` ${code}` : ''}`,
     ],
     button: 'Get Weeks 1 to 9 for $39',
-    href: `${freeWeekLessonPsUrl(band, 5).replace('lesson_5_ps', 'lesson_5_starter')}`,
+    href: withStarterPromo(freeWeekLessonPsUrl(band, 5).replace('lesson_5_ps', 'lesson_5_starter'), nowMs),
   };
 }
 
@@ -515,7 +558,7 @@ export function buildFreeWeekPlanEmail(rawFirstName: string | null, band: FreeWe
   const last8 = finishFridayLabel(mon, 8);
   const code = starterHolidayCodeSentence(nowMs);
   const name = BAND_NAME[band];
-  const url = `${SITE}${band === 'sprouts' ? '/starter' : '/starter/seedlings'}?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=day_10_plan`;
+  const url = withStarterPromo(`${SITE}${band === 'sprouts' ? '/starter' : '/starter/seedlings'}?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=day_10_plan`, nowMs);
   const para = (t: string) =>
     `<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;margin:0 0 14px 0;">${t}</p>`;
   const small = (t: string) =>
@@ -552,4 +595,55 @@ ${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;
 </div>
 </body></html>`;
   return { subject: 'Pick your Monday', html };
+}
+
+/** Engagement email_key of the Day 30 note (Resend tag; dashboard label in EmailEngagementTab). */
+export function freeWeekStartWeekEmailKey(band: FreeWeekBand): string {
+  return `magnet_startweek_${band}`;
+}
+
+/**
+ * Day 30 (position 16), 2026-12-16: "Is this your starting week?" The same start Monday, finish Friday and $39 button
+ * as the Day 10 plan (buildFreeWeekPlanEmail), worked out at send time, for the family who saved the free week for a
+ * fresh start. Never sent to an owner or a buyer (nurture-emails).
+ */
+export function buildFreeWeekStartWeekEmail(rawFirstName: string | null, band: FreeWeekBand, nowMs: number): { subject: string; html: string } {
+  const mon = nextStartMonday(nowMs);
+  const all9 = finishFridayLabel(mon, 9);
+  const last8 = finishFridayLabel(mon, 8);
+  const code = starterHolidayCodeSentence(nowMs);
+  const name = BAND_NAME[band];
+  const url = withStarterPromo(`${SITE}${band === 'sprouts' ? '/starter' : '/starter/seedlings'}?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=day_30_start`, nowMs);
+  const para = (t: string) =>
+    `<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;margin:0 0 14px 0;">${t}</p>`;
+  const small = (t: string) =>
+    `<p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:#888888;margin:0 0 4px 0;">${t}</p>`;
+  const start = `Start ${mon.afterChristmas ? `after Christmas, on ${mon.label}` : `on ${mon.label}`}, and do one plant a week: ${NINE_PLANTS[band]}.${all9 ? ` You'll finish on ${all9}.` : ''}`;
+  const did = last8
+    ? `Already did ${WEEK1_PLANT[band]} week? Start with ${WEEK2_PLANT[band]} and you'll finish on ${last8}.`
+    : `Already did ${WEEK1_PLANT[band]} week? Start with ${WEEK2_PLANT[band]}.`;
+  const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:16px;background-color:#ffffff;">
+<div style="display:none;max-height:0;overflow:hidden;">Week 2 is ready when you are.</div>
+<div style="max-width:560px;">
+${para(freeWeekLessonGreeting(rawFirstName))}
+${para(escapeText(`It's been about a month since you picked up your free week of ${name}. Lots of families save it for a fresh start, so I wanted to check in.`))}
+${para(escapeText(start))}
+${para(escapeText(did))}
+${para(escapeText(`Weeks 1 to 9 are a $39 download you print at home: ${STARTER_BOOKS[band]}.${code ? ` ${code}` : ''}`))}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px 0;">
+<tr><td align="center" style="background-color:${BRAND.forest};border-radius:8px;">
+<a href="${url.replace(/&/g, '&amp;')}" target="_blank" style="display:inline-block;background-color:${BRAND.forest};color:${BRAND.gold};font-family:Georgia,serif;font-size:16px;font-weight:bold;text-decoration:none;text-align:center;padding:14px 40px;border-radius:8px;line-height:24px;mso-line-height-rule:exactly;">Get Weeks 1 to 9 for $39</a>
+</td></tr>
+</table>
+${para(escapeText("Not sure yet? Hit reply and tell me how old your kids are, and I'll tell you honestly whether it's a fit."))}
+${para('Camila')}
+<div style="border-top:1px solid #eeeeee;margin:28px 0 12px 0;"></div>
+${small('You&rsquo;re receiving this because you requested a free week of Eden&rsquo;s Table from The Eden Institute.')}
+${small('Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043')}
+${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;">Unsubscribe</a>')}
+</div>
+</body></html>`;
+  return { subject: 'Is this your starting week?', html };
 }

@@ -136,11 +136,13 @@ const SET: EsaItem = {
   note: "$249 plus $12 shipping. Teacher's Guide, Student Notebook and Read-Aloud Storybook, all 36 weeks.",
   image: `${PHOTO}/ET_PrintSet.webp`,
 };
+// 2026-12-14 (Lane 4 ticket): every notebook note says one notebook for one child. Missouri denied ours on 12/8 for
+// being "for more than one child". The names stay: they match the invoice form (web/lib/esaInvoice.ts).
 const NOTEBOOK: EsaItem = {
   name: "Sprouts (grades K-2) Extra Student Notebook",
   price: "$39.99",
   priceValue: 39.99,
-  note: "Shipping included. A second write-in notebook for another child using the set.",
+  note: "Shipping included. One write-in notebook for one child.",
   image: `${PHOTO}/ET_NB_Cover.webp`,
 };
 const STARTER: EsaItem = {
@@ -170,7 +172,7 @@ const SDL_NOTEBOOK: EsaItem = {
   name: "Seedlings (grades 3-5) Extra Student Notebook",
   price: "$39.99",
   priceValue: 39.99,
-  note: "Shipping included. A second write-in notebook for another child using the Seedlings set.",
+  note: "Shipping included. One write-in notebook for one child.",
   image: `${PHOTO}/ET_Seedlings_NB_Cover.webp`,
 };
 // Missouri only (2026-12-09, Lane 4 portal read 14:25): Odyssey denied the "Extra" notebooks on 12/8 for being "for
@@ -268,7 +270,7 @@ export const ESA_STATES: EsaState[] = [
         name: "Sprouts (grades K-2) Extra Student Notebook",
         price: "$40.81 by invoice",
         priceValue: 40.81,
-        note: "$39.99 with shipping, plus the $0.82 Arizona processing fee. A second write-in notebook for another child using the set.",
+        note: "$39.99 with shipping, plus the $0.82 Arizona processing fee. One write-in notebook for one child.",
         image: `${PHOTO}/ET_NB_Cover.webp`,
       },
       {
@@ -282,7 +284,7 @@ export const ESA_STATES: EsaState[] = [
         name: "Seedlings (grades 3-5) Extra Student Notebook",
         price: "$40.81 by invoice",
         priceValue: 40.81,
-        note: "$39.99 with shipping, plus the $0.82 Arizona processing fee. A second write-in notebook for another child using the Seedlings set.",
+        note: "$39.99 with shipping, plus the $0.82 Arizona processing fee. One write-in notebook for one child.",
         image: `${PHOTO}/ET_Seedlings_NB_Cover.webp`,
       },
     ],
@@ -554,24 +556,30 @@ export const ESA_STATES: EsaState[] = [
     // 2026-12-05 (L2, from Lane 4's tracker + 12/4 log): Odyssey wrote 12/2 that a listing's category cannot change,
     // so both printed sets must be RE-UPLOADED as new listings (category Workbooks, new SKUs, waiting on Camila).
     // They are not "back with the marketplace for review" any more, so the copy says only that they are not listed yet.
+    // 2026-12-14 Camila (L2 chat, "Yes, all three"): notebooks off this page. Lane 4 read the portal 12:17: both
+    // notebooks approved but stock 0 (since 11/24), which Odyssey hides, and both re-uploaded sets denied. To put the
+    // notebooks back: raise the stock in the portal first, then restore the words and the two NOTEBOOK items.
+    // 2026-12-15 (L4 ticket 12:37): Odyssey wrote 12/15 7:23 AM (thread 1a15f0169ab72ec5) that the re-uploaded printed
+    // sets are "not eligible for the Louisiana Marketplace based on current Marketplace guidelines". So the page no
+    // longer promises them ("write back the day they open"); it says they are not offered there.
     status: "open",
-    statusLabel: "Approved · Starter Units and notebooks orderable now",
+    statusLabel: "Approved · Starter Units orderable now",
     metaDescription:
-      "Yes. Eden's Table is an approved LA GATOR Scholarship provider. Starter Units and Extra Student Notebooks are orderable now. Bible-based K-5 plant science.",
+      "Yes. Eden's Table is an approved LA GATOR Scholarship provider. The 9-Week Starter Units are orderable now. Bible-based K-5 plant science.",
     summary:
-      "Yes. Eden's Table is an approved service provider for the LA GATOR Scholarship marketplace. Our 9-Week Starter Units and Extra Student Notebooks can be ordered there now, and our printed sets are not listed there yet.",
+      "Yes. Eden's Table is an approved service provider for the LA GATOR Scholarship marketplace. Our 9-Week Starter Units can be ordered there now. Our printed curriculum sets are not offered in the LA GATOR marketplace, and our notebooks cannot be ordered there yet.",
     howToBuy: [
       {
         heading: "1. Order in the marketplace",
-        body: "Sign in to your LA GATOR marketplace and search for Eden's Table or Rooted in Faith Ventures (the company that publishes Eden's Table). The Sprouts (grades K-2) and Seedlings (grades 3-5) 9-Week Starter Units and Extra Student Notebooks are listed there now, and you order them the way you order anything else in the marketplace.",
+        body: "Sign in to your LA GATOR marketplace and search for Eden's Table or Rooted in Faith Ventures (the company that publishes Eden's Table). The Sprouts (grades K-2) and Seedlings (grades 3-5) 9-Week Starter Units are listed there now, and you order them the way you order anything else in the marketplace.",
         link: ODYSSEY_SIGNIN_LINK,
       },
       {
-        heading: "2. The printed sets",
-        body: "Our printed curriculum sets are not listed in the marketplace yet, so they cannot be ordered there. Email us and we will write back the day they open.",
+        heading: "2. The printed sets and notebooks",
+        body: "Our printed curriculum sets are not offered in the LA GATOR marketplace. Our student notebooks cannot be ordered there yet.",
       },
     ],
-    items: [STARTER, NOTEBOOK, SDL_STARTER, SDL_NOTEBOOK],
+    items: [STARTER, SDL_STARTER],
     // 2026-10-18: the LDOE program page, the official home of the program (checked live).
     links: [
       { label: "Louisiana Department of Education, LA GATOR Scholarship Program", href: "https://doe.louisiana.gov/topic-pages/louisiana-school-choice/la-gator" },
@@ -635,7 +643,7 @@ export const ESA_STATES: EsaState[] = [
           q: "How does Eden's Table fit LA GATOR's rules?",
           a: [
             "Eden's Table is a Bible-based science curriculum in plant science (botany), in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. LDOE names curriculum publishers as one kind of GATOR vendor, and Louisiana law says a service provider does not have to change its creed or curricula to accept program funds.",
-            "Eden's Table is an approved LA GATOR service provider. Our 9-Week Starter Units and Extra Student Notebooks can be ordered in the marketplace now, like any other listing. Our printed sets are not listed there yet.",
+            "Eden's Table is an approved LA GATOR service provider. Our 9-Week Starter Units can be ordered in the marketplace now, like any other listing. Our printed curriculum sets are not offered in the LA GATOR marketplace, and our notebooks cannot be ordered there yet.",
           ],
         },
       ],
@@ -1293,7 +1301,8 @@ export const ESA_PENDING: { state: string; program: string; note: string; href?:
   // 2026-11-20 Camila (Lane 4 chat, relayed 10:56): "change WV to call scheduled Dec 4".
   // 2026-12-05 (L2): the 12/4 call did not happen (Hope Engagement Center 12/4 15:15 CT, "we could not connect";
   // Camila replied she will pick a new time; thread 1a242e9da53c7d85).
-  { state: "West Virginia", program: "Hope Scholarship", note: "Provider application submitted September 2026. Onboarding call being rescheduled." },
+  // 2026-12-14 Camila (L2 chat, "Yes, all three"): the call was held 12/10. Applied, not approved.
+  { state: "West Virginia", program: "Hope Scholarship", note: "Provider application submitted September 2026. Onboarding call held December 10, 2026. Not open for orders yet." },
   // 2026-12-05 (L2): South Carolina (approved 12/1) and Missouri (vendor approved 11/25) moved to ESA_NEWLY_APPROVED.
   // Georgia removed: closed 12/4, the denial is final (Odyssey 12/2, state decision; Lane 4 tracker lesson 19).
   // 2026-11-20 Camila (Lane 4 chat, relayed ~17:50): "change Indiana to referred to ClassWallet Marketplace". IDOE wrote 11/19
@@ -1317,6 +1326,11 @@ export const ESA_OTHER = [
   // Lane 4 research: TN IEA 2026-27 handbook p.35 (no approved-curriculum list, no pre-approval for curricular
   // materials) and p.24 (IEA debit card); online courses need pre-approval. Not the EFS program.
   { state: "Tennessee", program: "Individualized Education Account (IEA)", note: "No vendor registration is needed. Families buy curriculum with the IEA debit card, and printed curricular materials need no pre-approval (online courses do)." },
+  // 2026-12-14 (Lane 4 ticket; L2 read the state's own pages the same day, myschoolchoice.idaho.gov: how-to-apply,
+  // about-the-program, qualifying-expenses, schools). A family files for it, so there is nothing for us to apply to. The
+  // curriculum must cover all four core subjects, from one provider or several: never say Eden's Table alone qualifies.
+  // Left out on purpose: the separate advance payment (2027 expenses), which has an income limit.
+  { state: "Idaho", program: "Parental Choice Tax Credit", note: "Families apply for this one themselves, from January 15 to March 15, 2027. The tax credit is for expenses paid in 2026. Homeschool curriculum has to cover language arts, math, science and social studies, and it can come from more than one provider. Eden's Table is the science part. Keep your paid receipt from us." },
   // 2026-11-20 Camila (Lane 4 chat, relayed 17:54): "change Mississippi to not eligible, homeschool excluded".
   // Source: EdChoice program summary (secondary; mdek12.org could not be read).
   { state: "Mississippi", program: "Equal Opportunity for Students with Special Needs ESA", note: "Home instruction is not eligible, so homeschool families cannot use it for Eden's Table." },
@@ -1341,7 +1355,9 @@ export const ESA_ALSO_LISTED = [
 // 2026-12-05: SC + MO approved, GA closed, WV call rescheduling, LA printed sets wording, My Learning Source links.
 // 2026-12-05 PM: /esa/south-carolina + SC invoice route; "science and nature study" -> plant science (botany).
 // 2026-12-09: /esa/missouri (printed sets + Starters approved in the MOScholars marketplace 12/8).
-export const ESA_UPDATED_ISO = "2026-12-09";
+// 2026-12-14: Idaho tax credit line; notebook notes say one notebook for one child; Louisiana notebooks off (stock 0);
+// West Virginia call held.
+export const ESA_UPDATED_ISO = "2026-12-14";
 
 /** The same date as shown on the pages, e.g. "September 2026". */
 export const ESA_UPDATED = new Date(`${ESA_UPDATED_ISO}T12:00:00Z`).toLocaleDateString("en-US", {

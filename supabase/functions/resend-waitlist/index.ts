@@ -7,10 +7,10 @@ import { buildBackToEdenChapter1Email, buildBandWaitlistEmail, buildUnschooledIn
 import { ADVENT_SOURCE, buildAdventConfirmEmail } from '../_shared/advent-email.ts';
 import { bandFromSource, buildBandWaitlistRow } from '../_shared/band-waitlist.ts';
 import { buildCcpWelcomeEmail, buildPodcastWelcomeEmail } from '../_shared/podcast-email-templates.ts';
-import { applyUnsub, type EmailList } from '../_shared/email-unsubscribe.ts';
+import { applyUnsub, type EmailList, PODCAST_SHOW_LIST } from '../_shared/email-unsubscribe.ts';
 import { tagEmailHtml, type EmailTag } from '../_shared/email-utm.ts';
 import { addContactToSegment, ensureSegments, setContactProperties, type ContactProperties } from '../_shared/resend-contacts.ts';
-import { CCP_SENDER, cleanPodcastShows, podcastSegments, podcastSource, sendsCcpWelcome, sendsTttWelcome } from '../_shared/podcast-shows.ts';
+import { CCP_SENDER, cleanPodcastShows, senderForList, podcastSegments, podcastSource, sendsCcpWelcome, sendsTttWelcome } from '../_shared/podcast-shows.ts';
 import { escapeHtml } from '../_shared/html-escape.ts';
 import { bumpRateBucket, clientIp } from '../_shared/rate-bucket.ts';
 import { pgrstFetch } from '../_shared/pgrst-retry.ts';
@@ -20,7 +20,7 @@ import { applyMemberRetake, memberRetakeUserId } from '../_shared/quiz-member-re
 import { insertOrFetchWithRetry, sendWelcomeWithRetry, type WelcomeSendResult } from '../_shared/signup-safety.ts';
 import { centralMorningLabel, nextMorningSendAt } from '../_shared/next-morning.ts';
 import { cleanHeardAbout } from '../_shared/heard-about.ts';
-import { FREE_WEEK_LESSON_NUMBERS, freeWeekLessonSendAt, lessonPosition } from '../_shared/free-week-lessons.ts';
+import { FREE_WEEK_LESSON_NUMBERS, FREE_WEEK_START_WEEK_POSITION, freeWeekLessonSendAt, freeWeekStartWeekSendAt, lessonPosition } from '../_shared/free-week-lessons.ts';
 import { alertFounder } from '../_shared/founder-alert.ts';
 import { attributionFillFilter, attributionPatch, type SignupAttribution } from '../_shared/signup-attribution.ts';
 import { buildSignupEventRow, recordSignupEvent } from '../_shared/signup-events.ts';
@@ -189,9 +189,8 @@ async function sendEmail(to: string, subject: string, html: string, list: EmailL
   const payload = {
     // The podcast list is its own brand; everything else stays The Eden Institute.
     // 2026-12-10: a Crunchy Christian Podcast welcome passes its own sender (fromOverride).
-    from: fromOverride ?? (list === 'podcast'
-      ? 'Tales & Table Talk <hello@edeninstitute.health>'
-      : 'Camila at The Eden Institute <hello@edeninstitute.health>'),
+    // 2026-12-15 (#949 review): the per-show lists keep their show's sender (senderForList, tested).
+    from: senderForList(list, fromOverride),
     reply_to: 'hello@edeninstitute.health',
     to: [to],
     subject,
@@ -960,7 +959,11 @@ Deno.serve(async (req) => {
         // Non-quiz welcomes belong to the homeschool list (edens_table/homeschool
         // funnels), except the podcast welcome, which has its own list so a podcast
         // unsubscribe never touches Eden's Table mail and vice versa.
-        const welcomeList: EmailList = entry_funnel === 'podcast' ? 'podcast' : 'homeschool';
+        // 2026-12-15: each podcast welcome signs its OWN show's list, so its unsubscribe link leaves that show only
+        // (a both-shows sign-up gets the Tales & Table Talk welcome; leaving it keeps the Crunchy Christian emails).
+        const welcomeList: EmailList = entry_funnel === 'podcast'
+          ? (welcomeKey === 'podcast_ccp' ? PODCAST_SHOW_LIST.ccp : PODCAST_SHOW_LIST.ttt)
+          : 'homeschool';
         const sent = await sendEmail(normalizedEmail, emailContent.subject, emailContent.html, welcomeList, { medium: 'welcome', campaign: welcomeKey, content: 'welcome' },
           welcomeKey === 'podcast_ccp' ? CCP_SENDER : undefined);
         welcomeSent = sent.ok;
@@ -1044,6 +1047,9 @@ Deno.serve(async (req) => {
           { recipient_email: normalizedEmail, first_name: firstNameSafe, band, sequence_position: 2, scheduled_for: day7, status: 'pending' },
           // 2026-10-14: Day-10 Starter note (nurture-emails position 8), skipped there for owners.
           { recipient_email: normalizedEmail, first_name: firstNameSafe, band, sequence_position: 8, scheduled_for: day10, status: 'pending' },
+          // 2026-12-16: Day 30 "start week" note (position 16), 8 AM Central on Day 30; skipped there for owners, buyers
+          // and the Jan 3 fresh-start families around that email.
+          { recipient_email: normalizedEmail, first_name: firstNameSafe, band, sequence_position: FREE_WEEK_START_WEEK_POSITION, scheduled_for: new Date(freeWeekStartWeekSendAt(nextMorningMs)).toISOString(), status: 'pending' },
         ];
         // ignore-duplicates, not merge: merging would flip an already 'sent'
         // row back to pending with a new date and re-send the day-7 offer to a
@@ -1062,7 +1068,7 @@ Deno.serve(async (req) => {
           const t = await mqRes.text().catch(() => '<unreadable>');
           console.error('magnet_email_queue UPSERT failed', { status: mqRes.status, body: t });
         } else {
-          console.log(`Magnet next-morning + lessons 1-5 + day-7 check-in + day-10 note enqueued (${band})`);
+          console.log(`Magnet next-morning + lessons 1-5 + day-7 check-in + day-10 note + day-30 note enqueued (${band})`);
         }
       } catch (mqErr) {
         console.error('Magnet enqueue error:', String(mqErr));

@@ -582,3 +582,67 @@ Deno.test('brand (g3): all three fallbacks in one checkout, four calls at most; 
   assert(thrown === second, 'same error, unchanged');
   assertEquals(b.calls.length, 2);
 });
+
+// ── fail-safe: Stripe refuses the code that came from a link (2026-12-14) ──
+
+// The refusal recorded 2026-08-26 for a coupon whose applies_to covers nothing in the cart.
+const CODE_ERR = () => stripeInvalid('This coupon cannot be redeemed because it does not apply to anything in this order.');
+
+function linkCodeParams(extraMeta: Record<string, unknown> = {}) {
+  const metadata = { print_shop: 'true', affiliate_promo_code: 'EDENGIFT10', affiliate_promo_id: 'promo_1', ...extraMeta };
+  return applyCheckoutRecovery(
+    { mode: 'payment', discounts: [{ promotion_code: 'promo_1' }], metadata, payment_intent_data: { metadata } } as Record<string, unknown>,
+    NOW,
+  );
+}
+
+Deno.test('link code (h): a Starter-only code never blocks a printed set or book; the code goes, the order stays', async () => {
+  const stripe = fakeStripe([CODE_ERR(), { id: 'cs_12' }]);
+  assertEquals((await silenced(() => createCheckoutSessionWithRecovery(stripe, linkCodeParams(), quiet))).id, 'cs_12');
+  assertEquals(stripe.calls.length, 2);
+  const retry = stripe.calls[1] as Record<string, any>;
+  assert(!('discounts' in retry), 'Stripe refuses discounts and allow_promotion_codes together');
+  assertEquals(retry.allow_promotion_codes, true);
+  assertEquals(retry.after_expiration.recovery, { enabled: true, allow_promotion_codes: true });
+  // A code that took nothing off earns no commission.
+  assertEquals(retry.metadata, { print_shop: 'true' });
+  assertEquals(retry.payment_intent_data.metadata, { print_shop: 'true' });
+  assertEquals(retry.consent_collection, { promotions: 'auto' });
+});
+
+Deno.test('link code (h2): a code Stripe accepts is kept, one call', async () => {
+  const stripe = fakeStripe([{ id: 'cs_13' }]);
+  await createCheckoutSessionWithRecovery(stripe, linkCodeParams(), quiet);
+  assertEquals(stripe.calls.length, 1);
+  assertEquals(stripe.calls[0].discounts, [{ promotion_code: 'promo_1' }]);
+});
+
+Deno.test("link code (h3): a family's own Starter credit is never dropped silently", async () => {
+  const err = CODE_ERR();
+  const stripe = fakeStripe([err, { id: 'never' }]);
+  let thrown: unknown = null;
+  try {
+    await silenced(() => createCheckoutSessionWithRecovery(stripe, linkCodeParams({ starter_credit_promo_id: 'promo_1' }), quiet));
+  } catch (e) {
+    thrown = e;
+  }
+  assert(thrown === err, 'same error, unchanged');
+  assertEquals(stripe.calls.length, 1);
+});
+
+Deno.test('link code (h4): no code on the order, or a second refusal, is rethrown; all four fallbacks take five calls', async () => {
+  const first = CODE_ERR();
+  const a = fakeStripe([first, { id: 'never' }]);
+  let thrown: unknown = null;
+  try {
+    await silenced(() => createCheckoutSessionWithRecovery(a, recoveryParams(), quiet));
+  } catch (e) {
+    thrown = e;
+  }
+  assert(thrown === first);
+  assertEquals(a.calls.length, 1);
+  const b = fakeStripe([CODE_ERR(), BRAND_ERR(), EMAIL_ERR(), stripeInvalid(TERMS_ERR), { id: 'cs_14' }]);
+  const p = { ...linkCodeParams(), customer_email: 'mom@example.com.' } as Record<string, unknown>;
+  assertEquals((await silenced(() => createCheckoutSessionWithRecovery(b, p, quiet))).id, 'cs_14');
+  assertEquals(b.calls.length, 5);
+});

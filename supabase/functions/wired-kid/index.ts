@@ -15,6 +15,7 @@ import { cleanStartedAt } from '../_shared/wired-submit-core.ts';
 import { type Db, pg } from '../_shared/wired-submit-flow.ts';
 import { KID_ROLE, type KidBank, kidTurnOpen, publicKidBank, scoreKidTurn } from '../_shared/wired-v2.ts';
 import { verifyWiredToken } from '../_shared/wired-token.ts';
+import { grantCovers } from '../_shared/wired-link-scope.ts';
 import { wiredJson } from '../_shared/wired-gate.ts';
 import { wiredAccess } from '../_shared/wired-pilot-pass.ts';
 
@@ -43,6 +44,8 @@ Deno.serve(async (req) => {
   if (!grant) return wiredJson(401, { error: 'invalid_or_expired_link' });
   const childId = typeof body.child_id === 'string' && UUID_RE.test(body.child_id) ? body.child_id : null;
   if (!childId) return wiredJson(400, { error: 'child_id is required' });
+  // 2026-12-15: a one-child link opens only its own child (_shared/wired-link-scope.ts).
+  if (!grantCovers(grant, childId)) return wiredJson(404, { error: 'not_available' });
 
   const db: Db = { url: Deno.env.get('SUPABASE_URL') ?? '', key: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '' };
   try {

@@ -15,22 +15,29 @@
 // Wired v2 (2026-12-09, item 7): WiredHomeBlock right under the heading and intro (headline, Is this [Nickname]?, side +
 // pair blurb, asking / needs to hear, on a hard day, the wheel, Wired like [Nickname], the share card) when the server
 // sends `home`; the approved top-3 write-ups, chart, tips, matches and offers follow unchanged.
+// 2026-12-14 (ticket 1.4f, Camila: "Yes, let the free Family Map cover up to 5"): a TESTER's locked child (buy_closed)
+// gets the approved tester words picked by wired-results' `pilot_lock` (no prices): before Survey 2 the surveys line +
+// "Go to my surveys" (her tester page), with 5 covered the "all 5 are in" line; and under "Take it for another child"
+// she reads the Family Map line, not the Blueprint one; any other tester lock shows that line alone, never a price.
+// Everyone else: unchanged (price line + both buy buttons).
 
 import { useEffect, useState } from "react";
-import { getMatches, getResults, RESULTS_KEY, savedResultsToken, startWiredCheckout, WiredDark, wiredIsDark, writeStore, type WiredBuy } from "../../lib/wiredApi";
+import { forgetScreenToken, getMatches, getResults, RESULTS_KEY, screenResultsToken, startWiredCheckout, WiredDark, wiredIsDark, writeStore, type WiredBuy } from "../../lib/wiredApi";
 import WiredNotOpen from "./WiredNotOpen";
 import { CHECKOUT } from "../../lib/wiredCheckoutCopy";
 import { upperBandOf, type UpperBand } from "../../lib/bandWaitlist";
 import BandWaitlistModal from "./BandWaitlistModal";
 import WiredOwnQuestions from "./WiredOwnQuestions";
 import WiredPilotNextStep from "./WiredPilotNextStep";
-import { APPROACHES, COMING_SOON_912, REASONS, RESULTS, SCREENS, TIP_LABELS, TIPS, fill, type TipKind } from "../../lib/wiredCopy";
+import { pilotPageUrl } from "../../../supabase/functions/_shared/wired-pilot-next-step";
+import { APPROACHES, COMING_SOON_912, LINK_SCOPE, REASONS, RESULTS, SCREENS, TIP_LABELS, TIPS, fill, type TipKind } from "../../lib/wiredCopy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import { Observers, type RaterView, SideBySide, TeenLink } from "./WiredRaterPanels";
 import { W9 } from "../../lib/wiredCopyW9";
 import { DOMAINS, type Domain, type Home } from "../../../supabase/functions/_shared/wired-engine";
 import WiredHomeBlock from "./WiredHomeBlock";
 import WiredKidTurn from "./WiredKidTurn";
+import { REMINDER_BOX_LINE, useReminderBox } from "./CheckoutContact";
 
 interface Match {
   id: string; name: string; because: string[]; served_top3: Domain[]; components: Record<string, number>; esa_state?: string;
@@ -50,6 +57,8 @@ interface ChildResults {
   home?: Home; pair_blurb?: string | null;
   /** Wired v2 (12/9): [Nickname]'s turn (grades 3-5); kid_turn = the child's own top 3 once done. */
   kid_turn_allowed?: boolean; kid_turn?: { top3: Domain[] } | null;
+  /** Testers only, a locked child (ticket 1.4f): which approved tester words it gets. Absent for everyone else. */
+  pilot_lock?: "surveys" | "full" | null;
 }
 
 const TIP_ORDER: TipKind[] = ["try_today", "low_prep", "together"];
@@ -63,6 +72,7 @@ function takeToken(): string | null {
     const t = url.searchParams.get("t");
     if (t) {
       writeStore(RESULTS_KEY, t);
+      forgetScreenToken(); // an emailed link (always her family link) replaces this tab's one-child link
       url.searchParams.delete("t");
       window.history.replaceState(null, "", url.pathname + (url.search ? url.search : "") + url.hash);
       return t;
@@ -70,7 +80,8 @@ function takeToken(): string | null {
   } catch {
     /* fall through */
   }
-  return savedResultsToken();
+  // 2026-12-15: this tab's one-child link (a quiz saved while a family link is kept on the device) comes first.
+  return screenResultsToken();
 }
 
 /** The part of the page an email button is about, by the button's utm_content (it is in every email already sent too). */
@@ -157,13 +168,17 @@ export default function WiredResults() {
   // 2026-11-22 testers-only pilot: buying is closed for a tester (create-checkout keeps the plain gate), so her page
   // shows no buy buttons and no offer boxes (removal only, no new words). wired-results says so with buy_closed.
   const [buyClosed, setBuyClosed] = useState(false);
+  // 2026-12-15 privacy fix: a one-child link (a quiz sent without her own private link) with other children on file:
+  // the page points her to the private link we email (LINK_SCOPE, approved words).
+  const [moreChildren, setMoreChildren] = useState(false);
   const [waitlist, setWaitlist] = useState<UpperBand | null>(null);
   const [paid, setPaid] = useState(false);
   const [buying, setBuying] = useState<string | null>(null);
   const [buyError, setBuyError] = useState<string | null>(null);
   const [upsell, setUpsell] = useState(false);
   // The store's one-reminder box, same approved words (answer 20): her email is already known from the quiz.
-  const [remind, setRemind] = useState(false);
+  // Ticked for a visitor the server reports in the US, unticked otherwise (2026-12-16, see CheckoutContact).
+  const [remind, setRemind] = useReminderBox();
   const [landing, setLanding] = useState(emailLanding);
 
   useEffect(() => {
@@ -186,6 +201,7 @@ export default function WiredResults() {
         const own = data as { has_family_map?: boolean; own_questions_answered?: boolean };
         setOwnBox(own.has_family_map === true && own.own_questions_answered !== true);
         setBuyClosed((data as { buy_closed?: boolean }).buy_closed === true);
+        setMoreChildren((data as { more_children?: boolean }).more_children === true);
         setState("ready");
       })
       .catch((err) => setState(err instanceof WiredDark ? "dark" : "error"));
@@ -248,7 +264,7 @@ export default function WiredResults() {
   const remindBox = (
     <label className="mt-3 flex items-start gap-2 font-body text-sm text-muted-foreground">
       <input id="wired-remind" type="checkbox" className="mt-1" checked={remind} onChange={(e) => setRemind(e.target.checked)} />
-      <span>If I don&apos;t finish checking out, send me one reminder.</span>
+      <span>{REMINDER_BOX_LINE}</span>
     </label>
   );
   const buyNote = buyError ? <p className="text-sm mt-3" role="alert">{buyError}</p> : buying ? <p className="text-sm mt-3">{CHECKOUT.starting}</p> : null;
@@ -268,21 +284,50 @@ export default function WiredResults() {
 
   // A selected tester whose next step is Survey 1 sees where it is, at the top (2026-11-30); nobody else does.
   const pilotBox = token ? <WiredPilotNextStep token={token} /> : null;
+  const allByEmail = moreChildren ? <p className="mb-6" role="status" data-wired-all-by-email>{LINK_SCOPE.allChildrenByEmail}</p> : null;
 
   if (!child.unlocked) {
+    const wiring = child.preview ? wname(child.preview.top_wiring) : "";
+    // A tester (buy_closed) whose free Family Map covers this child once she finishes the surveys, or whose 5 are in.
+    if (buyClosed && child.pilot_lock === "surveys") {
+      return wrap(<>
+        {pilotBox}
+        {allByEmail}
+        {tabs}
+        <p className="text-base">{fill(RESULTS.thirdChildTesterSurveys, { name, wiring })}</p>
+        {token && <a href={pilotPageUrl(token)} className={`${btn} mt-5`} style={forest} data-wired-pilot-surveys>{RESULTS.thirdChildTesterButton}</a>}
+      </>);
+    }
+    if (buyClosed && child.pilot_lock === "full") {
+      return wrap(<>
+        {pilotBox}
+        {allByEmail}
+        {tabs}
+        <p className="text-base">{fill(RESULTS.thirdChildTesterFull, { name, wiring })}</p>
+      </>);
+    }
+    // Any other tester case (pilot_lock null, or an older wired-results without it): never a price, only the approved
+    // Family Map line.
+    if (buyClosed) {
+      return wrap(<>
+        {pilotBox}
+        {allByEmail}
+        {tabs}
+        <p className="text-base">{SCREENS.anotherChildTester}</p>
+      </>);
+    }
     return wrap(<>
       {pilotBox}
+      {allByEmail}
       {tabs}
-      <p className="text-base">{fill(RESULTS.thirdChild, { name, wiring: child.preview ? wname(child.preview.top_wiring) : "" })}</p>
-      {!buyClosed && (<>
-        <div className="flex flex-wrap gap-3 mt-5">
-          <button type="button" className={btn} style={forest} disabled={!!buying} onClick={() => buy("blueprint", [child.child_id])}>{RESULTS.thirdChildBlueprint}</button>
-          <button type="button" className={btn} style={forest} disabled={!!buying} onClick={() => buy("family_map")}>{RESULTS.thirdChildFamilyMap}</button>
-        </div>
-        {remindBox}
-        <p className="text-xs mt-2">{CHECKOUT.allSalesFinal}</p>
-        {buyNote}
-      </>)}
+      <p className="text-base">{fill(RESULTS.thirdChild, { name, wiring })}</p>
+      <div className="flex flex-wrap gap-3 mt-5">
+        <button type="button" className={btn} style={forest} disabled={!!buying} onClick={() => buy("blueprint", [child.child_id])}>{RESULTS.thirdChildBlueprint}</button>
+        <button type="button" className={btn} style={forest} disabled={!!buying} onClick={() => buy("family_map")}>{RESULTS.thirdChildFamilyMap}</button>
+      </div>
+      {remindBox}
+      <p className="text-xs mt-2">{CHECKOUT.allSalesFinal}</p>
+      {buyNote}
     </>);
   }
 
@@ -300,6 +345,7 @@ export default function WiredResults() {
   return wrap(<>
     {inviteFirst && <>{tabs}{observersPanel}</>}
     {pilotBox}
+    {allByEmail}
     {paidNote}
     {token && ownBox && <WiredOwnQuestions token={token} />}
     {!inviteFirst && tabs}
@@ -441,7 +487,7 @@ export default function WiredResults() {
 
     <section className="mt-8">
       <a href="/wired" className={btn} style={forest}>{SCREENS.anotherChild}</a>
-      <p className="text-sm mt-2">{children.filter((c) => c.unlocked).length < 2 ? SCREENS.anotherChildFree : SCREENS.anotherChildPaid}</p>
+      <p className="text-sm mt-2">{children.filter((c) => c.unlocked).length < 2 ? SCREENS.anotherChildFree : buyClosed ? SCREENS.anotherChildTester : SCREENS.anotherChildPaid}</p>
     </section>
 
     <section className="mt-8">

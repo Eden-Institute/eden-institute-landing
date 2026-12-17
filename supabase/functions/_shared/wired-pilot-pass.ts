@@ -23,7 +23,9 @@ export const PASS_HEADER = "x-wired-pass";
 
 export const WIRED_PASS_CORS: Record<string, string> = {
   ...WIRED_CORS,
-  "Access-Control-Allow-Headers": `${WIRED_CORS["Access-Control-Allow-Headers"]}, ${PASS_HEADER}`,
+  // 2026-12-15 (results link hole, round 2): x-wired-results (her saved results link) and x-wired-retake (her yearly-retake
+  // link) ride beside the pass, so wired-submit can tell her own family (_shared/wired-link-scope.ts).
+  "Access-Control-Allow-Headers": `${WIRED_CORS["Access-Control-Allow-Headers"]}, ${PASS_HEADER}, x-wired-results, x-wired-retake`,
 };
 
 type Env = (k: string) => string | undefined;

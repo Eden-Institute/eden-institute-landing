@@ -39,6 +39,22 @@ export function podcastSource<T extends string | null | undefined>(source: T, sh
   return `${PODCASTS_PAGE_SOURCE}_${shows.length === 2 ? 'both' : shows[0]}`;
 }
 
+/**
+ * The shows a STORED podcast sign-up asked for, read back from its source (podcast-announce, 2026-12-15): the
+ * /podcasts form's podcasts_page_ccp / _ttt / _both say it; every other source (ttt_site, ttt_eden_page, older
+ * forms) is Tales & Table Talk, as cleanPodcastShows decides for a sign-up that names no show.
+ */
+export function showsFromSource(source: string | null | undefined): PodcastShow[] {
+  switch ((source ?? '').trim()) {
+    case `${PODCASTS_PAGE_SOURCE}_ccp`:
+      return ['ccp'];
+    case `${PODCASTS_PAGE_SOURCE}_both`:
+      return ['ccp', 'ttt'];
+    default:
+      return ['ttt'];
+  }
+}
+
 /** The Resend segment names for these shows. */
 export const podcastSegments = (shows: PodcastShow[]): string[] => shows.map((s) => PODCAST_SHOWS[s].segment);
 
@@ -53,3 +69,16 @@ export const sendsCcpWelcome = (shows: PodcastShow[] | null): boolean => !!shows
 
 /** The CCP welcome's sender line, the same one email-proof uses for 'ccp'. */
 export const CCP_SENDER = 'Crunchy Christian Podcast <hello@edeninstitute.health>';
+export const TTT_SENDER = 'Tales & Table Talk <hello@edeninstitute.health>';
+export const EDEN_SENDER = 'Camila at The Eden Institute <hello@edeninstitute.health>';
+
+/**
+ * Who an email on this list is from (resend-waitlist). 2026-12-15 (#949 review): the per-show lists keep their show's
+ * name; the old both-shows 'podcast' list stays Tales & Table Talk; every other list is The Eden Institute.
+ */
+export function senderForList(list: string, override?: string): string {
+  if (override) return override;
+  if (list === 'podcast_ccp') return CCP_SENDER;
+  if (list === 'podcast' || list === 'podcast_ttt') return TTT_SENDER;
+  return EDEN_SENDER;
+}

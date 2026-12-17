@@ -2,6 +2,7 @@
 //   1. wiredApi sends x-wired-pass (her pilot pass, else the call's own link, else her saved results token), never
 //      with the preview pass and never to create-checkout (its CORS does not allow it, and buying stays closed).
 //   2. The results page hides every buy button and offer box when wired-results says buy_closed (removal only).
+//   3. 2026-12-14 (ticket 1.4f): a tester's locked child gets the approved tester words by pilot_lock, no prices.
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -143,14 +144,82 @@ describe("WiredResults for a tester (buy_closed)", () => {
     expect(container.querySelector('[data-offer="blueprint"]')).toBeTruthy();
     expect(container.querySelector('[data-offer="family_map"]')).toBeTruthy();
   });
-  it("a locked 3rd child keeps the approved line but loses the unlock buttons", async () => {
+  // Ticket 1.4f (Camila 2026-12-14, "Yes, let the free Family Map cover up to 5"): a tester's locked child gets the
+  // approved tester words (Wired_Quiz_Pilot_Pieces.md section 12), never a price. Was: "keeps the approved line".
+  const ana = (extra: Record<string, unknown> = {}) => ({ child_id: "c3", nickname: "Ana", grade: 7, unlocked: false, preview: { top_wiring: "seeker" }, offers: { blueprint: true, family_map: true }, ...extra });
+  it("a tester's locked 3rd child before Survey 2: the surveys line and Go to my surveys, no price, no unlock buttons", async () => {
     localStorage.setItem(RESULTS_KEY, "TOKEN123");
     vi.stubGlobal("fetch", mockFetch({
-      "wired-results": { status: 200, body: { buy_closed: true, children: [{ child_id: "c3", nickname: "Ana", grade: 7, unlocked: false, preview: { top_wiring: "seeker" }, offers: { blueprint: true, family_map: true } }] } },
+      "wired-results": { status: 200, body: { buy_closed: true, children: [ana({ pilot_lock: "surveys" })] } },
     }));
-    render(<WiredResults />);
-    await waitFor(() => expect(screen.getByText(/Ana's top wiring is Seeker\./)).toBeTruthy());
+    const { container } = render(<WiredResults />);
+    await waitFor(() => expect(screen.getByText("Ana's top wiring is Seeker. Finish Surveys 1 and 2 to open Ana's full results. Your free Family Map covers up to 5 children.")).toBeTruthy());
+    const link = screen.getByText("Go to my surveys") as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toBe("https://edeninstitute.health/wired/pilot?t=TOKEN123");
+    expect(container.textContent).not.toContain("$");
     expect(screen.queryByText("Unlock with a Blueprint ($19)")).toBeNull();
     expect(screen.queryByText("Unlock with the Family Map ($47)")).toBeNull();
+  });
+  it("a tester's 6th child: the all-5-are-in line, no button, no price", async () => {
+    localStorage.setItem(RESULTS_KEY, "TOKEN123");
+    vi.stubGlobal("fetch", mockFetch({
+      "wired-results": { status: 200, body: { buy_closed: true, children: [ana({ pilot_lock: "full" })] } },
+    }));
+    const { container } = render(<WiredResults />);
+    await waitFor(() => expect(screen.getByText("Ana's top wiring is Seeker. Your free Family Map covers 5 children, and all 5 are in.")).toBeTruthy());
+    expect(screen.queryByText("Go to my surveys")).toBeNull();
+    expect(container.textContent).not.toContain("$");
+  });
+  it("a NON-tester's locked 3rd child still shows both prices and both buy buttons", async () => {
+    localStorage.setItem(RESULTS_KEY, "TOKEN123");
+    vi.stubGlobal("fetch", mockFetch({
+      "wired-results": { status: 200, body: { children: [ana()] } },
+    }));
+    render(<WiredResults />);
+    await waitFor(() => expect(screen.getByText("Ana's top wiring is Seeker. Your quiz includes free results for 2 children, so to see Ana's full results, unlock them with a Blueprint ($19) or the Family Map ($47).")).toBeTruthy());
+    expect(screen.getByText("Unlock with a Blueprint ($19)")).toBeTruthy();
+    expect(screen.getByText("Unlock with the Family Map ($47)")).toBeTruthy();
+    expect(screen.queryByText("Go to my surveys")).toBeNull();
+    expect(screen.queryByText(/free Family Map/)).toBeNull();
+  });
+  it("a non-tester's locked child ignores a stray pilot_lock: buying is open, so the price line and buttons stay", async () => {
+    localStorage.setItem(RESULTS_KEY, "TOKEN123");
+    vi.stubGlobal("fetch", mockFetch({
+      "wired-results": { status: 200, body: { children: [ana({ pilot_lock: "surveys" })] } },
+    }));
+    render(<WiredResults />);
+    await waitFor(() => expect(screen.getByText("Unlock with a Blueprint ($19)")).toBeTruthy());
+    expect(screen.queryByText("Go to my surveys")).toBeNull();
+  });
+  it.each([["null", { pilot_lock: null }], ["absent (an older wired-results)", {}]])("a tester's locked child with pilot_lock %s: only the approved Family Map line, never a price", async (_l, extra) => {
+    localStorage.setItem(RESULTS_KEY, "TOKEN123");
+    vi.stubGlobal("fetch", mockFetch({
+      "wired-results": { status: 200, body: { buy_closed: true, children: [ana(extra)] } },
+    }));
+    const { container } = render(<WiredResults />);
+    await waitFor(() => expect(screen.getByText("Your free Family Map covers up to 5 children.")).toBeTruthy());
+    expect(container.textContent).not.toContain("$");
+    expect(screen.queryByText(/Your quiz includes free results/)).toBeNull();
+    expect(screen.queryByText("Unlock with a Blueprint ($19)")).toBeNull();
+    expect(screen.queryByText("Go to my surveys")).toBeNull();
+  });
+  it("under Take it for another child, once 2 are in: a tester reads the free Family Map line, everyone else the Blueprint one", async () => {
+    const lily2 = { ...unlockedChild, child_id: "c2", nickname: "Ben" };
+    localStorage.setItem(RESULTS_KEY, "TOKEN123");
+    vi.stubGlobal("fetch", mockFetch({
+      "wired-results": { status: 200, body: { buy_closed: true, children: [unlockedChild, lily2] } },
+      "wired-matches": { status: 200, body: { matches: [], budget_filter_offered: true } },
+    }));
+    render(<WiredResults />);
+    await waitFor(() => expect(screen.getByText("Your free Family Map covers up to 5 children.")).toBeTruthy());
+    expect(screen.queryByText("Results for a 3rd child unlock with a Blueprint or the Family Map.")).toBeNull();
+    cleanup();
+    vi.stubGlobal("fetch", mockFetch({
+      "wired-results": { status: 200, body: { children: [unlockedChild, lily2] } },
+      "wired-matches": { status: 200, body: { matches: [], budget_filter_offered: true } },
+    }));
+    render(<WiredResults />);
+    await waitFor(() => expect(screen.getByText("Results for a 3rd child unlock with a Blueprint or the Family Map.")).toBeTruthy());
+    expect(screen.queryByText("Your free Family Map covers up to 5 children.")).toBeNull();
   });
 });

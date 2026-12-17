@@ -53,6 +53,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts"
 import Stripe from "https://esm.sh/stripe@14.21.0?target=denonext"
 import { WIRED_CART_KEY, wiredOrderLabel } from "../_shared/wired-checkout.ts"
+import { handleWiredPurchase as handleWiredPurchaseShared, type WiredPurchaseSession } from "../_shared/wired-purchase-webhook.ts"
 import { heardAboutFromSession } from "../_shared/heard-about.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import { claimStripeEvent, markEventProcessed, markEventError, getOrderByPaymentIntent } from "../_shared/order-db.ts"
@@ -75,7 +76,7 @@ import { starterOrderLabel } from "../_shared/receipt.ts"
 import { BOOK_RECEIPT_NAMES, bookDigitalReceipt } from "../_shared/receipt.ts"
 import { bookDigitalBySku, newDownloadToken, sendBookDeliveryEmail } from "../_shared/book-shop.ts"
 import { deliveryIdempotencyKey } from "../_shared/resend-idempotency.ts"
-import { isMetaReportablePurchase, unsentOrderEmails } from "../_shared/webhook-guards.ts"
+import { isMetaReportablePurchase, starterEarnsCredit, unsentOrderEmails } from "../_shared/webhook-guards.ts"
 import {
   creditIssuanceOpen,
   deactivateCreditForRefundedStarter,
@@ -1566,67 +1567,17 @@ async function kickLuluSubmit(orderId: string): Promise<void> {
  */
 // ---------- Fearfully & Wonderfully Wired (W6, 2026-11-19) ----------
 //
-// 1. Record the sale (orders, idempotent on the session; lookup_key wired_<product>).
-// 2. wired_grant_purchase: wired_buyers row, wired_unlocks + unlocked_via for every covered
-//    child, and the durable PDF job(s), in ONE transaction, idempotent on the order.
-//    A failure THROWS so Stripe redelivers (step 1 is a no-op the second time).
-// The PDF drain is W7. No Resend contact is created for a wired buyer (answer 7), so this
-// path deliberately skips syncPurchaseProperties.
+// The paid path lives in _shared/wired-purchase-webhook.ts (moved 2026-12-15, punch 19cabe10, unchanged for a
+// live session) so it is unit tested, redelivery included. Record the sale, grant the unlocks + PDF job(s) in one
+// idempotent RPC, kick wired-pdf. The stripe-webhook-e2e twin runs the same code; its founder alerts say TEST.
 async function handleWiredPurchase(session: Stripe.Checkout.Session, email: string | null): Promise<void> {
-  const sid = session.id
-  if (session.payment_status === "unpaid") {
-    console.warn(`[${sid}] wired cart completed with payment_status=unpaid; not granting`)
-    return
-  }
-  const product = (session.metadata?.wired_product as string | undefined) ?? ""
-  const pendingId = (session.metadata?.wired_pending_id as string | undefined) ?? ""
-  const orderKey = product ? `wired_${product}` : WIRED_CART_KEY
-  await recordDigitalOrder(await withPaymentCard(session), orderKey, email)
-  const { data: orderRow } = await adminClient
-    .from("orders").select("id").eq("stripe_checkout_session_id", sid).maybeSingle()
-  const orderId = orderRow?.id ?? null
-
-  const alert = (why: string) => notifyFounder(
-    "Wired quiz purchase needs a look",
-    [
-      "A Fearfully & Wonderfully Wired purchase went through, but the unlock step reported a problem.",
-      "",
-      `Buyer: ${email ?? "(no email)"}`,
-      `Stripe session: ${sid}`,
-      `What happened: ${why}`,
-      "",
-      "The payment and order are recorded. Ask Claude (Lane 2) to check this purchase.",
-    ].join("\n"),
-  )
-
-  if (!orderId || !pendingId || !email) {
-    const why = !orderId ? "no orders row after recording" : !pendingId ? "no wired_pending_id in the session metadata" : "no buyer email"
-    console.error(`[${sid}] wired purchase cannot be granted: ${why}`)
-    await alert(why)
-    return
-  }
-  const unlockAs = product === "blueprint" ? "blueprint" : "family_map"
-  const { data, error } = await adminClient.rpc("wired_grant_purchase", {
-    p_pending_id: pendingId,
-    p_order_id: orderId,
-    p_email: email,
-    p_name: session.customer_details?.name ?? null,
-    p_amount_cents: session.amount_total ?? 0,
-    p_customer: typeof session.customer === "string" ? session.customer : session.customer?.id ?? null,
-    p_unlock_as: unlockAs,
+  await handleWiredPurchaseShared(session as unknown as WiredPurchaseSession, email, {
+    db: adminClient,
+    recordOrder: async (lookupKey) => recordDigitalOrder(await withPaymentCard(session), lookupKey, email),
+    kickPdf: () => runInBackground(kickWiredPdf(session.id)),
+    notifyFounder,
+    test: E2E_MODE,
   })
-  if (error) throw new Error(`wired_grant_purchase failed for session ${sid}: ${error.message}`)
-  console.log(`[${sid}] wired grant: ${JSON.stringify(data)}`)
-  const out = (data ?? {}) as Record<string, unknown>
-  // W7: build + email the PDF now (fire-and-forget); the 5-minute cron is the safety net.
-  if (out.status === "ok") runInBackground(kickWiredPdf(sid))
-  if (out.status !== "ok") {
-    await alert(`grant status ${String(out.status)}`)
-  } else if (out.upgrade_verified === false) {
-    await alert("the $28 upgrade was paid but no same-year Blueprint was found; the Family Map was granted anyway")
-  } else if (Number(out.missing_children ?? 0) > 0) {
-    await alert(`${out.missing_children} child(ren) on the order were removed before payment and were not unlocked`)
-  }
 }
 
 // ---------- Eden's Table Online Year (OY3, 2026-11-25) ----------
@@ -1721,7 +1672,10 @@ async function handleStarterUnitPurchase(
       // reaching here means something upstream changed.
       throw new Error("no Stripe Customer on the session; starter_credits needs one, refusing to issue")
     }
-    if (!(await creditIssuanceOpen(adminClient))) {
+    if (!starterEarnsCredit(session)) {
+      // 2026-12-14: a Starter that cost the family nothing (a 100%-off code) is a gift, and gifts earn no credit.
+      console.log(`[${sid}] starter paid $0 (amount_total ${session.amount_total}); a free Starter earns no credit, none issued`)
+    } else if (!(await creditIssuanceOpen(adminClient))) {
       console.log(`[${sid}] credit issuance is closed under the current policy; no code issued`)
     } else {
       const issued = await issueStarterCreditForBand(adminClient, stripe, band, {

@@ -97,3 +97,14 @@ Deno.test("CCP welcome draft: its own masthead and list line, the trailer link, 
   if (!ttt.html.includes("you joined the Tales &amp; Table Talk list.")) throw new Error("TTT list line");
   if (!ttt.html.includes("https://www.youtube.com/@TheCrunchyTable")) throw new Error("YouTube in footer");
 });
+
+Deno.test('a campaign wears its show: ccp gets the Crunchy Christian masthead and list line, ttt by default', () => {
+  const ccp = buildPodcastBroadcastEmail('Ruth', { ...good, show: 'ccp' }).html;
+  assertStringIncludes(ccp, 'Crunchy Christian Podcast');
+  assertStringIncludes(ccp, 'joined the Crunchy Christian Podcast list');
+  assert(!ccp.includes('Tales &amp; Table Talk'), 'no Tales & Table Talk masthead on a CCP campaign');
+  const ttt = buildPodcastBroadcastEmail('Ruth', good).html;
+  assertStringIncludes(ttt, 'joined the Tales &amp; Table Talk list');
+  // deno-lint-ignore no-explicit-any
+  assertEquals(validatePodcastCampaign({ ...good, show: 'nope' as any }), ['show must be ttt or ccp']);
+});

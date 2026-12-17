@@ -63,4 +63,5 @@ export const STATIC_PATHS: readonly string[] = [
   "/esa/florida",
   "/podcasts",
   "/as-heard-on",
+  "/resources",
 ];

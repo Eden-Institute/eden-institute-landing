@@ -27,10 +27,9 @@ import { getCheckoutAttribution } from "@/lib/attribution";
 // The store's email + one-reminder box (2026-12-06: the email is asked for here,
 // before Stripe, so an unpaid guide checkout can get its one reminder).
 import CheckoutContact, {
-  EMPTY_CHECKOUT_CONTACT,
   checkoutContactBody,
   contactEmailMissing,
-  type CheckoutContactValue,
+  useCheckoutContact,
 } from "../../web/components/islands/CheckoutContact";
 
 const GuideLanding = () => {
@@ -53,7 +52,7 @@ const GuideLanding = () => {
   const [linkSending, setLinkSending] = useState(false);
   const [linkSent, setLinkSent] = useState(false);
   const [linkError, setLinkError] = useState("");
-  const [contact, setContact] = useState<CheckoutContactValue>(EMPTY_CHECKOUT_CONTACT);
+  const [contact, setContact] = useCheckoutContact(); // reminder box ticked for a US visitor (2026-12-16)
   const [emailMissing, setEmailMissing] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
 

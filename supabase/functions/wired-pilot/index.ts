@@ -22,6 +22,7 @@ import { type Db, pg } from "../_shared/wired-submit-flow.ts";
 import { availableChapters, signChapter, type ChapterNo } from "../_shared/wired-pilot-chapters.ts";
 import { resendSelectionEmail } from "../_shared/wired-pilot-email.ts";
 import { verifyWiredToken } from "../_shared/wired-token.ts";
+import { grantCovers } from "../_shared/wired-link-scope.ts";
 import { wiredGate, wiredJson, wiredOpen } from "../_shared/wired-gate.ts";
 import { pilotSwitchOn, WIRED_PASS_CORS } from "../_shared/wired-pilot-pass.ts";
 
@@ -81,8 +82,9 @@ Deno.serve(async (req) => {
 
     if (body.action === "status") {
       if (!selected) return wiredJson(200, { selected: false });
+      // 2026-12-15: a one-child link sees its own child only (_shared/wired-link-scope.ts).
       const kids = (await pg<{ id: string; nickname: string; grade: number }[]>(db,
-        `wired_children?family_id=eq.${grant.familyId}&removed_at=is.null&unlocked_via=not.is.null&select=id,nickname,grade&order=created_at.asc`)) ?? [];
+        `wired_children?family_id=eq.${grant.familyId}&removed_at=is.null&unlocked_via=not.is.null${grant.childId ? `&id=eq.${grant.childId}` : ""}&select=id,nickname,grade&order=created_at.asc`)) ?? [];
       const first = kids[0];
       const chapters = await availableChapters(db, grant.familyId);
       return wiredJson(200, { selected: true, child: first ?? null, chapters, ...(first ? await nextStep(db, grant.familyId, first.id) : { next: "quiz" }) });
@@ -96,6 +98,7 @@ Deno.serve(async (req) => {
       return url ? wiredJson(200, { url }) : wiredJson(404, { error: "chapter_not_ready" });
     }
     if (typeof body.child_id !== "string" || !UUID_RE.test(body.child_id)) return wiredJson(400, { error: "child_id is required" });
+    if (!grantCovers(grant, body.child_id)) return wiredJson(404, { error: "unknown_child" });
     const kid = (await pg<{ id: string }[]>(db, `wired_children?id=eq.${body.child_id}&family_id=eq.${grant.familyId}&removed_at=is.null&select=id&limit=1`))?.[0];
     if (!kid) return wiredJson(404, { error: "unknown_child" });
 

@@ -372,12 +372,11 @@ serve(async (req) => {
         ...(E2E_MODE ? { e2e: { buyerEmail: E2E_BUYER_EMAIL, metadataKey: E2E_METADATA_KEY } } : {}),
       })
     }
-    if (E2E_MODE) {
-      return jsonError("The E2E checkout serves the print shop only", 400)
-    }
-
     // 1a''. Fearfully & Wonderfully Wired cart (W6, 2026-11-19). Dark until WIRED_ENABLED;
     //       verifies the results token and children before any Stripe session exists.
+    //       Before the E2E refusal (punch 19cabe10, 2026-12-15), exactly like the Online Year cart, so the
+    //       test twin can buy one with a test card (test prices built inline, buyer forced to hello@). The
+    //       twin is NOT exempt from the WIRED_ENABLED gate: while dark it needs the x-wired-preview token too.
     if (lookup_key === WIRED_CART_KEY) {
       return await handleWiredCheckout(req, body, {
         stripe,
@@ -385,7 +384,11 @@ serve(async (req) => {
         cors: corsHeaders,
         createSession: (params) => createCheckoutSessionWithRecovery(stripe, params),
         extraMetadata: (b) => ({ ...checkoutAttributionMetadata(b), ...siteReminderMetadata(b) }),
+        ...(E2E_MODE ? { e2e: { buyerEmail: E2E_BUYER_EMAIL, metadataKey: E2E_METADATA_KEY } } : {}),
       })
+    }
+    if (E2E_MODE) {
+      return jsonError("The E2E checkout serves the print shop only", 400)
     }
 
     // 1b. Founding-preorder branch (preorder system Phase 1). Distinct request
