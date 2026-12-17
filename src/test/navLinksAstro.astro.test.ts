@@ -38,7 +38,7 @@ describe("Astro header and footer render the shared list", () => {
     container = await AstroContainer.create();
   });
 
-  it("Navbar.astro renders every link, both buttons and the podcast link, desktop and mobile", async () => {
+  it("Navbar.astro renders every link, all three buttons and the podcast link, desktop and mobile", async () => {
     const html = await container.renderToString(Navbar);
     const [desktop, mobile] = html.split('id="eden-nav-mobile"');
     expect(mobile).toBeTruthy();
@@ -48,6 +48,9 @@ describe("Astro header and footer render the shared list", () => {
     expectInOrder(mobile, [...NAV_LINKS, NAV_PODCAST, ...NAV_BUTTONS]);
     expect(html).toContain('data-cta="nav-take-quiz"');
     expect(html).toContain('data-cta="nav-podcast"');
+    // The curriculum shop button opens the four-option chart, on wide screens and in the mobile menu.
+    expect(desktop).toContain('href="/homeschool#choose-band" data-cta="nav-shop-curriculum"');
+    expect(mobile).toContain('href="/homeschool#choose-band" data-cta="nav-shop-curriculum"');
   });
 
   it("Footer.astro renders every footer link", async () => {

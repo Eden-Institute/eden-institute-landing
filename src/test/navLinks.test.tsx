@@ -33,8 +33,9 @@ describe("src/lib/navLinks.ts", () => {
     ]);
   });
 
-  it("holds the two header buttons", () => {
+  it("holds the three header buttons, the curriculum shop first (founder, 2026-12-17)", () => {
     expect(NAV_BUTTONS.map((b) => [b.label, b.href, b.cta])).toEqual([
+      ["Shop the Curriculum", "/homeschool#choose-band", "nav-shop-curriculum"],
       ["Shop Quality Herbs", "/homeschool/herbs", undefined],
       ["Discover your Body Pattern", "/assessment", "nav-take-quiz"],
     ]);
@@ -109,7 +110,7 @@ describe("SPA Navbar renders the shared list", () => {
       </MemoryRouter>,
     );
 
-  it("renders every header link, both buttons and the podcast link on desktop", () => {
+  it("renders every header link, all three buttons and the podcast link on desktop", () => {
     const { container } = renderNav();
     expectLinks(container, NAV_LINKS);
     expectLinks(container, NAV_BUTTONS);
@@ -119,7 +120,7 @@ describe("SPA Navbar renders the shared list", () => {
     ).toBe("nav-podcast");
   });
 
-  it("renders every header link, the podcast link and both buttons in the mobile menu", () => {
+  it("renders every header link, the podcast link and all three buttons in the mobile menu", () => {
     const { container } = renderNav();
     const before = container.querySelectorAll("a").length;
     fireEvent.click(screen.getByRole("button", { name: "Toggle menu" }));

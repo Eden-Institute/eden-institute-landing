@@ -9,7 +9,7 @@ import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST } from "@/lib/navLinks";
 <header class="w-full bg-[#FAF8F3] border-b border-[#D6CDB8] sticky top-0 z-50">
   {/*
     TWO ROWS from 1024px up (founder, 2026-09-18, chosen from mockups): the logo
-    and the two buttons on the first row, every text link plus the podcast button
+    and the header buttons (three since 2026-12-17) on the first row, every text link plus the podcast button
     on the second. Below 1024 the hamburger carries everything, as before.
 
     Why two rows. The founder asked for "Listen to the Podcast" at the top of the
@@ -19,7 +19,7 @@ import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST } from "@/lib/navLinks";
     of 1340px, so a 1280 or 1366 laptop no longer gets a hamburger.
 
     Widths at the 1024 breakpoint (976px inner): row one is logo 214 + buttons
-    394 = 608; row two is seven links + the podcast button at gap-6, ~954
+    394 = 608 (2026-12-17: + "Shop the Curriculum" 174 and a gap-3, measured 806 at 1024 on the preview); row two is seven links + the podcast button at gap-6, ~954
     (2026-10-13: "Guides" added, ~74px; measure at 1024 before adding another). Keep
     whitespace-nowrap so no label can break mid-phrase.
 
