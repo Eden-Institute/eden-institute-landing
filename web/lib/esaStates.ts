@@ -562,12 +562,15 @@ export const ESA_STATES: EsaState[] = [
     // 2026-12-15 (L4 ticket 12:37): Odyssey wrote 12/15 7:23 AM (thread 1a15f0169ab72ec5) that the re-uploaded printed
     // sets are "not eligible for the Louisiana Marketplace based on current Marketplace guidelines". So the page no
     // longer promises them ("write back the day they open"); it says they are not offered there.
+    // 2026-12-18 Camila (Lane 4 chat, "Fix the Louisiana notebook line"): "cannot be ordered there yet" promised notebooks
+    // that are not coming (stock 0 on purpose since 11/24: a notebook is no use without a set, and the sets are not
+    // eligible). Portal read 12/18 ~10:2x: notebooks Approved, qty 0. The notebooks now read "not offered", like the sets.
     status: "open",
     statusLabel: "Approved · Starter Units orderable now",
     metaDescription:
       "Yes. Eden's Table is an approved LA GATOR Scholarship provider. The 9-Week Starter Units are orderable now. Bible-based K-5 plant science.",
     summary:
-      "Yes. Eden's Table is an approved service provider for the LA GATOR Scholarship marketplace. Our 9-Week Starter Units can be ordered there now. Our printed curriculum sets are not offered in the LA GATOR marketplace, and our notebooks cannot be ordered there yet.",
+      "Yes. Eden's Table is an approved service provider for the LA GATOR Scholarship marketplace. Our 9-Week Starter Units can be ordered there now. Our printed curriculum sets and student notebooks are not offered in the LA GATOR marketplace.",
     howToBuy: [
       {
         heading: "1. Order in the marketplace",
@@ -576,7 +579,7 @@ export const ESA_STATES: EsaState[] = [
       },
       {
         heading: "2. The printed sets and notebooks",
-        body: "Our printed curriculum sets are not offered in the LA GATOR marketplace. Our student notebooks cannot be ordered there yet.",
+        body: "Our printed curriculum sets and student notebooks are not offered in the LA GATOR marketplace.",
       },
     ],
     items: [STARTER, SDL_STARTER],
@@ -643,7 +646,7 @@ export const ESA_STATES: EsaState[] = [
           q: "How does Eden's Table fit LA GATOR's rules?",
           a: [
             "Eden's Table is a Bible-based science curriculum in plant science (botany), in printed books: a Teacher's Guide, a Student Notebook and a Read-Aloud Storybook for a 36-week year. LDOE names curriculum publishers as one kind of GATOR vendor, and Louisiana law says a service provider does not have to change its creed or curricula to accept program funds.",
-            "Eden's Table is an approved LA GATOR service provider. Our 9-Week Starter Units can be ordered in the marketplace now, like any other listing. Our printed curriculum sets are not offered in the LA GATOR marketplace, and our notebooks cannot be ordered there yet.",
+            "Eden's Table is an approved LA GATOR service provider. Our 9-Week Starter Units can be ordered in the marketplace now, like any other listing. Our printed curriculum sets and student notebooks are not offered in the LA GATOR marketplace.",
           ],
         },
       ],
