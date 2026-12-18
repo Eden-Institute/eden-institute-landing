@@ -110,9 +110,14 @@ describe("the page", () => {
     fireEvent.click(screen.getByRole("button", { name: "View cart (1)" }));
   };
 
-  it("is closed: no order can be started, and nothing links to it or lists it", () => {
-    expect(ESA_CART_OPEN).toBe(false);
+  it("is open (Camila 2026-12-18), still unlisted; closed again, no order can be started", () => {
+    expect(ESA_CART_OPEN).toBe(true);
     render(<EsaCart />);
+    fillCart();
+    expect(screen.getByRole("button", { name: /^Check out: \$/ })).toHaveProperty("disabled", false);
+    expect(screen.queryByRole("button", { name: "Not open for orders yet" })).toBeNull();
+    cleanup();
+    render(<EsaCart open={false} />);
     fillCart();
     const b = screen.getByRole("button", { name: "Not open for orders yet" });
     expect(b).toHaveProperty("disabled", true);
