@@ -51,6 +51,7 @@ export const STATIC_PATHS: readonly string[] = [
   "/back-to-eden",
   "/unschooled-by-design",
   "/groups",
+  "/affiliates",
   "/starter",
   "/starter/seedlings",
   "/contact",

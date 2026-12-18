@@ -1,8 +1,9 @@
 // The visitor's country, as Vercel reports it, for the checkout reminder box.
 //
 // WHY THIS EXISTS (founder tap 2026-12-16, "Yes, pre-tick for US (Recommended)").
-// Since the email-before-Stripe change (12/6), 8 real shoppers left checkout and 7
-// got no reminder only because the one-reminder box was unticked. The box now starts
+// (Correction 12/17: the 12/16 reading "8 real shoppers left checkout, 7 got no reminder only
+// because the box was unticked" was wrong. All 8 were $4.99 Deep-Dive sessions with no email from
+// the /go/deep-dive direct link, and none had a /results visit before it.) The box now starts
 // TICKED for a visitor in the US, and unticked everywhere else and whenever the
 // country is unknown. The site is static (Astro, output: "static"), so the page
 // itself cannot read request headers; this tiny Edge function does it instead.
