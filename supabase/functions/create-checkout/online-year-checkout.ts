@@ -52,6 +52,8 @@ export interface OnlineYearCheckoutDeps {
   cors: Record<string, string>
   createSession: (params: Stripe.Checkout.SessionCreateParams) => Promise<{ id: string; url: string | null }>
   extraMetadata?: (body: Record<string, unknown>) => Record<string, string>
+  /** Where Stripe sends the buyer back to, when not this product's own pages (a program cart). */
+  returnUrls?: { success: string; cancel: string } | null
   env?: (k: string) => string | undefined
   now?: () => Date
   /** The create-checkout-e2e twin: test-mode prices built inline, the buyer forced to hello@. */
@@ -177,8 +179,9 @@ export async function handleOnlineYearCheckout(
   const params: Stripe.Checkout.SessionCreateParams = {
     mode: "payment",
     line_items: lineItems,
-    success_url: ONLINE_YEAR_SUCCESS_URL,
-    cancel_url: onlineYearCancelUrl(band),
+    // A scholarship-program cart returns to its own page (order-copy.ts); everyone else as before.
+    success_url: deps.returnUrls?.success ?? ONLINE_YEAR_SUCCESS_URL,
+    cancel_url: deps.returnUrls?.cancel ?? onlineYearCancelUrl(band),
     customer_email: email,
     customer_creation: "always",
     billing_address_collection: "required",
