@@ -22,8 +22,6 @@
 //
 // SWITCHES:
 //   ESA_CART_OPEN   false = the page shows the cart but no real order can be started. Camila flips it.
-//                   OPEN since 2026-12-18 ~17:2x CT (Camila's L2 tap "Open it now", after #937's test purchase passed).
-//                   The page stays noindex, in no sitemap and linked from nowhere: Hope gets the one URL.
 //   ESA_CART_KINDS  which kinds are offered. "print" is ON: Hope confirmed in writing on 2026-12-16
 //                   (thread 1a242e9da53c7d85) that our print-to-order printed books are not drop-shipping.
 // Copy rules: no em dashes, none of the listed health words (esaStates.ts), and nothing that says
@@ -31,7 +29,7 @@
 
 import { likelyNeedsGround, printShippingCents, splitVolumeTierPooled } from "../../supabase/functions/_shared/print-pricing";
 
-export const ESA_CART_OPEN = true;
+export const ESA_CART_OPEN = false;
 export const ESA_CART_CODE = "WV";
 export const ESA_CART_URL = "https://edeninstitute.health/esa/west-virginia-cart";
 export const ESA_CART_STORAGE = "eden_esa_cart_wv";
