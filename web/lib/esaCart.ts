@@ -60,7 +60,7 @@ export const ESA_CART_PRODUCTS: readonly EsaCartProduct[] = (["sprouts", "seedli
     { id: `${band}_print_set`, kind: "print", band, name: `${label} Printed Curriculum Set`, note: "Teacher's Guide, Student Notebook and Read-Aloud Storybook, all 36 weeks. Shipping is added in the cart.", cents: 24900, maxQty: 2 },
     { id: `${band}_nb_print`, kind: "print", band, name: `${label} Extra Student Notebook`, note: "One write-in notebook for one child. Add it with the printed set for the same grades.", cents: 3999, maxQty: 5, addOn: true },
     { id: `${band}_starter_unit`, kind: "starter", band, name: `${label} 9-Week Starter Unit`, note: "Weeks 1 to 9 as files to download and print.", cents: 3900, maxQty: 1 },
-    { id: `online_year_${band}`, kind: "online_year", band, name: `${label} Online Year`, note: "All 36 weeks, read online for 12 months. $149 for the first child, $29 for each brother or sister.", cents: 14900, maxQty: 10 },
+    { id: `online_year_${band}`, kind: "online_year", band, name: `${label} Online Year`, note: "All 36 weeks, read online for 12 months, for one child. $149, or $29 when your family already has one in the same grade band.", cents: 14900, maxQty: 10 },
   ] as EsaCartProduct[];
 });
 

@@ -19,6 +19,11 @@ const FORM = { familyName: "Jane Doe", familyEmail: "mom@example.com", childName
 const read = (p: string) => readFileSync(p, "utf8");
 
 describe("cart rules", () => {
+  it("no item note uses sibling wording (each Online Year is for one child; MO denied that wording 12/8)", () => {
+    for (const p of ESA_CART_PRODUCTS) expect(p.note, p.id).not.toMatch(/brother|sister|sibling|another child|extra child/i);
+    for (const p of ESA_CART_PRODUCTS.filter((x) => x.kind === "online_year")) expect(p.note).toContain("for one child");
+  });
+
   it("prices match the server's own constants", () => {
     const of = (id: string) => ESA_CART_PRODUCTS.find((p) => p.id === id)!.cents;
     for (const band of ["sprouts", "seedlings"] as const) {
