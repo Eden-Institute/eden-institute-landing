@@ -52,6 +52,17 @@ export const PILOT_CLOSED_COPY = {
   href: "/wired",
 } as const;
 
+/** Under the closed line: a picked tester who lost her "You're in" email asks for it again (the launch keeps that
+ *  re-send). DRAFT, Lane 2 2026-12-18: waits for Camila's OK at the 1/13 QA check. The done line reads the same
+ *  whether or not the address is a tester, on purpose (the page must not reveal who is). */
+export const PILOT_RESEND_COPY = {
+  ask: "Already one of our testers and lost your link?",
+  label: "Your email",
+  button: "Send my link again",
+  done: "If you're one of our testers, your link is on its way to that email. Check your spam or promotions folder too.",
+  error: "We could not send it. Please try again.",
+} as const;
+
 /** The thank-you line: the approved sentence with her date, or (until she gives one) the same sentence without it. */
 export function pilotThanks(): string {
   return PILOT_REPLY_BY ? PILOT.thanksWithDate.replace("[date]", PILOT_REPLY_BY) : PILOT.thanksWithDate.replace(" by [date]", "");

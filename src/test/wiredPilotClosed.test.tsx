@@ -7,16 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/trackCta", () => ({ trackCta: vi.fn() }));
 
 import WiredPilot from "../../web/components/islands/WiredPilot";
-import { PILOT_CLOSED_COPY } from "../../web/lib/wiredPilotCopy";
+import { PILOT_CLOSED_COPY, PILOT_RESEND_COPY } from "../../web/lib/wiredPilotCopy";
 import { RESULTS_KEY } from "../../web/lib/wiredApi";
 
 type Answer = { status: number; body: Record<string, unknown> };
-function serve(answers: { status?: (token: string) => Answer; apply?: Answer }) {
+function serve(answers: { status?: (token: string) => Answer; apply?: Answer; resend?: Answer }) {
   const calls: Record<string, unknown>[] = [];
   vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) => {
     const b = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : {};
     calls.push(b);
-    const a = b.action === "apply" ? answers.apply! : answers.status!(String(b.token ?? ""));
+    const a = b.action === "apply" ? answers.apply! : b.action === "resend" ? answers.resend! : answers.status!(String(b.token ?? ""));
     return Promise.resolve(new Response(JSON.stringify(a.body), { status: a.status }));
   }));
   return calls;
@@ -25,7 +25,10 @@ function serve(answers: { status?: (token: string) => Answer; apply?: Answer }) 
 function expectClosedLine(c: HTMLElement) {
   const link = screen.getByText(PILOT_CLOSED_COPY.button);
   expect(link.getAttribute("href")).toBe("/wired");
-  expect(c.querySelector("form, input, select")).toBeNull();
+  // Never the application form: only the one lost-link email box.
+  expect(c.querySelectorAll("input, select")).toHaveLength(1);
+  expect(c.querySelector("#p-resend")).toBeTruthy();
+  expect(c.querySelector("#p-first, #p-state")).toBeNull();
   expect(screen.queryByText("Apply to be a tester")).toBeNull();
 }
 
@@ -66,6 +69,30 @@ describe("tester sign-ups after the launch", () => {
     fireEvent.click(screen.getByText("Apply to be a tester"));
     expect(await screen.findByText(PILOT_CLOSED_COPY.line)).toBeTruthy();
     expectClosedLine(container);
+  });
+
+  it("a picked tester who lost her link asks again: posts only her email; the done line never says whether she is a tester", async () => {
+    const calls = serve({ status: () => ({ status: 200, body: { selected: false, applications_closed: true } }), resend: { status: 200, body: { ok: true } } });
+    const { container } = render(<WiredPilot />);
+    await screen.findByText(PILOT_RESEND_COPY.ask);
+    fireEvent.change(container.querySelector("#p-resend")!, { target: { value: " Sarah@Example.com " } });
+    fireEvent.click(screen.getByText(PILOT_RESEND_COPY.button));
+    expect(await screen.findByText(PILOT_RESEND_COPY.done)).toBeTruthy();
+    const sent = calls.find((c) => c.action === "resend")!;
+    expect(sent.action).toBe("resend");
+    expect(String(sent.email).trim()).toBe("Sarah@Example.com"); // the server trims + lower-cases (cleanPilotEmail)
+    expect(Object.keys(sent).filter((k) => !["action", "email", "pass", "preview"].includes(k))).toEqual([]);
+    expect(PILOT_RESEND_COPY.done).toMatch(/^If you're one of our testers/);
+  });
+
+  it("the lost-link box: a refused send shows the error and keeps the box", async () => {
+    serve({ status: () => ({ status: 200, body: { selected: false, applications_closed: true } }), resend: { status: 502, body: { error: "try_again" } } });
+    const { container } = render(<WiredPilot />);
+    await screen.findByText(PILOT_RESEND_COPY.ask);
+    fireEvent.change(container.querySelector("#p-resend")!, { target: { value: "sarah@example.com" } });
+    fireEvent.click(screen.getByText(PILOT_RESEND_COPY.button));
+    expect(await screen.findByText(PILOT_RESEND_COPY.error)).toBeTruthy();
+    expect(container.querySelector("#p-resend")).toBeTruthy();
   });
 
   it("before the launch (no applications_closed): the form shows exactly as today", async () => {

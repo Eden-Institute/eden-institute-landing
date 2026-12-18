@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getBank, pilot, RESULTS_KEY, savedResultsToken, WiredDark, writeStore } from "../../lib/wiredApi";
 import { FAMILY_QUESTIONS } from "../../lib/wiredCopy";
-import { CHAPTERS_COPY, PICKED_COPY, PILOT, PILOT_CLOSED_COPY, pilotThanks, SURVEYS, type Q } from "../../lib/wiredPilotCopy";
+import { CHAPTERS_COPY, PICKED_COPY, PILOT, PILOT_CLOSED_COPY, PILOT_RESEND_COPY, pilotThanks, SURVEYS, type Q } from "../../lib/wiredPilotCopy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import WiredNotOpen from "./WiredNotOpen";
 import WiredMoment, { type MomentAnswer } from "./WiredMoment";
@@ -30,10 +30,35 @@ interface Status { selected: boolean; applications_closed?: boolean; child?: { i
 interface PublicBank { version: string; answering?: "most_least"; instructions: string; frequency_stem: string; scale: { labels: string[] }; scenarios: { id: string; prompt: string; options: { id: string; text: string }[] }[]; frequency: { id: string; text: string }[] }
 
 function ApplyClosed() {
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState<"form" | "sending" | "done">("form");
+  const [err, setErr] = useState<string | null>(null);
+  async function resend() {
+    setErr(null); setState("sending");
+    try {
+      const { status } = await pilot({ action: "resend", email });
+      if (status === 200) return setState("done");
+      setErr(status === 429 ? "Please try again a little later." : status === 400 ? "Please check your email and try again." : PILOT_RESEND_COPY.error);
+    } catch {
+      setErr(PILOT_RESEND_COPY.error);
+    }
+    setState("form");
+  }
   return (
     <>
       <p className="text-lg mb-6" role="status">{PILOT_CLOSED_COPY.line}</p>
       <a href={PILOT_CLOSED_COPY.href} className={btn} style={forest}>{PILOT_CLOSED_COPY.button}</a>
+      <div className="mt-10 pt-6 border-t" style={fs}>
+        <p className="mb-2">{PILOT_RESEND_COPY.ask}</p>
+        {state === "done" ? <p role="status">{PILOT_RESEND_COPY.done}</p> : (
+          <>
+            <label htmlFor="p-resend" className="block text-sm">{PILOT_RESEND_COPY.label}</label>
+            <input id="p-resend" type="email" autoComplete="email" className={field} style={fs} value={email} onChange={(e) => setEmail(e.target.value)} />
+            {err && <p className="mt-2 text-sm" role="alert">{err}</p>}
+            <button type="button" className={`${btn} mt-3 border`} style={fs} disabled={!email.trim() || state === "sending"} onClick={() => void resend()}>{PILOT_RESEND_COPY.button}</button>
+          </>
+        )}
+      </div>
     </>
   );
 }

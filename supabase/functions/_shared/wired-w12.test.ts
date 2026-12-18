@@ -243,3 +243,26 @@ Deno.test("launch: closed, a picked tester who lost her email still gets it agai
   assertEquals(await applyToPilot(DB2, APP(["K-2"]), null, new Date(), { closed: false }), { picked: true });
   assertEquals(writes.length, 1);
 });
+
+Deno.test("launch re-send: cleanPilotEmail trims, lower-cases and refuses junk", async () => {
+  const { cleanPilotEmail } = await import("./wired-pilot.ts");
+  assertEquals(cleanPilotEmail("  Sarah@Example.COM "), "sarah@example.com");
+  for (const bad of ["", "sarah", "a@b", 42, null, undefined, `${"x".repeat(250)}@example.com`]) assertEquals(cleanPilotEmail(bad), null, String(bad));
+});
+
+Deno.test("launch re-send: only a PICKED tester who has not finished a quiz gets an id; nothing is written", async () => {
+  const { pickedForResend } = await import("./wired-pilot.ts");
+  const ID = "11111111-1111-4111-8111-111111111111";
+  for (const [selected, finished, want] of [[true, false, ID], [true, true, null], [false, false, null]] as const) {
+    const urls: string[] = [];
+    globalThis.fetch = ((input: string | URL, init: RequestInit = {}) => {
+      if ((init.method ?? "GET") !== "GET") throw new Error("no write expected");
+      const url = String(input); urls.push(url);
+      const v = url.includes("wired_pilot_applications?") ? (selected ? [{ id: ID, status: "selected" }] : [])
+        : url.includes("wired_families?") ? [{ id: "f1" }] : url.includes("wired_sessions?") ? (finished ? [{ id: "s1" }] : []) : [];
+      return Promise.resolve(new Response(JSON.stringify(v), { status: 200 }));
+    }) as typeof fetch;
+    assertEquals(await pickedForResend(DB2, "sarah@example.com"), want, `${selected} ${finished}`);
+    assert(urls[0].includes("status=eq.selected")); // never an applied / declined / withdrawn row
+  }
+});

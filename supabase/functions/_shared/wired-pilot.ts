@@ -137,6 +137,21 @@ export async function applyToPilot(db: Db, a: Application, attribution: Record<s
   return { picked };
 }
 
+/** A clean, lower-cased email, or null. The same check as the application form. */
+export function cleanPilotEmail(v: unknown): string | null {
+  const email = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return EMAIL_RE.test(email) && email.length <= 254 ? email : null;
+}
+
+/**
+ * After sign-ups close (launch): the application id of a PICKED tester at this address who has not finished a quiz
+ * yet, so her "You're in" email can go again (the same rule as applyToPilot's `again`). Anyone else: null.
+ */
+export async function pickedForResend(db: Db, email: string): Promise<string | null> {
+  const row = (await pg<{ id: string; status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(email)}&status=eq.selected&select=id,status&limit=1`))?.[0];
+  return row && !(await finishedAQuiz(db, email)) ? row.id : null;
+}
+
 /** Has this family finished a quiz? (A picked mom who has does not need her link again.) */
 export async function finishedAQuiz(db: Db, email: string): Promise<boolean> {
   const fam = (await pg<{ id: string }[]>(db, `wired_families?email=eq.${encodeURIComponent(email)}&select=id&limit=1`))?.[0];
