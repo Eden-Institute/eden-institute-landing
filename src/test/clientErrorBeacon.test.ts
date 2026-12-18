@@ -45,6 +45,16 @@ describe("clientErrorBeacon helpers", () => {
     expect(shouldReportError("TypeError: x", "", ORIGIN)).toBe(false);
   });
 
+  it("ignores Firefox for iPhone's reader-mode script, which runs inside our pages (2026-12-18)", () => {
+    // The two messages the Lead Digest health check counted on 12/9 and 12/18 (client_errors), same-origin as reported.
+    for (const m of ["ReferenceError: Can't find variable: __firefox__", "TypeError: undefined is not an object (evaluating 'window.__firefox__.reader')"]) {
+      expect(shouldReportError(m, `${ORIGIN}/partner-sample`, ORIGIN), m).toBe(false);
+      expect(shouldReportError(m, "", ORIGIN), m).toBe(false);
+    }
+    // Our own errors on the same pages still report.
+    expect(shouldReportError("TypeError: firefoxish is undefined", `${ORIGIN}/_astro/a.js`, ORIGIN)).toBe(true);
+  });
+
   it("reports an uncaught rejection only when its stack points at this site", () => {
     const ours = new TypeError("boom");
     ours.stack = `TypeError: boom\n    at buy (${ORIGIN}/_astro/Buy.abc.js:12:34)`;
