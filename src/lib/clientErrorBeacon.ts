@@ -12,7 +12,9 @@
  * WHAT IS REPORTED, and only this:
  *   - "error": an uncaught script error from this site's own files (same origin). Browser
  *     extensions, other sites' scripts (Google, Meta, Pinterest), "Script error." with no
- *     detail and the harmless ResizeObserver warning are ignored.
+ *     detail and the harmless ResizeObserver warning are ignored. So is Firefox for iPhone's own
+ *     reader-mode script (2026-12-18, COORD item 5): it runs inside our pages and throws
+ *     "Can't find variable: __firefox__" / "window.__firefox__.reader", which is never our code.
  *   - "rejection": a promise nothing caught, when its stack points at this site's files.
  *   - "function": a call to one of our Supabase edge functions (checkout, forms, downloads)
  *     that answered 500 or more, or never connected while the page was open. Expected
@@ -46,7 +48,7 @@ interface BeaconOptions {
 }
 
 const MAX_PER_PAGE = 5;
-const IGNORED_MESSAGES = [/^script error\.?$/i, /resizeobserver loop/i];
+const IGNORED_MESSAGES = [/^script error\.?$/i, /resizeobserver loop/i, /__firefox__/];
 
 /** The edge function a URL calls, when it is one of OUR functions; otherwise null. */
 export function functionNameFromUrl(url: string, supabaseUrl: string): string | null {
