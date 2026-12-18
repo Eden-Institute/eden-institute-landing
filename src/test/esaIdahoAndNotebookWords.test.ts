@@ -50,13 +50,15 @@ describe("2026-12-14 corrections (Camila, \"Yes, all three\")", () => {
     const text = JSON.stringify(la);
     expect(text).not.toMatch(/Extra Student Notebook/);
     expect(la.statusLabel).toBe("Approved \u00b7 Starter Units orderable now");
-    expect(la.summary).toContain("notebooks cannot be ordered there yet");
+    expect(la.summary).toContain("printed curriculum sets and student notebooks are not offered in the LA GATOR marketplace");
+    // 2026-12-18: no "yet". The notebooks are not coming to LA GATOR, so nothing may promise them.
+    expect(text).not.toMatch(/ordered there yet/);
   });
 
   it("2026-12-15: Louisiana no longer promises the printed sets (Odyssey: not eligible)", () => {
     const la = ESA_STATES.find((s) => s.slug === "louisiana")!;
     const text = JSON.stringify(la);
-    expect(la.summary).toContain("printed curriculum sets are not offered in the LA GATOR marketplace");
+    expect(la.summary).toContain("not offered in the LA GATOR marketplace");
     expect(text).not.toMatch(/write back the day they open/);
     expect(text).not.toMatch(/printed sets and notebooks cannot be ordered/);
   });
@@ -71,6 +73,7 @@ describe("2026-12-14 corrections (Camila, \"Yes, all three\")", () => {
     const md = readFileSync("web/content/learn/esa-science-curriculum.md", "utf8");
     const line = md.split("\n").find((l) => l.startsWith("- **Louisiana**"))!;
     expect(line).not.toMatch(/Extra Student Notebooks are/);
-    expect(line).toContain("notebooks can't be ordered there yet");
+    expect(line).toContain("the printed sets and notebooks are not offered there");
+    expect(md).not.toMatch(/ordered there yet/);
   });
 });
