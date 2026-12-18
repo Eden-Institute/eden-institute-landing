@@ -10,7 +10,7 @@ Deno.test('welcomeTags: the free-week welcome is tagged with its magnet key as c
 });
 
 Deno.test('welcomeTags: every welcome key resend-waitlist sets passes Resend tag rules unchanged', () => {
-  for (const k of ['homeschool', 'sprouts_magnet', 'seedlings_magnet', 'advent_2026', 'back_to_eden_ch1', 'unschooled_intro', 'seedlings_waitlist', 'podcast', 'podcast_ccp']) {
+  for (const k of ['homeschool', 'sprouts_magnet', 'seedlings_magnet', 'advent_2026', 'back_to_eden_ch1', 'unschooled_intro', 'cultivators_waitlist', 'practitioners_waitlist', 'podcast', 'podcast_ccp']) {
     assertEquals(welcomeTagValue(k), k);
     assertEquals(welcomeTags(k).length, 2);
   }
