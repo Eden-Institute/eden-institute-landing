@@ -212,3 +212,34 @@ Deno.test("picked and applies again: `again` only while no quiz is finished; dec
     assertEquals(writes, 0);
   }
 });
+
+// Public launch (Camila's tap 2026-12-16 15:28 CT, "Close, use that line"): sign-ups close to new addresses once
+// WIRED_ENABLED is exactly "true"; picked testers keep their lost-email re-send.
+Deno.test("launch: sign-ups are closed only when WIRED_ENABLED is exactly 'true'", async () => {
+  const { pilotApplicationsClosed } = await import("./wired-pilot.ts");
+  for (const [v, want] of [[undefined, false], ["", false], ["false", false], ["TRUE", false], ["true", true]] as const) {
+    assertEquals(pilotApplicationsClosed((k) => (k === "WIRED_ENABLED" ? v : undefined)), want, String(v));
+  }
+});
+
+Deno.test("launch: closed = a new address, or one that applied/declined/withdrew, is NOT written or picked", async () => {
+  for (const existing of [undefined, ...["applied", "declined", "withdrawn"].map((status) => ({ id: "11111111-1111-4111-8111-111111111111", status }))]) {
+    const writes = applyWorld({ existing, selected: [], autoToday: 0 }); // room + picks left: would be picked if open
+    assertEquals(await applyToPilot(DB2, APP(["K-2"]), null, new Date(), { closed: true }), { picked: false, closed: true }, existing?.status ?? "new");
+    assertEquals(writes.length, 0, existing?.status ?? "new");
+  }
+});
+
+Deno.test("launch: closed, a picked tester who lost her email still gets it again (unchanged); open = today's behaviour", async () => {
+  const ID = "11111111-1111-4111-8111-111111111111";
+  globalThis.fetch = ((input: string | URL, init: RequestInit = {}) => {
+    if ((init.method ?? "GET") !== "GET") throw new Error("no write expected");
+    const url = String(input);
+    const v = url.includes("wired_families?") ? [] : url.includes("wired_sessions?") ? [] : [{ id: ID, status: "selected" }];
+    return Promise.resolve(new Response(JSON.stringify(v), { status: 200 }));
+  }) as typeof fetch;
+  assertEquals(await applyToPilot(DB2, APP(["K-2"]), null, new Date(), { closed: true }), { picked: false, again: ID });
+  const writes = applyWorld({ selected: [], autoToday: 0 });
+  assertEquals(await applyToPilot(DB2, APP(["K-2"]), null, new Date(), { closed: false }), { picked: true });
+  assertEquals(writes.length, 1);
+});

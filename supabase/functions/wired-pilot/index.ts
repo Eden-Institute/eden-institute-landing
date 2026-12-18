@@ -7,6 +7,8 @@
 //                                              while it is still 'applied'). Rate limited 10 per IP an hour.
 //                                              Since 2026-12-12 a NEW applicant with room in her group is picked at
 //                                              once: {picked: true}, and her quiz link is EMAILED at once (applyToPilot, _shared/wired-pilot.ts).
+//   Since the public launch (WIRED_ENABLED = "true"), sign-ups are CLOSED to new addresses: 'apply' answers
+//   {ok: true, applications_closed: true} and writes nothing, unless the address is a picked tester (her email again).
 //   {action: 'status', token}                  her pilot state: selected?, each child's ladder step, next survey,
 //                                              when it opens, whether the retake quiz is due.
 //   {action: 'survey', token, child_id, kind, answers}   records a survey and gives its reward.
@@ -16,7 +18,7 @@
 // Tokens are her results token (family id). Only a SELECTED tester can take surveys or the retake.
 
 import { bumpRateBucket, clientIp } from "../_shared/rate-bucket.ts";
-import { applyToPilot, nextStep, parseApplication, selectedPilot, submitRetake, submitSurvey, SURVEY_ORDER, type SurveyKind } from "../_shared/wired-pilot.ts";
+import { applyToPilot, nextStep, parseApplication, pilotApplicationsClosed, selectedPilot, submitRetake, submitSurvey, SURVEY_ORDER, type SurveyKind } from "../_shared/wired-pilot.ts";
 import { cleanAnswers, cleanAttribution, cleanStartedAt } from "../_shared/wired-submit-core.ts";
 import { type Db, pg } from "../_shared/wired-submit-flow.ts";
 import { availableChapters, signChapter, type ChapterNo } from "../_shared/wired-pilot-chapters.ts";
@@ -63,7 +65,8 @@ Deno.serve(async (req) => {
       if ((n ?? 0) > 10) return wiredJson(429, { error: "too_many" });
       const parsed = parseApplication(body);
       if (!parsed.ok) return wiredJson(400, { error: "invalid", fields: parsed.errors });
-      const out = await applyToPilot(db, parsed.value, cleanAttribution(body.attribution));
+      const out = await applyToPilot(db, parsed.value, cleanAttribution(body.attribution), new Date(), { closed: pilotApplicationsClosed() });
+      if (out.closed) return wiredJson(200, { ok: true, applications_closed: true });
       // Never her pass: the quiz link goes to her inbox only (see applyToPilot).
       if (out.picked) runInBackground(kickWiredPdf(db));
       if (out.again) {
@@ -74,14 +77,16 @@ Deno.serve(async (req) => {
       return wiredJson(200, out.picked ? { ok: true, picked: true } : { ok: true });
     }
 
+    // Closed (launch): anyone who is not a picked tester sees the closed line on /wired/pilot, saved results or not.
+    const closed = { selected: false, applications_closed: true } as const;
     const grant = await verifyWiredToken(body.token, "results");
-    if (!grant) return wiredJson(401, { error: "invalid_or_expired_link" });
+    if (!grant) return body.action === "status" && pilotApplicationsClosed() ? wiredJson(200, closed) : wiredJson(401, { error: "invalid_or_expired_link" });
     const fam = (await pg<{ email: string }[]>(db, `wired_families?id=eq.${grant.familyId}&select=email&limit=1`))?.[0];
     if (!fam) return wiredJson(404, { error: "not_found" });
     const selected = await selectedPilot(db, fam.email);
 
     if (body.action === "status") {
-      if (!selected) return wiredJson(200, { selected: false });
+      if (!selected) return wiredJson(200, pilotApplicationsClosed() ? closed : { selected: false });
       // 2026-12-15: a one-child link sees its own child only (_shared/wired-link-scope.ts).
       const kids = (await pg<{ id: string; nickname: string; grade: number }[]>(db,
         `wired_children?family_id=eq.${grant.familyId}&removed_at=is.null&unlocked_via=not.is.null${grant.childId ? `&id=eq.${grant.childId}` : ""}&select=id,nickname,grade&order=created_at.asc`)) ?? [];

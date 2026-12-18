@@ -44,6 +44,14 @@ export const PICKED_COPY = {
   missingEarlier: "Don't see it? Check your spam or promotions folder.",
 } as const;
 
+/** Tester sign-ups closed at the public launch. APPROVED word for word: Camila's tap 2026-12-16 15:28 CT in the NP chat,
+ *  "Close, use that line". The button goes to /wired (internal link, no UTM). Shown to anyone who is not a picked tester. */
+export const PILOT_CLOSED_COPY = {
+  line: "Tester spots are closed now that the quiz is open to everyone.",
+  button: "Take the quiz",
+  href: "/wired",
+} as const;
+
 /** The thank-you line: the approved sentence with her date, or (until she gives one) the same sentence without it. */
 export function pilotThanks(): string {
   return PILOT_REPLY_BY ? PILOT.thanksWithDate.replace("[date]", PILOT_REPLY_BY) : PILOT.thanksWithDate.replace(" by [date]", "");
