@@ -262,7 +262,7 @@ export function freeWeekEsaUrl(content: string): string {
  * Camila's own Facebook group (founder 2026-12-11: every free-week family is invited). FALSE until she has approved the
  * group's description and it is relaunched; while false Lesson 2 carries no P.S. at all. The numeric link survives a rename.
  */
-export const NATURE_STUDY_GROUP_OPEN = false;
+export const NATURE_STUDY_GROUP_OPEN = true;
 export const NATURE_STUDY_GROUP_URL = 'https://www.facebook.com/groups/1829109941797061';
 
 /**
