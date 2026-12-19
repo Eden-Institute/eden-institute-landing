@@ -138,6 +138,26 @@ describe("installClientErrorBeacon", () => {
     }
   });
 
+  it("a delayed report keeps the page it failed on; after a back/forward-cache return the page reports again", async () => {
+    vi.useFakeTimers();
+    try {
+      const start = window.location.pathname;
+      await expect(window.fetch(`${SB}/functions/v1/starter-download`)).rejects.toThrow("Failed to fetch");
+      window.history.pushState({}, "", "/somewhere-else"); // an in-app move during the wait
+      await vi.advanceTimersByTimeAsync(LEAVE_GRACE_MS);
+      expect(reports()[0].p_path).toBe(start);
+      window.history.pushState({}, "", start);
+      window.dispatchEvent(new Event("pagehide"));
+      const back = new Event("pageshow") as Event & { persisted?: boolean };
+      Object.defineProperty(back, "persisted", { value: true });
+      window.dispatchEvent(back);
+      await expect(window.fetch(`${SB}/functions/v1/create-checkout`, { method: "POST" })).resolves.toBeTruthy(); // 503 path still reports
+      expect(reports().some((r) => r.p_fn === "create-checkout")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("does NOT report a call cancelled because she left the page (pagehide within the grace, 2026-12-18)", async () => {
     vi.useFakeTimers();
     try {
