@@ -46,7 +46,7 @@ describe("Survey 2: why the matches were not more useful", () => {
     fireEvent.click(Array.from(matchesBlock.querySelectorAll("button")).find((b) => b.textContent === "Somewhat")!);
     expect(screen.getByText(WHY)).toBeTruthy();
     expect(screen.getByText("Better for Lily's grade")).toBeTruthy();
-    expect(screen.getByText("Something else:")).toBeTruthy();
+    expect(screen.getByText("Something else: ____")).toBeTruthy(); // shown like Survey 3's existing "Yes, as: ____"
     fireEvent.click(Array.from(matchesBlock.querySelectorAll("button")).find((b) => b.textContent === "Very")!);
     expect(screen.queryByText(WHY)).toBeNull();
   });
@@ -76,11 +76,13 @@ describe("Survey 2: why the matches were not more useful", () => {
     const pick2 = (t: string) => fireEvent.click(Array.from(block2.querySelectorAll("button")).find((b) => b.textContent === t)!);
     pick2("Somewhat");
     fireEvent.click(screen.getByText("Closer to our budget"));
+    fireEvent.change(document.querySelector("#s-matches_why_other")!, { target: { value: "typed, then changed her mind" } });
     pick2("Extremely");
     fireEvent.click(screen.getByText("Send"));
     await vi.waitFor(() => expect(sent2).toHaveLength(1));
     const b = sent2[0].answers as Record<string, unknown>;
     expect(b.matches).toBe("Extremely");
     expect("matches_why" in b).toBe(false);
+    expect("matches_why_other" in b).toBe(false);
   });
 });

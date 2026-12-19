@@ -124,7 +124,7 @@ function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SUR
       {s.top && <p className="mb-4">{s.top}</p>}
       {s.questions.filter((q) => shown(q, a)).map((q) => (
         <div key={q.key} className="mt-6">
-          {q.kind !== "perWiring" && <p className="font-semibold">{fill(q.label.replace(": ____", ":"))}</p>}
+          {q.kind !== "perWiring" && <p className="font-semibold">{fill(q.label)}</p>}
           {q.kind === "text" && <textarea id={`s-${q.key}`} className={field} style={fs} maxLength={600} value={(a[q.key] as string) ?? ""} onChange={(e) => setA({ ...a, [q.key]: e.target.value })} />}
           {(q.kind === "choice" || q.kind === "scale7") && one(q, q.options)}
           {q.kind === "multi" && q.options.map((o) => {
