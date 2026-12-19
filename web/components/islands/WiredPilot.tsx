@@ -120,6 +120,7 @@ function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SUR
   const visibleAnswers = () => Object.fromEntries(Object.entries(a).filter(([k]) => { const q = s.questions.find((x) => x.key === k); return !q || shown(q, a); }));
   const one = (q: Q, opts: string[], key = q.key) => opts.map((o, i) => (
     <button key={o} type="button" className={choice} style={choiceStyle(a[key] === (q.kind === "scale7" ? i + 1 : o))}
+      aria-pressed={a[key] === (q.kind === "scale7" ? i + 1 : o)}
       onClick={() => setA({ ...a, [key]: q.kind === "scale7" ? i + 1 : o })}>{o}</button>
   ));
   return (
@@ -129,17 +130,19 @@ function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SUR
       {s.top && <p className="mb-4">{s.top}</p>}
       {s.questions.filter((q) => shown(q, a)).map((q) => (
         <div key={q.key} className="mt-6">
-          {/* The question line names its typing box for screen readers (aria-labelledby below; 2026-12-19, no visible change). */}
+          {/* The question line names its typing box or answer group for screen readers, and each answer button says whether it
+              is picked (aria-labelledby / role="group" / aria-pressed; 2026-12-19, no visible change: the buttons are full-width
+              blocks, so the plain wrapper does not move them). */}
           {q.kind !== "perWiring" && <p id={`q-${q.key}`} className="font-semibold">{fill(q.kind === "text" ? blankOff(q.label) : q.label)}</p>}
           {q.kind === "text" && <textarea id={`s-${q.key}`} aria-labelledby={`q-${q.key}`} className={field} style={fs} maxLength={600} value={(a[q.key] as string) ?? ""} onChange={(e) => setA({ ...a, [q.key]: e.target.value })} />}
-          {(q.kind === "choice" || q.kind === "scale7") && one(q, q.options)}
-          {q.kind === "multi" && q.options.map((o) => {
+          {(q.kind === "choice" || q.kind === "scale7") && <div role="group" aria-labelledby={`q-${q.key}`}>{one(q, q.options)}</div>}
+          {q.kind === "multi" && <div role="group" aria-labelledby={`q-${q.key}`}>{q.options.map((o) => {
             const cur = (a[q.key] as string[]) ?? [];
             const on = cur.includes(o);
-            return <button key={o} type="button" className={choice} style={choiceStyle(on)} onClick={() => setA({ ...a, [q.key]: on ? cur.filter((x) => x !== o) : [...cur, o] })}>{fill(o)}</button>;
-          })}
+            return <button key={o} type="button" className={choice} style={choiceStyle(on)} aria-pressed={on} onClick={() => setA({ ...a, [q.key]: on ? cur.filter((x) => x !== o) : [...cur, o] })}>{fill(o)}</button>;
+          })}</div>}
           {q.kind === "perWiring" && top3.map((w) => (
-            <div key={w} className="mt-4"><p className="font-semibold">{fill(q.label, w)}</p>{one(q, q.options, `each_${w}`)}</div>
+            <div key={w} className="mt-4" role="group" aria-labelledby={`q-${q.key}-${w}`}><p id={`q-${q.key}-${w}`} className="font-semibold">{fill(q.label, w)}</p>{one(q, q.options, `each_${w}`)}</div>
           ))}
         </div>
       ))}
