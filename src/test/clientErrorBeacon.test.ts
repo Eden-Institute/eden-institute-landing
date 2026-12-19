@@ -56,6 +56,25 @@ describe("clientErrorBeacon helpers", () => {
     expect(shouldReportError("TypeError: firefoxish is undefined", `${ORIGIN}/_astro/a.js`, ORIGIN)).toBe(true);
   });
 
+  it("ignores scripts that phone browsers and add-ons inject into our pages (2026-12-19)", () => {
+    // The exact client_errors messages (60 days to 12/19): crypto-wallet in-app browser x5, Dark Reader x1, iOS in-app
+    // browser bridge x1. 12/18's two on /starter/downloads made the 12/19 digest say "System check needs you".
+    for (const m of [
+      "TypeError: undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')",
+      "ReferenceError: Can't find variable: DarkReader",
+      "TypeError: undefined is not an object (evaluating 'window.webkit.messageHandlers')",
+    ]) {
+      expect(shouldReportError(m, `${ORIGIN}/starter/downloads`, ORIGIN), m).toBe(false);
+      const r = new TypeError(m.replace(/^\w+: /, ""));
+      r.stack = `${m}\n    at x (${ORIGIN}/starter/downloads:1:1)`;
+      expect(rejectionReport(r, ORIGIN), m).toBeNull();
+    }
+    // Our own errors that merely mention similar words still report.
+    for (const m of ["TypeError: ethereumPrice is undefined", "TypeError: darkReaderMode is not a function", "TypeError: webkitish failed"]) {
+      expect(shouldReportError(m, `${ORIGIN}/_astro/a.js`, ORIGIN), m).toBe(true);
+    }
+  });
+
   it("reports an uncaught rejection only when its stack points at this site", () => {
     const ours = new TypeError("boom");
     ours.stack = `TypeError: boom\n    at buy (${ORIGIN}/_astro/Buy.abc.js:12:34)`;

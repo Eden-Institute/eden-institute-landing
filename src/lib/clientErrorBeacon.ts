@@ -57,7 +57,21 @@ const MAX_PER_PAGE = 5;
  * 1 s later; nothing reached the server). If the page is gone, the timer never runs and nothing is sent.
  */
 export const LEAVE_GRACE_MS = 1500;
-const IGNORED_MESSAGES = [/^script error\.?$/i, /resizeobserver loop/i, /__firefox__/];
+/**
+ * Scripts that phone browsers and add-ons inject INTO our pages, so their errors look same-origin (filename = the page):
+ * Firefox for iPhone's reader mode (__firefox__), crypto-wallet in-app browsers (window.ethereum), the Dark Reader
+ * extension (DarkReader) and iOS in-app browsers' bridge (window.webkit.messageHandlers). None of our code uses these
+ * names. 2026-12-19: 7 of the 21 client_errors in 60 days were these, and two of them turned the 12/19 Lead Digest
+ * health line into "System check needs you".
+ */
+const IGNORED_MESSAGES = [
+  /^script error\.?$/i,
+  /resizeobserver loop/i,
+  /__firefox__/,
+  /\bwindow\.ethereum\b/,
+  /\bDarkReader\b/,
+  /\bwindow\.webkit\.messageHandlers\b/,
+];
 
 /** The edge function a URL calls, when it is one of OUR functions; otherwise null. */
 export function functionNameFromUrl(url: string, supabaseUrl: string): string | null {
