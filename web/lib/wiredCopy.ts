@@ -19,7 +19,6 @@
 
 import type { Domain } from "../../supabase/functions/_shared/wired-engine";
 
-/** The screens around the questions (screens file section 1). */
 /** The resume screen for an unfinished quiz kept on her device. APPROVED word for word by Camila 2026-12-18 ~18:4x CT
  *  (NP chat, "Use as written"); snapshot docs/wired-copy/Wired_Quiz_Family_Map_And_Screens.md "Resume screen". */
 export const RESUME = {
@@ -28,6 +27,7 @@ export const RESUME = {
   startOver: "Start over",
 } as const;
 
+/** The screens around the questions (screens file section 1). */
 export const SCREENS = {
   welcomeTitle: "Fearfully & Wonderfully Wired",
   welcomeVerse: "\"I will praise thee; for I am fearfully and wonderfully made: marvellous are thy works\" (Psalm 139:14)",

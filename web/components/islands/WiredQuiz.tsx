@@ -135,7 +135,7 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
     }
     getBank("k2")
       .then(() => {
-        const d = loadDraft();
+        const d = retake ? null : loadDraft(); // the July retake (its link or its page) never offers the resume
         if (d) { setDraft(d); setStep("resume"); } else setStep("welcome");
       })
       .catch((err) => setStep(err instanceof WiredDark ? "dark" : "welcome"));
@@ -155,14 +155,21 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
     if (!d) return setStep("welcome");
     try {
       const { status, data } = await getBank(d.bank_set);
+      // A busy or failing server is not a reason to lose her answers: say so, keep the draft, let her try again.
+      if (status !== 200) return setError("We could not load the questions. Please check your connection and try again.");
       const b = data as unknown as PublicBank;
       // The question set changed since she started: her answers no longer fit it, so she starts over.
-      if (status !== 200 || b.version !== d.bank_version) { clearDraft(); setDraft(null); return setStep("welcome"); }
+      if (b.version !== d.bank_version) { clearDraft(); setDraft(null); return setStep("welcome"); }
       setBank(b);
       setNickname(d.nickname); setGrade(d.grade); setPlanYear(d.plan_year);
       setScenarios(d.scenarios as Record<string, MomentAnswer>); setFrequency(d.frequency); setFamily(d.family);
       setRanking(d.ranking); setSkippedRanking(d.skipped_ranking); setStartedAt(d.started_at);
-      setI(d.i); setStep(d.step);
+      // The v2 tie-breaker/portrait answers are not kept, so a v2 draft saved at the email step goes back to that step.
+      const step: DraftStep = d.step === "email" && b.answering === "most_least" ? "v2" : d.step;
+      // Hold i inside the step (a later release could have fewer family questions or moments).
+      const max = step === "scenario" ? b.scenarios.length : step === "frequency" ? b.frequency.length : step === "family" ? FAMILY_QUESTIONS.length : 1;
+      setI(d.i < max ? d.i : 0);
+      setStep(step);
     } catch (err) {
       if (err instanceof WiredDark) return setStep("dark");
       setError("We could not load the questions. Please check your connection and try again.");
@@ -220,7 +227,7 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
       if (childId && status === 404 && (data as { error?: string }).error === "unknown_child") ({ status, data } = await submitQuiz(payload));
       if (status === 200 || status === 409) { try { window.sessionStorage.removeItem(RETAKE_KEY); } catch { /* nothing kept */ } }
       // Saved (or already saved, or queued for the replay on a 502): the unfinished copy on her device goes.
-      if (status === 200 || status === 409 || status === 502) clearDraft();
+      if (status === 200 || status === 409 || (status === 502 && (data as { saved?: boolean }).saved === true)) clearDraft();
       const token = (data as { token?: string }).token;
       if ((status === 200 || status === 409) && token) {
         keepResultsToken(token); // never replaces a family-wide link saved on this device

@@ -9,7 +9,7 @@
 
 export const DRAFT_KEY = "eden_wired_draft";
 export const DRAFT_VERSION = 1;
-/** A draft older than this is dropped (a shared family computer should not hold a child's answers for long). */
+/** A draft whose quiz was started longer ago than this is dropped (a shared family computer should not hold a child's answers for long). */
 export const DRAFT_MAX_AGE_DAYS = 14;
 
 /** The steps a draft can resume at. The v2 tie-breaker/portrait step restarts from its first tap (a few taps). */
@@ -55,7 +55,8 @@ export function loadDraft(now: Date = new Date()): QuizDraft | null {
   if (!raw) return null;
   try {
     const d = JSON.parse(raw) as QuizDraft;
-    const age = now.getTime() - Date.parse(d.saved_at);
+    // From when she started the quiz (not her last answer), so 14 days is 14 days; saved_at if no start time.
+    const age = now.getTime() - Date.parse(d.started_at ?? d.saved_at);
     const ok = d.v === DRAFT_VERSION && Number.isFinite(age) && age >= 0 && age <= DRAFT_MAX_AGE_DAYS * 86_400_000
       && (DRAFT_STEPS as readonly string[]).includes(d.step) && Number.isInteger(d.i) && d.i >= 0
       && typeof d.nickname === "string" && d.nickname.trim().length > 0 && d.nickname.length <= 40
