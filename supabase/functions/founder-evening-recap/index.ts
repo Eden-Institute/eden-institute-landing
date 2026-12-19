@@ -47,6 +47,7 @@ import { pgrstFetch } from '../_shared/pgrst-retry.ts';
 import { escapeHtml } from '../_shared/html-escape.ts';
 import { claimRun, RECAP_RUNS } from '../_shared/digest-run-claim.ts';
 import { recapWindowStart } from '../_shared/recap-window.ts';
+import { broadcastIdsToName, recapEmailLabel } from '../_shared/recap-email-label.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -155,7 +156,7 @@ interface OrderRow {
   order_number: string | null;
   created_at: string;
 }
-interface EventRow { event_type: string; recipient: string; email_key: string | null; campaign: string | null }
+interface EventRow { event_type: string; recipient: string; email_key: string | null; campaign: string | null; broadcast_id: string | null }
 interface QueueRow { sequence_position: number; status: string }
 interface SignupRow { entry_funnel: string | null }
 
@@ -247,8 +248,26 @@ Deno.serve(async (req) => {
 
     // 2. Email events that day.
     const events = await fetchAllPages<EventRow>(
-      `/rest/v1/email_events?select=event_type,recipient,email_key,campaign&occurred_at=gte.${enc}${before('occurred_at')}`,
+      `/rest/v1/email_events?select=event_type,recipient,email_key,campaign,broadcast_id:raw->data->>broadcast_id&occurred_at=gte.${enc}${before('occurred_at')}`,
     );
+    // 2b. The name of each list email (Resend Broadcast) among them. Best effort: a failed read shows the short id.
+    const broadcastNames = new Map<string, string>();
+    for (const id of broadcastIdsToName(events)) {
+      try {
+        const r = await fetch(`https://api.resend.com/broadcasts/${encodeURIComponent(id)}`, {
+          headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (r.ok) {
+          const b = await r.json() as { name?: string | null };
+          if (b.name) broadcastNames.set(id, b.name);
+        } else {
+          await r.body?.cancel();
+        }
+      } catch (err) {
+        console.error('founder-evening-recap: Broadcast name read failed', id, err instanceof Error ? err.message : String(err));
+      }
+    }
     // 3. Sends that day, keyed by sequence position.
     const sent = await fetchAllPages<QueueRow>(
       `/rest/v1/launch_email_queue?select=sequence_position,status&sent_at=gte.${enc}${before('sent_at')}&status=eq.sent`,
@@ -268,7 +287,7 @@ Deno.serve(async (req) => {
     // ── Aggregate email performance per key ──
     const keys = new Map<string, { openEvents: number; openers: Set<string>; clickEvents: number; clickers: Set<string> }>();
     for (const e of events) {
-      const k = e.email_key ?? '(untagged)';
+      const k = recapEmailLabel(e, broadcastNames);
       let row = keys.get(k);
       if (!row) { row = { openEvents: 0, openers: new Set(), clickEvents: 0, clickers: new Set() }; keys.set(k, row); }
       if (e.event_type === 'opened') { row.openEvents++; row.openers.add(e.recipient); }
