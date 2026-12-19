@@ -5588,6 +5588,10 @@ export type Database = {
         Args: { p_cta: string; p_lookup_key?: string; p_path?: string }
         Returns: undefined
       }
+      record_cta_seen: {
+        Args: { p_cta: string; p_path?: string }
+        Returns: undefined
+      }
       record_page_view: {
         Args: {
           p_path: string
