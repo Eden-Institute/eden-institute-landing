@@ -18,6 +18,7 @@ import {
   rankCurricula,
   resolveRanking,
   ROC_WEIGHTS,
+  orderTies,
   siblingsComponent,
   subjectGain,
   toMatchCurriculum,
@@ -269,4 +270,13 @@ Deno.test('🛑 tie-break never reads affiliate fields: flipping them leaves tie
   const plain = rankCurricula(input(base.map(toMatchCurriculum)));
   const flipped = rankCurricula(input(base.map((r, i) => toMatchCurriculum({ ...r, is_affiliate: i === 1, affiliate_url: i === 1 ? 'https://aff.example/x' : null }))));
   assertEquals(flipped.matches.map((m) => m.id), plain.matches.map((m) => m.id));
+});
+
+Deno.test('tie-break: a NaN score never hangs the list (it stands alone); a repeated domain counts once', () => {
+  const cs = [row({ id: 'a', name: 'A' }), row({ id: 'b', name: 'B' })].map(toMatchCurriculum);
+  const mk = (id: string, score: number) => ({ id, name: id, score, components: {} as never, contributions: {} as never, because: [], served_top3: [] });
+  const out = orderTies([mk('a', Number.NaN), mk('b', 0.5)], (id) => cs.find((c) => c.id === id)!, CHILD);
+  assertEquals(out.length, 2);
+  const twice = { domains_served: ['maker', 'maker'] as Domain[] };
+  assertEquals(wholeWiringFit(twice, CHILD), wholeWiringFit({ domains_served: ['maker'] }, CHILD));
 });

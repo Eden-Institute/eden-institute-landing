@@ -331,7 +331,7 @@ export function subjectGain(subjects: readonly string[], covered: ReadonlySet<st
 export function wholeWiringFit(c: Pick<MatchCurriculum, 'domains_served'>, scores: Scores): number {
   const total = DOMAINS.reduce((s, d) => s + (scores[d] ?? 0), 0);
   if (total <= 0) return 0;
-  return c.domains_served.reduce((s, d) => s + (scores[d] ?? 0), 0) / total;
+  return [...new Set(c.domains_served)].reduce((s, d) => s + (scores[d] ?? 0), 0) / total;
 }
 
 /**
@@ -348,7 +348,9 @@ export function orderTies(matches: Match[], curriculumOf: (id: string) => MatchC
   const out: Match[] = [];
   const covered = new Set<string>();
   for (let i = 0; i < byScore.length;) {
-    let j = i;
+    // j starts one past i, so a group always has its first item and the loop always moves on (a NaN score, which
+    // equals nothing, is then a group of one instead of a loop that never ends; review 2026-12-18).
+    let j = i + 1;
     while (j < byScore.length && byScore[j].score === byScore[i].score) j++;
     const group = byScore.slice(i, j);
     while (group.length) {
