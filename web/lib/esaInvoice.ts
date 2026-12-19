@@ -35,7 +35,7 @@ export const ESA_CHOICES: Record<EsaChoice, { label: string; detail: string; cen
   },
   notebook: {
     label: "Sprouts (grades K-2) Extra Student Notebook",
-    detail: "For a child who shares a brother's or sister's Sprouts set. Shipping included.",
+    detail: "One write-in notebook for one child. Add it with the printed set for the same grades. Shipping included.",
     cents: 3999,
     printed: true,
     band: "sprouts",
@@ -56,7 +56,7 @@ export const ESA_CHOICES: Record<EsaChoice, { label: string; detail: string; cen
   },
   sdl_nb: {
     label: "Seedlings (grades 3-5) Extra Student Notebook",
-    detail: "For a child who shares a brother's or sister's Seedlings set. Shipping included.",
+    detail: "One write-in notebook for one child. Add it with the printed set for the same grades. Shipping included.",
     cents: 3999,
     printed: true,
     band: "seedlings",
