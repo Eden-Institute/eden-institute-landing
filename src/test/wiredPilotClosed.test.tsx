@@ -36,6 +36,14 @@ beforeEach(() => { localStorage.clear(); sessionStorage.clear(); window.history.
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe("tester sign-ups after the launch", () => {
+  it("every closed-page word is in the approved snapshot (Wired_Quiz_Pilot_Pieces.md section 13), word for word", async () => {
+    const { readFileSync } = await import("node:fs");
+    const doc = readFileSync("docs/wired-copy/Wired_Quiz_Pilot_Pieces.md", "utf8");
+    for (const line of [PILOT_CLOSED_COPY.line, PILOT_CLOSED_COPY.button, ...Object.values(PILOT_RESEND_COPY).filter((v) => v !== PILOT_RESEND_COPY.error)]) {
+      expect(doc, line).toContain(line);
+    }
+  });
+
   it("the approved words, exactly", () => {
     expect(PILOT_CLOSED_COPY).toEqual({ line: "Tester spots are closed now that the quiz is open to everyone.", button: "Take the quiz", href: "/wired" });
     expect(PILOT_CLOSED_COPY.href).not.toMatch(/utm_/);

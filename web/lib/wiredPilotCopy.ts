@@ -53,7 +53,8 @@ export const PILOT_CLOSED_COPY = {
 } as const;
 
 /** Under the closed line: a picked tester who lost her "You're in" email asks for it again (the launch keeps that
- *  re-send). DRAFT, Lane 2 2026-12-18: waits for Camila's OK at the 1/13 QA check. The done line reads the same
+ *  re-send). APPROVED word for word: Camila 2026-12-18 ~18:00 CT in the NP chat, "Use as written" (all 4 lines shown
+ *  to her). Snapshot: docs/wired-copy/Wired_Quiz_Pilot_Pieces.md section 13. The done line reads the same
  *  whether or not the address is a tester, on purpose (the page must not reveal who is). */
 export const PILOT_RESEND_COPY = {
   ask: "Already one of our testers and lost your link?",
