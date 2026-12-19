@@ -48,6 +48,13 @@ interface BeaconOptions {
 }
 
 const MAX_PER_PAGE = 5;
+/**
+ * A call that never connected is reported only if the page is still open this long afterwards (2026-12-18). Tapping a
+ * link cancels the page's calls in flight BEFORE pagehide fires, so without the wait a visitor leaving mid-quiz read as
+ * "wired-next could not be reached" in the Lead Digest (client_errors 12/18 15:32 UTC: the page view of /why-eden came
+ * 1 s later; nothing reached the server). If the page is gone, the timer never runs and nothing is sent.
+ */
+export const LEAVE_GRACE_MS = 1500;
 const IGNORED_MESSAGES = [/^script error\.?$/i, /resizeobserver loop/i, /__firefox__/];
 
 /** The edge function a URL calls, when it is one of OUR functions; otherwise null. */
@@ -184,7 +191,10 @@ export function installClientErrorBeacon({ supabaseUrl, key }: BeaconOptions): v
     } catch (err) {
       const aborted = err instanceof DOMException && err.name === "AbortError";
       if (!aborted && !leaving && document.visibilityState === "visible") {
-        send({ kind: "function", fn, status: 0, message: `${fn} could not be reached` });
+        const report: ClientErrorReport = { kind: "function", fn, status: 0, message: `${fn} could not be reached` };
+        window.setTimeout(() => {
+          if (!leaving && document.visibilityState === "visible") send(report);
+        }, LEAVE_GRACE_MS);
       }
       throw err;
     }
