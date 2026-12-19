@@ -21,12 +21,13 @@ const root = join(__dirname, "..", "..");
 const source = (p: string) => readFileSync(join(root, p), "utf8");
 
 describe("src/lib/navLinks.ts", () => {
-  it("holds the header links the Astro header carried on 2026-09-15", () => {
+  it("holds the header links the Astro header carried on 2026-09-15, plus the Wired Quiz link since the 1/20 launch", () => {
     expect(NAV_LINKS.map((l) => [l.label, l.href])).toEqual([
       ["Homeschool Curriculum", "/homeschool"],
       ["Freebies", "/freebies"],
       ["Guides", "/learn"],
       ["Curriculum Finder", "/curriculum-finder"],
+      ["Wired Quiz", "/wired?p=header"],
       ["Adult Resources", "/back-to-eden"],
       ["Herb Reference App", "/apothecary"],
       ["Contact", "/contact"],

@@ -1,14 +1,15 @@
 // Fearfully & Wonderfully Wired, W12: /wired/pilot (spec section 13, answer 33). DARK: wired-pilot answers
 // pilot_closed until Camila approves the pilot launch (WIRED_PILOT_OPEN), so a visitor sees one plain line.
 //   - A selected tester (her results token on this device): her ladder, the next survey, the 30-day retake.
-//   - Everyone else: the approved application.
+//   - Everyone else: the approved application, or, since the public launch (wired-pilot answers applications_closed),
+//     her approved closed line + "Take the quiz" (PILOT_CLOSED_COPY).
 // Copy: web/lib/wiredPilotCopy.ts (approved, word for word) + the quiz's approved approach list and bank text.
 // No child data reaches analytics: the page sends answers only to wired-pilot. client:only.
 
 import { useEffect, useMemo, useState } from "react";
 import { getBank, pilot, RESULTS_KEY, savedResultsToken, WiredDark, writeStore } from "../../lib/wiredApi";
 import { FAMILY_QUESTIONS } from "../../lib/wiredCopy";
-import { CHAPTERS_COPY, PICKED_COPY, PILOT, pilotThanks, SURVEYS, type Q } from "../../lib/wiredPilotCopy";
+import { CHAPTERS_COPY, PICKED_COPY, PILOT, PILOT_CLOSED_COPY, PILOT_RESEND_COPY, pilotThanks, SURVEYS, type Q } from "../../lib/wiredPilotCopy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import WiredNotOpen from "./WiredNotOpen";
 import WiredMoment, { type MomentAnswer } from "./WiredMoment";
@@ -25,14 +26,48 @@ const choice = "w-full text-left font-body text-base rounded-md border px-4 py-3
 const choiceStyle = (on: boolean) => ({ borderColor: "hsl(var(--eden-gold) / 0.6)", backgroundColor: on ? "hsl(var(--eden-cream))" : "transparent" });
 const APPROACH = FAMILY_QUESTIONS.find((q) => q.key === "approach")!;
 
-interface Status { selected: boolean; child?: { id: string; nickname: string; grade: number } | null; next?: string; opens_at?: string | null; retake_needed?: boolean; chapters?: (1 | 4)[] }
+interface Status { selected: boolean; applications_closed?: boolean; child?: { id: string; nickname: string; grade: number } | null; next?: string; opens_at?: string | null; retake_needed?: boolean; chapters?: (1 | 4)[] }
 interface PublicBank { version: string; answering?: "most_least"; instructions: string; frequency_stem: string; scale: { labels: string[] }; scenarios: { id: string; prompt: string; options: { id: string; text: string }[] }[]; frequency: { id: string; text: string }[] }
+
+function ApplyClosed() {
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState<"form" | "sending" | "done">("form");
+  const [err, setErr] = useState<string | null>(null);
+  async function resend() {
+    setErr(null); setState("sending");
+    try {
+      const { status } = await pilot({ action: "resend", email });
+      if (status === 200) return setState("done");
+      setErr(status === 429 ? "Please try again a little later." : status === 400 ? "Please check your email and try again." : PILOT_RESEND_COPY.error);
+    } catch {
+      setErr(PILOT_RESEND_COPY.error);
+    }
+    setState("form");
+  }
+  return (
+    <>
+      <p className="text-lg mb-6" role="status">{PILOT_CLOSED_COPY.line}</p>
+      <a href={PILOT_CLOSED_COPY.href} className={btn} style={forest}>{PILOT_CLOSED_COPY.button}</a>
+      <div className="mt-10 pt-6 border-t" style={fs}>
+        <p className="mb-2">{PILOT_RESEND_COPY.ask}</p>
+        {state === "done" ? <p role="status">{PILOT_RESEND_COPY.done}</p> : (
+          <>
+            <label htmlFor="p-resend" className="block text-sm">{PILOT_RESEND_COPY.label}</label>
+            <input id="p-resend" type="email" autoComplete="email" className={field} style={fs} value={email} onChange={(e) => setEmail(e.target.value)} />
+            {err && <p className="mt-2 text-sm" role="alert">{err}</p>}
+            <button type="button" className={`${btn} mt-3 border`} style={fs} disabled={!email.trim() || state === "sending"} onClick={() => void resend()}>{PILOT_RESEND_COPY.button}</button>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
 
 function Apply() {
   const [f, setF] = useState<Record<string, string>>({ kids: "1" });
   const [kids, setKids] = useState<{ nickname: string; grade: string }[]>([{ nickname: "", grade: "" }]);
   const [commit, setCommit] = useState(false);
-  const [state, setState] = useState<"form" | "sending" | "done">("form");
+  const [state, setState] = useState<"form" | "sending" | "done" | "closed">("form");
   const [err, setErr] = useState<string | null>(null);
   // Picked on the spot (2026-12-12): her quiz link goes to this address, never to this screen.
   const [picked, setPicked] = useState<false | "now" | "earlier">(false);
@@ -50,7 +85,8 @@ function Apply() {
         children: kids.map((k) => ({ nickname: k.nickname, grade: Number(k.grade) })), commitment: commit, attribution,
       });
       if (status === 200) {
-        const d = data as { picked?: boolean; sent_earlier?: boolean };
+        const d = data as { picked?: boolean; sent_earlier?: boolean; applications_closed?: boolean };
+        if (d.applications_closed === true) return setState("closed");
         setPicked(d.picked !== true ? false : d.sent_earlier === true ? "earlier" : "now");
         return setState("done");
       }
@@ -61,6 +97,7 @@ function Apply() {
     setState("form");
   }
 
+  if (state === "closed") return <ApplyClosed />;
   if (state === "done" && picked) {
     return (
       <>
@@ -214,7 +251,7 @@ function Chapters({ token, chapters }: { token: string; chapters: (1 | 4)[] }) {
 export default function WiredPilot() {
   const [token] = useState(() => takeToken());
   const [status, setStatus] = useState<Status | null>(null);
-  const [view, setView] = useState<"loading" | "apply" | "tester" | "closed">("loading");
+  const [view, setView] = useState<"loading" | "apply" | "full" | "tester" | "closed">("loading");
   const [msg, setMsg] = useState<string | null>(null);
   const [top3, setTop3] = useState<string[]>([]);
 
@@ -224,9 +261,11 @@ export default function WiredPilot() {
         const { status: st, data } = await pilot({ action: "status", token });
         if (st === 404) return setView("closed");
         if (st === 200 && (data as unknown as Status).selected) { setStatus(data as unknown as Status); return setView("tester"); }
+        if (st === 200 && (data as unknown as Status).applications_closed) return setView("full");
       } else {
-        const { status: st } = await pilot({ action: "status", token: "" });
+        const { status: st, data } = await pilot({ action: "status", token: "" });
         if (st === 404) return setView("closed");
+        if (st === 200 && (data as unknown as Status).applications_closed) return setView("full");
       }
       setView("apply");
     } catch (e) {
@@ -249,6 +288,7 @@ export default function WiredPilot() {
   if (view === "loading") return card(<p>Loading...</p>);
   if (view === "closed") return <WiredNotOpen />;
   if (view === "apply") return card(<Apply />);
+  if (view === "full") return card(<ApplyClosed />);
   if (!child) return card(<p><a className="underline" href="/wired">Take the quiz</a> for one of your children first, on this device.</p>);
   const gifts = token && status?.chapters?.length ? <Chapters token={token} chapters={status.chapters} /> : null;
   if (msg) return card(<>{gifts}<p className="text-lg">{msg}</p></>);

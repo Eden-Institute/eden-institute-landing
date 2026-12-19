@@ -7,6 +7,12 @@
 //                                              while it is still 'applied'). Rate limited 10 per IP an hour.
 //                                              Since 2026-12-12 a NEW applicant with room in her group is picked at
 //                                              once: {picked: true}, and her quiz link is EMAILED at once (applyToPilot, _shared/wired-pilot.ts).
+//   Since the public launch (WIRED_ENABLED = "true"), sign-ups are CLOSED to new addresses: 'apply' answers
+//   {ok: true, applications_closed: true} and writes nothing, unless the address is a picked tester (her email again).
+//   {action: 'resend', email}                  a picked tester who lost her "You're in" email (the page offers it under
+//                                              the closed line): sent again if she has not finished a quiz. The answer is
+//                                              the SAME {ok: true} whether or not the address is a tester, so it cannot be
+//                                              used to learn who is. Shares apply's 10-per-IP-an-hour limit.
 //   {action: 'status', token}                  her pilot state: selected?, each child's ladder step, next survey,
 //                                              when it opens, whether the retake quiz is due.
 //   {action: 'survey', token, child_id, kind, answers}   records a survey and gives its reward.
@@ -16,7 +22,7 @@
 // Tokens are her results token (family id). Only a SELECTED tester can take surveys or the retake.
 
 import { bumpRateBucket, clientIp } from "../_shared/rate-bucket.ts";
-import { applyToPilot, nextStep, parseApplication, selectedPilot, submitRetake, submitSurvey, SURVEY_ORDER, type SurveyKind } from "../_shared/wired-pilot.ts";
+import { applyToPilot, cleanPilotEmail, nextStep, parseApplication, pickedForResend, pilotApplicationsClosed, selectedPilot, submitRetake, submitSurvey, SURVEY_ORDER, type SurveyKind } from "../_shared/wired-pilot.ts";
 import { cleanAnswers, cleanAttribution, cleanStartedAt } from "../_shared/wired-submit-core.ts";
 import { type Db, pg } from "../_shared/wired-submit-flow.ts";
 import { availableChapters, signChapter, type ChapterNo } from "../_shared/wired-pilot-chapters.ts";
@@ -57,13 +63,28 @@ Deno.serve(async (req) => {
   const db: Db = { url: Deno.env.get("SUPABASE_URL") ?? "", key: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" };
 
   try {
+    if (body.action === "resend") {
+      const ip = clientIp(req);
+      const n = ip ? await bumpRateBucket({ supabaseUrl: db.url, serviceKey: db.key, key: `wired_pilot:ip:${ip}`, windowSeconds: 3600 }) : null;
+      if ((n ?? 0) > 10) return wiredJson(429, { error: "too_many" });
+      const email = cleanPilotEmail(body.email);
+      if (!email) return wiredJson(400, { error: "invalid", fields: ["email"] });
+      const id = await pickedForResend(db, email);
+      if (id) {
+        const mail = await resendSelectionEmail(db, id, { resendKey: Deno.env.get("RESEND_API_KEY") ?? "", from: FROM, replyTo: REPLY_TO });
+        if (mail === "failed") return wiredJson(502, { error: "try_again" });
+      }
+      return wiredJson(200, { ok: true });
+    }
+
     if (body.action === "apply") {
       const ip = clientIp(req);
       const n = ip ? await bumpRateBucket({ supabaseUrl: db.url, serviceKey: db.key, key: `wired_pilot:ip:${ip}`, windowSeconds: 3600 }) : null;
       if ((n ?? 0) > 10) return wiredJson(429, { error: "too_many" });
       const parsed = parseApplication(body);
       if (!parsed.ok) return wiredJson(400, { error: "invalid", fields: parsed.errors });
-      const out = await applyToPilot(db, parsed.value, cleanAttribution(body.attribution));
+      const out = await applyToPilot(db, parsed.value, cleanAttribution(body.attribution), new Date(), { closed: pilotApplicationsClosed() });
+      if (out.closed) return wiredJson(200, { ok: true, applications_closed: true });
       // Never her pass: the quiz link goes to her inbox only (see applyToPilot).
       if (out.picked) runInBackground(kickWiredPdf(db));
       if (out.again) {
@@ -74,14 +95,16 @@ Deno.serve(async (req) => {
       return wiredJson(200, out.picked ? { ok: true, picked: true } : { ok: true });
     }
 
+    // Closed (launch): anyone who is not a picked tester sees the closed line on /wired/pilot, saved results or not.
+    const closed = { selected: false, applications_closed: true } as const;
     const grant = await verifyWiredToken(body.token, "results");
-    if (!grant) return wiredJson(401, { error: "invalid_or_expired_link" });
+    if (!grant) return body.action === "status" && pilotApplicationsClosed() ? wiredJson(200, closed) : wiredJson(401, { error: "invalid_or_expired_link" });
     const fam = (await pg<{ email: string }[]>(db, `wired_families?id=eq.${grant.familyId}&select=email&limit=1`))?.[0];
-    if (!fam) return wiredJson(404, { error: "not_found" });
+    if (!fam) return body.action === "status" && pilotApplicationsClosed() ? wiredJson(200, closed) : wiredJson(404, { error: "not_found" });
     const selected = await selectedPilot(db, fam.email);
 
     if (body.action === "status") {
-      if (!selected) return wiredJson(200, { selected: false });
+      if (!selected) return wiredJson(200, pilotApplicationsClosed() ? closed : { selected: false });
       // 2026-12-15: a one-child link sees its own child only (_shared/wired-link-scope.ts).
       const kids = (await pg<{ id: string; nickname: string; grade: number }[]>(db,
         `wired_children?family_id=eq.${grant.familyId}&removed_at=is.null&unlocked_via=not.is.null${grant.childId ? `&id=eq.${grant.childId}` : ""}&select=id,nickname,grade&order=created_at.asc`)) ?? [];
@@ -118,7 +141,7 @@ Deno.serve(async (req) => {
       const out = await submitRetake(db, grant.familyId, kid.id, body.bank_version, answers, new Date(), cleanStartedAt(body.started_at));
       return wiredJson(out.status === "ok" || out.status === "already" ? 200 : out.status === "not_yet" ? 409 : 400, out);
     }
-    return wiredJson(400, { error: "action must be apply, status, survey or retake" });
+    return wiredJson(400, { error: "action must be apply, resend, status, survey or retake" });
   } catch (err) {
     console.error("wired-pilot:", err instanceof Error ? err.message : String(err));
     return wiredJson(500, { error: "could_not_save" });

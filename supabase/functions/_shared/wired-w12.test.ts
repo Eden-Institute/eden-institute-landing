@@ -212,3 +212,57 @@ Deno.test("picked and applies again: `again` only while no quiz is finished; dec
     assertEquals(writes, 0);
   }
 });
+
+// Public launch (Camila's tap 2026-12-16 15:28 CT, "Close, use that line"): sign-ups close to new addresses once
+// WIRED_ENABLED is exactly "true"; picked testers keep their lost-email re-send.
+Deno.test("launch: sign-ups are closed only when WIRED_ENABLED is exactly 'true'", async () => {
+  const { pilotApplicationsClosed } = await import("./wired-pilot.ts");
+  for (const [v, want] of [[undefined, false], ["", false], ["false", false], ["TRUE", false], ["true", true]] as const) {
+    assertEquals(pilotApplicationsClosed((k) => (k === "WIRED_ENABLED" ? v : undefined)), want, String(v));
+  }
+});
+
+Deno.test("launch: closed = a new address, or one that applied/declined/withdrew, is NOT written or picked", async () => {
+  for (const existing of [undefined, ...["applied", "declined", "withdrawn"].map((status) => ({ id: "11111111-1111-4111-8111-111111111111", status }))]) {
+    const writes = applyWorld({ existing, selected: [], autoToday: 0 }); // room + picks left: would be picked if open
+    assertEquals(await applyToPilot(DB2, APP(["K-2"]), null, new Date(), { closed: true }), { picked: false, closed: true }, existing?.status ?? "new");
+    assertEquals(writes.length, 0, existing?.status ?? "new");
+  }
+});
+
+Deno.test("launch: closed, a picked tester who lost her email still gets it again (unchanged); open = today's behaviour", async () => {
+  const ID = "11111111-1111-4111-8111-111111111111";
+  globalThis.fetch = ((input: string | URL, init: RequestInit = {}) => {
+    if ((init.method ?? "GET") !== "GET") throw new Error("no write expected");
+    const url = String(input);
+    const v = url.includes("wired_families?") ? [] : url.includes("wired_sessions?") ? [] : [{ id: ID, status: "selected" }];
+    return Promise.resolve(new Response(JSON.stringify(v), { status: 200 }));
+  }) as typeof fetch;
+  assertEquals(await applyToPilot(DB2, APP(["K-2"]), null, new Date(), { closed: true }), { picked: false, again: ID });
+  const writes = applyWorld({ selected: [], autoToday: 0 });
+  assertEquals(await applyToPilot(DB2, APP(["K-2"]), null, new Date(), { closed: false }), { picked: true });
+  assertEquals(writes.length, 1);
+});
+
+Deno.test("launch re-send: cleanPilotEmail trims, lower-cases and refuses junk", async () => {
+  const { cleanPilotEmail } = await import("./wired-pilot.ts");
+  assertEquals(cleanPilotEmail("  Sarah@Example.COM "), "sarah@example.com");
+  for (const bad of ["", "sarah", "a@b", 42, null, undefined, `${"x".repeat(250)}@example.com`]) assertEquals(cleanPilotEmail(bad), null, String(bad));
+});
+
+Deno.test("launch re-send: only a PICKED tester who has not finished a quiz gets an id; nothing is written", async () => {
+  const { pickedForResend } = await import("./wired-pilot.ts");
+  const ID = "11111111-1111-4111-8111-111111111111";
+  for (const [selected, finished, want] of [[true, false, ID], [true, true, null], [false, false, null]] as const) {
+    const urls: string[] = [];
+    globalThis.fetch = ((input: string | URL, init: RequestInit = {}) => {
+      if ((init.method ?? "GET") !== "GET") throw new Error("no write expected");
+      const url = String(input); urls.push(url);
+      const v = url.includes("wired_pilot_applications?") ? (selected ? [{ id: ID, status: "selected" }] : [])
+        : url.includes("wired_families?") ? [{ id: "f1" }] : url.includes("wired_sessions?") ? (finished ? [{ id: "s1" }] : []) : [];
+      return Promise.resolve(new Response(JSON.stringify(v), { status: 200 }));
+    }) as typeof fetch;
+    assertEquals(await pickedForResend(DB2, "sarah@example.com"), want, `${selected} ${finished}`);
+    assert(urls[0].includes("status=eq.selected")); // never an applied / declined / withdrawn row
+  }
+});

@@ -44,6 +44,26 @@ export const PICKED_COPY = {
   missingEarlier: "Don't see it? Check your spam or promotions folder.",
 } as const;
 
+/** Tester sign-ups closed at the public launch. APPROVED word for word: Camila's tap 2026-12-16 15:28 CT in the NP chat,
+ *  "Close, use that line". The button goes to /wired (internal link, no UTM). Shown to anyone who is not a picked tester. */
+export const PILOT_CLOSED_COPY = {
+  line: "Tester spots are closed now that the quiz is open to everyone.",
+  button: "Take the quiz",
+  href: "/wired",
+} as const;
+
+/** Under the closed line: a picked tester who lost her "You're in" email asks for it again (the launch keeps that
+ *  re-send). APPROVED word for word: Camila 2026-12-18 ~18:00 CT in the NP chat, "Use as written" (all 4 lines shown
+ *  to her). Snapshot: docs/wired-copy/Wired_Quiz_Pilot_Pieces.md section 13. The done line reads the same
+ *  whether or not the address is a tester, on purpose (the page must not reveal who is). */
+export const PILOT_RESEND_COPY = {
+  ask: "Already one of our testers and lost your link?",
+  label: "Your email",
+  button: "Send my link again",
+  done: "If you're one of our testers, your link is on its way to that email. Check your spam or promotions folder too.",
+  error: "We could not send it. Please try again.",
+} as const;
+
 /** The thank-you line: the approved sentence with her date, or (until she gives one) the same sentence without it. */
 export function pilotThanks(): string {
   return PILOT_REPLY_BY ? PILOT.thanksWithDate.replace("[date]", PILOT_REPLY_BY) : PILOT.thanksWithDate.replace(" by [date]", "");

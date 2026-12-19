@@ -130,8 +130,8 @@ describe("the Wired quiz gate (WIRED_IS_PUBLIC)", () => {
     expect(m.howItFits).toBe(GUIDE_COPY.howItFitsLine("math book"));
   });
 
-  it("the live switch is still off (flip it only on launch day, with /wired going indexable)", () => {
-    expect(WIRED_IS_PUBLIC).toBe(false);
+  it("the live switch is ON since the Wired launch (Wed 2027-01-20), with /wired indexable", () => {
+    expect(WIRED_IS_PUBLIC).toBe(true);
   });
 
   it("the page source gates every quiz line on WIRED_IS_PUBLIC", () => {
