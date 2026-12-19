@@ -15,6 +15,9 @@
 // Rules kept: questions come from wired-bank with no scoring keys; scoring happens on the server
 // only; no child data goes to analytics (rule 7: the only event is "wired_start", with no child
 // detail); answers stay in memory until submit; if saving fails the page says so (approved line).
+// 2026-12-18 (Camila, NP chat, "Both fixes"): while she answers, the quiz is ALSO kept on her device (web/lib/wiredDraft.ts,
+// localStorage only, never sent, no email), so a mom who leaves mid-quiz gets "Welcome back! ..." with Pick up / Start
+// over (RESUME, approved words). Cleared when the quiz is saved or she starts over. Never for the July retake.
 // Copy: web/lib/wiredCopy.ts (approved, word for word, incl. the welcome screen and child step
 // approved 2026-11-19 2:19 PM CT) + the bank's own approved text.
 // client:only (reads localStorage and the address bar).
@@ -29,12 +32,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { trackCta } from "@/lib/trackCta";
 import { getBank, getRetake, keepResultsToken, RETAKE_KEY, submitQuiz, WiredDark } from "../../lib/wiredApi";
-import { FAMILY_INTRO, FAMILY_QUESTIONS, LINK_SCOPE, LINK_SCOPE_PREVIOUS_YEAR, RANKING, RESULTS, SCREENS, fill } from "../../lib/wiredCopy";
+import { FAMILY_INTRO, FAMILY_QUESTIONS, LINK_SCOPE, LINK_SCOPE_PREVIOUS_YEAR, RANKING, RESULTS, RESUME, SCREENS, fill } from "../../lib/wiredCopy";
+import { clearDraft, DRAFT_STEPS, type DraftStep, loadDraft, type QuizDraft, saveDraft } from "../../lib/wiredDraft";
 import WiredNotOpen from "./WiredNotOpen";
 import WiredMoment, { type MomentAnswer } from "./WiredMoment";
 import WiredV2Steps, { type V2Extra } from "./WiredV2Steps";
 
-type Step = "checking" | "welcome" | "child" | "scenario" | "frequency" | "family" | "ranking" | "v2" | "email" | "saving" | "saved_later" | "already" | "dark" | "error";
+type Step = "checking" | "resume" | "welcome" | "child" | "scenario" | "frequency" | "family" | "ranking" | "v2" | "email" | "saving" | "saved_later" | "already" | "dark" | "error";
 
 interface PublicBank {
   version: string;
@@ -106,6 +110,7 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
   const [error, setError] = useState<string | null>(null);
   // A repeat for a child from an EARLIER school year (wired-submit this_year: false): the line without "this school year".
   const [earlierYear, setEarlierYear] = useState(false);
+  const [draft, setDraft] = useState<QuizDraft | null>(null);
   const name = nickname.trim() || "your child";
   const oneChild = family.kids === "1";
   const rankOptions = useMemo(() => RANKING.options.filter(([code]) => !(oneChild && code === "siblings")), [oneChild]);
@@ -129,9 +134,47 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
       return;
     }
     getBank("k2")
-      .then(() => setStep("welcome"))
+      .then(() => {
+        const d = loadDraft();
+        if (d) { setDraft(d); setStep("resume"); } else setStep("welcome");
+      })
       .catch((err) => setStep(err instanceof WiredDark ? "dark" : "welcome"));
   }, [retake]);
+
+  // Keep the unfinished quiz on her device at every answer (never the email; never the July retake).
+  useEffect(() => {
+    if (retake || !bank || grade === null || !(DRAFT_STEPS as readonly string[]).includes(step)) return;
+    saveDraft({
+      step: step as DraftStep, i, nickname: nickname.trim(), grade, plan_year: planYear, bank_set: setForGrade(grade),
+      bank_version: bank.version, scenarios, frequency, family, ranking, skipped_ranking: skippedRanking, started_at: startedAt,
+    });
+  }, [retake, bank, step, i, nickname, grade, planYear, scenarios, frequency, family, ranking, skippedRanking, startedAt]);
+
+  async function pickUp() {
+    const d = draft;
+    if (!d) return setStep("welcome");
+    try {
+      const { status, data } = await getBank(d.bank_set);
+      const b = data as unknown as PublicBank;
+      // The question set changed since she started: her answers no longer fit it, so she starts over.
+      if (status !== 200 || b.version !== d.bank_version) { clearDraft(); setDraft(null); return setStep("welcome"); }
+      setBank(b);
+      setNickname(d.nickname); setGrade(d.grade); setPlanYear(d.plan_year);
+      setScenarios(d.scenarios as Record<string, MomentAnswer>); setFrequency(d.frequency); setFamily(d.family);
+      setRanking(d.ranking); setSkippedRanking(d.skipped_ranking); setStartedAt(d.started_at);
+      setI(d.i); setStep(d.step);
+    } catch (err) {
+      if (err instanceof WiredDark) return setStep("dark");
+      setError("We could not load the questions. Please check your connection and try again.");
+    }
+  }
+
+  function startOver() {
+    clearDraft();
+    setDraft(null);
+    setError(null);
+    setStep("welcome");
+  }
 
   async function start() {
     trackCta("wired_start");
@@ -176,6 +219,8 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
       // it the plain way.
       if (childId && status === 404 && (data as { error?: string }).error === "unknown_child") ({ status, data } = await submitQuiz(payload));
       if (status === 200 || status === 409) { try { window.sessionStorage.removeItem(RETAKE_KEY); } catch { /* nothing kept */ } }
+      // Saved (or already saved, or queued for the replay on a 502): the unfinished copy on her device goes.
+      if (status === 200 || status === 409 || status === 502) clearDraft();
       const token = (data as { token?: string }).token;
       if ((status === 200 || status === 409) && token) {
         keepResultsToken(token); // never replaces a family-wide link saved on this device
@@ -217,6 +262,17 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
     return card(<p className="font-body text-base" role="status" data-wired-already>
       {fill(earlierYear ? LINK_SCOPE_PREVIOUS_YEAR.alreadyHaveResults : LINK_SCOPE.alreadyHaveResults, { name: nickname.trim(), email: email.trim() })}
     </p>);
+  }
+
+  if (step === "resume" && draft) {
+    return card(<>
+      <p className="font-display text-2xl mb-6" role="status">{RESUME.line.replace("[Nickname]", () => draft.nickname)}</p>
+      {error && <p className="text-sm mb-3" role="alert" style={{ color: "hsl(var(--destructive))" }}>{error}</p>}
+      <div className="flex flex-wrap items-center gap-4">
+        <button type="button" className={btn} style={forest} onClick={pickUp}>{RESUME.pickUp}</button>
+        <button type="button" className="text-sm underline" onClick={startOver}>{RESUME.startOver}</button>
+      </div>
+    </>);
   }
 
   if (step === "welcome") {

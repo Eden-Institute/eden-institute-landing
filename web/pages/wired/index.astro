@@ -16,7 +16,9 @@ const meta = {
 };
 ---
 
-<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={!WIRED_IS_PUBLIC}>
+{/* 2026-12-18 (Camila, NP chat, "Both fixes"): while she answers, a logo-only header and no footer links, so nothing
+    pulls her out mid-quiz (a tester lost ~11 minutes of answers to a header link). /wired/results keeps the full site. */}
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={!WIRED_IS_PUBLIC} quizHeader={true} hideFooter={true}>
   <main>
     <WiredQuiz client:only="react" />
   </main>

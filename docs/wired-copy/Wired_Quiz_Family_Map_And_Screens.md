@@ -173,3 +173,11 @@ Then the approved mom's set screens (Wired_Quiz_Mom_Set.md, Part A + Part B, wit
 When she finishes: Thank you! Your complete Family Map is on its way to your inbox.
 
 - 33 = the 12 moments + 9 how-often items (Part A) + the 12 teaching-style lines (Part B). "About 8 minutes" matches the approved Family Map email.
+
+## Resume screen: unfinished quiz (APPROVED by Camila 2026-12-18 ~18:4x CT, NP chat tap "Use as written")
+
+Shown on /wired when a mom returns on the same device to a quiz she did not finish (answers kept on her device; Lane 2 ticket NOTES 12/18 18:45, with a logo-only header while she answers).
+
+Line: Welcome back! You were partway through [Nickname]'s quiz.
+Button 1: Pick up where I left off
+Button 2: Start over
