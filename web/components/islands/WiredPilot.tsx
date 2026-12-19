@@ -110,6 +110,9 @@ function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SUR
   const [a, setA] = useState<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
   const fill = (t: string, w?: string) => t.replace(/\[Nickname\]/g, nickname).replace(/\[Wiring\]/g, w ?? "");
+  // A follow-up shows only after one of its trigger answers; if she changes that answer, its own answer is not sent.
+  const shown = (q: Q, cur: Record<string, unknown>) => !("showIf" in q && q.showIf) || q.showIf.anyOf.includes(cur[q.showIf.key] as string);
+  const visibleAnswers = () => Object.fromEntries(Object.entries(a).filter(([k]) => { const q = s.questions.find((x) => x.key === k); return !q || shown(q, a); }));
   const one = (q: Q, opts: string[], key = q.key) => opts.map((o, i) => (
     <button key={o} type="button" className={choice} style={choiceStyle(a[key] === (q.kind === "scale7" ? i + 1 : o))}
       onClick={() => setA({ ...a, [key]: q.kind === "scale7" ? i + 1 : o })}>{o}</button>
@@ -119,22 +122,22 @@ function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SUR
       <h2 className="font-display text-2xl mb-2">{s.title}</h2>
       <p className="text-sm italic mb-3">{PILOT.everySurvey}</p>
       {s.top && <p className="mb-4">{s.top}</p>}
-      {s.questions.map((q) => (
+      {s.questions.filter((q) => shown(q, a)).map((q) => (
         <div key={q.key} className="mt-6">
-          {q.kind !== "perWiring" && <p className="font-semibold">{fill(q.label)}</p>}
+          {q.kind !== "perWiring" && <p className="font-semibold">{fill(q.label.replace(": ____", ":"))}</p>}
           {q.kind === "text" && <textarea id={`s-${q.key}`} className={field} style={fs} maxLength={600} value={(a[q.key] as string) ?? ""} onChange={(e) => setA({ ...a, [q.key]: e.target.value })} />}
           {(q.kind === "choice" || q.kind === "scale7") && one(q, q.options)}
           {q.kind === "multi" && q.options.map((o) => {
             const cur = (a[q.key] as string[]) ?? [];
             const on = cur.includes(o);
-            return <button key={o} type="button" className={choice} style={choiceStyle(on)} onClick={() => setA({ ...a, [q.key]: on ? cur.filter((x) => x !== o) : [...cur, o] })}>{o}</button>;
+            return <button key={o} type="button" className={choice} style={choiceStyle(on)} onClick={() => setA({ ...a, [q.key]: on ? cur.filter((x) => x !== o) : [...cur, o] })}>{fill(o)}</button>;
           })}
           {q.kind === "perWiring" && top3.map((w) => (
             <div key={w} className="mt-4"><p className="font-semibold">{fill(q.label, w)}</p>{one(q, q.options, `each_${w}`)}</div>
           ))}
         </div>
       ))}
-      <button type="button" className={`${btn} mt-8`} style={forest} disabled={busy} onClick={async () => { setBusy(true); await onSubmit(a); setBusy(false); }}>Send</button>
+      <button type="button" className={`${btn} mt-8`} style={forest} disabled={busy} onClick={async () => { setBusy(true); await onSubmit(visibleAnswers()); setBusy(false); }}>Send</button>
     </section>
   );
 }

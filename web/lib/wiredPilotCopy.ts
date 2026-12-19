@@ -53,11 +53,14 @@ const AGREE7 = ["1 Strongly disagree", "2", "3", "4", "5", "6", "7 Strongly agre
 const USEFUL5 = ["Not at all", "A little", "Somewhat", "Very", "Extremely"];
 const FIT5 = ["Not at all", "A little", "Somewhat", "Very well", "Exactly"];
 
+/** Show a question only after one of these answers to an earlier question (2026-12-18, Survey 2 follow-up). */
+export type ShowIf = { key: string; anyOf: string[] };
+
 export type Q =
   | { key: string; kind: "scale7"; label: string; options: string[] }
   | { key: string; kind: "choice"; label: string; options: string[]; optional?: boolean }
-  | { key: string; kind: "multi"; label: string; options: string[] }
-  | { key: string; kind: "text"; label: string }
+  | { key: string; kind: "multi"; label: string; options: string[]; showIf?: ShowIf }
+  | { key: string; kind: "text"; label: string; showIf?: ShowIf }
   | { key: string; kind: "perWiring"; label: string; options: string[] };
 
 export const SURVEYS: Record<"ux" | "accuracy" | "family_map" | "retake", { title: string; top?: string; questions: Q[] }> = {
@@ -81,6 +84,12 @@ export const SURVEYS: Record<"ux" | "accuracy" | "family_map" | "retake", { titl
       { key: "missed", kind: "choice", label: "Is there a wiring we missed?", options: ["Storyteller", "Organizer", "Designer", "Maker", "Psalmist", "Connector", "Ponderer", "Cultivator", "Seeker", "None"], optional: true },
       { key: "edges", kind: "choice", label: "How well do the growing edges fit [Nickname]?", options: FIT5, optional: true },
       { key: "matches", kind: "choice", label: "How useful were the curriculum matches?", options: USEFUL5, optional: true },
+      // APPROVED by Camila 2026-12-18 ~18:4x CT (NP chat, "Use as written"): asked ONLY after Not at all / A little /
+      // Somewhat, optional, never blocks the unlock. Saved in wired_surveys.answers as matches_why (the ticked lines,
+      // [Nickname] left as written) + matches_why_other. Why: 4 of 4 testers rated the matches "Somewhat" and Survey 2
+      // never asked why.
+      { key: "matches_why", kind: "multi", label: "What would have made the matches more useful? (tick any)", options: ["More programs for the main subjects, like math and reading", "Less prep for me", "Closer to our budget", "Better for [Nickname]'s grade", "Programs I already know or use", "More details about each one"], showIf: { key: "matches", anyOf: ["Not at all", "A little", "Somewhat"] } },
+      { key: "matches_why_other", kind: "text", label: "Something else: ____", showIf: { key: "matches", anyOf: ["Not at all", "A little", "Somewhat"] } },
       { key: "worried", kind: "choice", label: "Did anything in the results make you feel worried, or like [Nickname] was being labeled?", options: ["No", "Yes"], optional: true },
       { key: "worried_what", kind: "text", label: "Yes (tell us what, if you'd like)" },
       { key: "surprising", kind: "text", label: "Anything surprising? (optional, a sentence or two)" },

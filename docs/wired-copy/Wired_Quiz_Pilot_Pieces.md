@@ -53,6 +53,7 @@ Each survey unlocks the next reward right away. Every survey opens with this lin
 - Is there a wiring we missed? (the 9 wirings, or None)
 - How well do the growing edges fit [Nickname]? Not at all / A little / Somewhat / Very well / Exactly
 - How useful were the curriculum matches? Not at all / A little / Somewhat / Very / Extremely
+- (APPROVED by Camila 2026-12-18 ~18:4x CT, NP chat tap "Use as written"; shown ONLY after Not at all / A little / Somewhat) What would have made the matches more useful? (tick any) More programs for the main subjects, like math and reading / Less prep for me / Closer to our budget / Better for [Nickname]'s grade / Programs I already know or use / More details about each one / Something else: ____
 - Did anything in the results make you feel worried, or like [Nickname] was being labeled? No / Yes (tell us what, if you'd like)
 - Anything surprising? (optional, a sentence or two)
 
