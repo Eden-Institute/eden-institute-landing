@@ -5,6 +5,9 @@
 // follow WIRED_IS_PUBLIC (the one launch switch); the canonical below is already the clean URL.
 // The quiz itself is the WiredQuiz island (client:only: it reads localStorage and the address bar).
 // No child data reaches analytics (rule 7): the island's only event is "wired_start".
+// 2026-12-18 (Camila, NP chat, "Both fixes"): while she answers, a logo-only header (quizHeader), so nothing at the top
+// pulls her out mid-quiz (a tester lost ~11 minutes of answers to a header link). The footer STAYS: it carries the
+// privacy policy link, which a page collecting a child's answers and an email must keep. /wired/results: full site.
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
 import WiredQuiz from "../../components/islands/WiredQuiz";
 import { WIRED_IS_PUBLIC } from "../../lib/wiredButtons";
@@ -16,7 +19,7 @@ const meta = {
 };
 ---
 
-<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={!WIRED_IS_PUBLIC}>
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={!WIRED_IS_PUBLIC} quizHeader={true}>
   <main>
     <WiredQuiz client:only="react" />
   </main>
