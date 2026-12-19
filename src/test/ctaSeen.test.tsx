@@ -63,7 +63,20 @@ describe("cta_seen: its own private table and writer", () => {
   it("writer: bot rules, one row per visitor/button/page/day, only our own button names", () => {
     expect(fn).toContain("v_cta !~ '^[a-z0-9-]{1,60}$'");
     expect(fn).toMatch(/visitor_hash = v_hash and is_bot and occurred_at > now\(\) - interval '1 hour'/);
-    expect(fn).toMatch(/visitor_hash = v_hash and cta = v_cta and path = v_path\s+and occurred_at > now\(\) - interval '1 day'/);
+    expect(sql).toContain("create unique index if not exists cta_seen_once_idx on public.cta_seen (visitor_hash, cta, path);");
+    expect(fn).toContain("on conflict (visitor_hash, cta, path) do nothing;");
+    // review fix: the cap is per visitor (a site-wide cap let one caller drop everyone's rows), and only Starter/FPEA pages
+    expect(fn).toMatch(/where visitor_hash = v_hash and occurred_at > now\(\) - interval '1 hour'\) >= 20 then/);
+    expect(fn).not.toMatch(/from public\.cta_seen where occurred_at > now\(\)/);
+    expect(fn).toContain("if v_path !~ '^/(starter|fpea)(/[a-z0-9-]*)*/?$' then");
+    expect(sql).toContain("revoke all on sequence public.cta_seen_id_seq from anon, authenticated;");
+  });
+
+  it.each([
+    ["/starter", true], ["/starter/", true], ["/starter/seedlings", true], ["/fpea", true],
+    ["/", false], ["/books", false], ["/starterx", false], ["/starter/../admin", false], ["/starter/Seedlings", false],
+  ])("documents the path rule: %s accepted %s", (path, ok) => {
+    expect(/^\/(starter|fpea)(\/[a-z0-9-]*)*\/?$/.test(path)).toBe(ok);
   });
 });
 

@@ -11,7 +11,7 @@
 --
 -- Same rules as record_cta_click: cookieless (the daily salted hash, nothing identifying stored), user-agent bots and
 -- visitors whose page view was judged a bot in the last hour (the YouTube link scanner, #977/#983) are stored with
--- is_bot = true. At most one row per visitor, button and page per day.
+-- is_bot = true. At most one row per visitor, button and page per day; only /starter* and /fpea* paths; per-visitor cap.
 -- Grants follow src/test/newTableGrants.test.ts and 20261117225940_client_error_reports.sql: private table, no client
 -- access, service_role reads; the writer function is the only way in.
 
@@ -26,9 +26,14 @@ create table if not exists public.cta_seen (
 
 create index if not exists cta_seen_cta_occurred_idx on public.cta_seen (cta, occurred_at desc);
 create index if not exists cta_seen_hash_idx on public.cta_seen (visitor_hash, occurred_at desc);
+create index if not exists cta_seen_occurred_idx on public.cta_seen (occurred_at desc);
+-- One row per visitor, button and page. The visitor hash already changes every day (it includes the Chicago date), so
+-- this is one row per day, enforced by the database rather than by a look-then-insert race.
+create unique index if not exists cta_seen_once_idx on public.cta_seen (visitor_hash, cta, path);
 
 alter table public.cta_seen enable row level security;
 revoke all on table public.cta_seen from anon, authenticated;
+revoke all on sequence public.cta_seen_id_seq from anon, authenticated;
 grant select on table public.cta_seen to service_role;
 
 create or replace function public.record_cta_seen(p_cta text, p_path text default null::text)
@@ -56,9 +61,12 @@ begin
   v_ua := coalesce(v_headers->>'user-agent', '');
   v_ip := split_part(coalesce(v_headers->>'x-forwarded-for', ''), ',', 1);
 
-  -- Path only, as record_cta_click stores it.
+  -- Path only, as record_cta_click stores it. Only the pages that carry the Starter buy box are accepted (/starter,
+  -- /starter/seedlings, /fpea), so a caller with the public key cannot fill the table with made-up pages.
   v_path := left(split_part(split_part(coalesce(p_path,'/'),'?',1),'#',1), 300);
-  if v_path = '' then v_path := '/'; end if;
+  if v_path !~ '^/(starter|fpea)(/[a-z0-9-]*)*/?$' then
+    return;
+  end if;
 
   v_bot := v_ua ~* '(bot|crawl|spider|slurp|bingpreview|facebookexternalhit|headless|monitor|lighthouse|preview|curl|wget|python-requests|axios|node-fetch|semrush|ahrefs|dataprovider)';
 
@@ -72,20 +80,17 @@ begin
     v_bot := true;
   end if;
 
-  -- One row per visitor, button and page per day (the hash itself changes daily).
-  if exists (select 1 from public.cta_seen
-              where visitor_hash = v_hash and cta = v_cta and path = v_path
-                and occurred_at > now() - interval '1 day') then
+  -- Per-visitor flood cap (a speed bump: the hash changes with the user-agent). Per visitor, not site-wide, so one
+  -- caller cannot use up the room and silently drop everyone else's rows.
+  if (select count(*) from public.cta_seen
+       where visitor_hash = v_hash and occurred_at > now() - interval '1 hour') >= 20 then
     return;
   end if;
 
-  -- Soft flood cap (speed bump only).
-  if (select count(*) from public.cta_seen where occurred_at > now() - interval '1 minute') >= 120 then
-    return;
-  end if;
-
+  -- One row per visitor, button and page per day: the unique index decides (the hash itself changes daily).
   insert into public.cta_seen (cta, path, visitor_hash, is_bot)
-  values (v_cta, v_path, v_hash, coalesce(v_bot, false));
+  values (v_cta, v_path, v_hash, coalesce(v_bot, false))
+  on conflict (visitor_hash, cta, path) do nothing;
 end;
 $function$;
 
