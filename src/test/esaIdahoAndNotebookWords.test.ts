@@ -35,9 +35,9 @@ describe("notebook wording on every state page", () => {
   });
 
   it("the pages a program reviewer reads (/curriculum, /esa/florida, the invoice form) never word it the denied way", () => {
-    for (const file of ["web/pages/curriculum.astro", "web/lib/esaFlorida.ts", "web/components/islands/EsaInvoiceForm.tsx", "web/lib/esaStates.ts"]) {
+    for (const file of ["web/pages/curriculum.astro", "web/lib/esaFlorida.ts", "web/components/islands/EsaInvoiceForm.tsx", "web/lib/esaStates.ts", "web/lib/esaInvoice.ts"]) {
       const text = readFileSync(file, "utf8").split("\n").filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join("\n");
-      expect(text, file).not.toMatch(/second write-in notebook|notebook for another child|brother or sister sharing/i);
+      expect(text, file).not.toMatch(/second write-in notebook|notebook for another child|brother or sister sharing|brother's or sister's|shares a brother/i);
     }
   });
 });
