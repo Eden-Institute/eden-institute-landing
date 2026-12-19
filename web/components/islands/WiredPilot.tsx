@@ -105,6 +105,11 @@ function Apply() {
   );
 }
 
+// The approved survey copy writes a write-in line as "Something else: ____" (the underscores ARE the box on paper). On
+// screen the text box sits right under the label, so the literal underscores are dropped there (NP nit on live #973,
+// 2026-12-18). Display only: the copy in wiredPilotCopy.ts stays word for word as approved.
+const blankOff = (label: string) => label.replace(/\s*_{2,}\s*$/, "");
+
 function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SURVEYS; nickname: string; top3: string[]; onSubmit: (a: Record<string, unknown>) => Promise<void> }) {
   const s = SURVEYS[kind];
   const [a, setA] = useState<Record<string, unknown>>({});
@@ -124,7 +129,7 @@ function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SUR
       {s.top && <p className="mb-4">{s.top}</p>}
       {s.questions.filter((q) => shown(q, a)).map((q) => (
         <div key={q.key} className="mt-6">
-          {q.kind !== "perWiring" && <p className="font-semibold">{fill(q.label)}</p>}
+          {q.kind !== "perWiring" && <p className="font-semibold">{fill(q.kind === "text" ? blankOff(q.label) : q.label)}</p>}
           {q.kind === "text" && <textarea id={`s-${q.key}`} className={field} style={fs} maxLength={600} value={(a[q.key] as string) ?? ""} onChange={(e) => setA({ ...a, [q.key]: e.target.value })} />}
           {(q.kind === "choice" || q.kind === "scale7") && one(q, q.options)}
           {q.kind === "multi" && q.options.map((o) => {
