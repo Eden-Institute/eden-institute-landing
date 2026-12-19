@@ -37,6 +37,19 @@ describe("survey write-in labels show without the paper underscores", () => {
     expect(document.body.textContent).not.toContain("____");
   });
 
+  it("each typing box is named by its question for screen readers (2026-12-19)", async () => {
+    serve("family_map");
+    render(<WiredPilot />);
+    await screen.findByText("Survey 3");
+    expect(screen.getByRole("textbox", { name: "Yes, as:" })).toBe(document.querySelector("#s-badge_name"));
+    expect(screen.getByRole("textbox", { name: "What was missing or confusing? (optional)" })).toBe(document.querySelector("#s-missing"));
+    // every typing box on the page has a name
+    for (const box of Array.from(document.querySelectorAll("textarea"))) {
+      const id = box.getAttribute("aria-labelledby");
+      expect(id && document.getElementById(id)?.textContent?.trim(), box.id).toBeTruthy();
+    }
+  });
+
   it("other labels are untouched (only a trailing run of underscores is removed)", async () => {
     serve("family_map");
     render(<WiredPilot />);
