@@ -23,7 +23,8 @@ const UA_RULE =
   "v_bot := v_ua ~* '(bot|crawl|spider|slurp|bingpreview|facebookexternalhit|headless|monitor|lighthouse|preview|curl|wget|python-requests|axios|node-fetch|semrush|ahrefs|dataprovider)';";
 const NOT_YOUTUBE = String.raw`!~* '(^|\.)youtube\.com$|^youtu\.be$'`;
 
-// The same rule as the SQL, so the cases below say what it decides.
+// A TypeScript copy of the SQL rule. The cases below DOCUMENT what the rule decides; they do not run Postgres.
+// The SQL itself is proven after apply by calling record_page_view inside a rolled-back transaction (see PR #977).
 function scanner(utmSource: string | null, referrerHost: string | null): boolean {
   return (
     (utmSource ?? "").trim().toLowerCase() === "youtube" &&
@@ -76,7 +77,7 @@ describe("YouTube link scanner is a bot", () => {
     ["youtube", "youtu.be", false],
     ["youtube", null, false],
     ["facebook", "edeninstitute.health", false],
-  ])("utm_source %s from %s -> bot %s", (src, ref, want) => {
+  ])("documents the rule: utm_source %s from %s -> bot %s", (src, ref, want) => {
     expect(scanner(src, ref)).toBe(want);
   });
 });
