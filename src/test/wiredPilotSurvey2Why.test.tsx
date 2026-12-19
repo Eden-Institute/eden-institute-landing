@@ -46,7 +46,7 @@ describe("Survey 2: why the matches were not more useful", () => {
     fireEvent.click(Array.from(matchesBlock.querySelectorAll("button")).find((b) => b.textContent === "Somewhat")!);
     expect(screen.getByText(WHY)).toBeTruthy();
     expect(screen.getByText("Better for Lily's grade")).toBeTruthy();
-    expect(screen.getByText("Something else: ____")).toBeTruthy(); // shown like Survey 3's existing "Yes, as: ____"
+    expect(screen.getByText("Something else:")).toBeTruthy(); // the approved "Something else: ____", underscores off on screen (12/19)
     fireEvent.click(Array.from(matchesBlock.querySelectorAll("button")).find((b) => b.textContent === "Very")!);
     expect(screen.queryByText(WHY)).toBeNull();
   });
