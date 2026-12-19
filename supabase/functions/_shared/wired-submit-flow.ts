@@ -59,7 +59,7 @@ export async function emailHash(email: string, pepper: string): Promise<string> 
   return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-const MATCH_COLUMNS = 'id,name,grade_min,grade_max,domains_served,prep_load,price_cents,multi_age,faith_alignment,approved,coming_soon,eden_band';
+const MATCH_COLUMNS = 'id,name,grade_min,grade_max,domains_served,prep_load,price_cents,multi_age,faith_alignment,approved,coming_soon,eden_band,subjects';
 
 /** Spec answer 38 (2026-11-19): the quiz ranks resource_type = Curriculum ONLY; null = a row from before the column. */
 export const CURRICULUM_ONLY_FILTER = 'or=(resource_type.is.null,resource_type.eq.Curriculum)';

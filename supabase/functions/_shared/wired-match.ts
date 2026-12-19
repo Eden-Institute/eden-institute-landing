@@ -15,8 +15,12 @@
 
 import { type Domain, type Scores, DOMAINS } from './wired-engine.ts';
 
-/** wired-match-2 (2026-11-22): the planning grade + the own-set coming-soon rule. Stored in each matches snapshot. */
-export const MATCH_VERSION = 'wired-match-2';
+/**
+ * wired-match-2 (2026-11-22): the planning grade + the own-set coming-soon rule. Stored in each matches snapshot.
+ * wired-match-3 (2026-12-18): the tie-break inside a group of EQUAL scores (Camila, NP chat, "Subject first, then
+ * wiring"): subject gain, then whole-wiring fit, then name A-Z. See orderTies(). Scores themselves are unchanged.
+ */
+export const MATCH_VERSION = 'wired-match-3';
 
 export type Component = 'wiring' | 'budget' | 'prep' | 'siblings';
 export const COMPONENTS: readonly Component[] = ['wiring', 'budget', 'prep', 'siblings'];
@@ -73,6 +77,8 @@ export interface MatchCurriculum {
   approved: boolean;
   coming_soon: boolean;
   eden_band: string | null;
+  /** wired_curricula.subjects, normalized ("Language arts" -> "language_arts"). Read only by the tie-break. */
+  subjects?: readonly string[];
 }
 
 /** Project a wired_curricula row onto MatchCurriculum, dropping everything ranking must not see. */
@@ -93,6 +99,7 @@ export function toMatchCurriculum(row: Record<string, any>): MatchCurriculum {
     approved: row.approved === true,
     coming_soon: row.coming_soon === true,
     eden_band: row.eden_band ? String(row.eden_band) : null,
+    subjects: (Array.isArray(row.subjects) ? row.subjects : []).map(normalizeCode).filter((s: string) => s.length > 0),
   };
 }
 
@@ -288,11 +295,12 @@ export function rankCurricula(input: MatchInput): MatchOutput {
     return m;
   });
 
-  // Ties: alphabetical by name (never by affiliate status), then id for a stable order.
-  matches.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || a.id.localeCompare(b.id));
+  // Ties (equal rounded score): orderTies, never by affiliate status (wired-match-3). Higher scores always stay first.
+  const byId = new Map(candidates.map((c) => [c.id, c]));
+  const ordered = orderTies(matches, (id) => byId.get(id)!, scores);
 
   return {
-    matches: matches.slice(0, input.limit ?? 5),
+    matches: ordered.slice(0, input.limit ?? 5),
     weights,
     ranking,
     coming_soon: comingSoon,
@@ -300,4 +308,66 @@ export function rankCurricula(input: MatchInput): MatchOutput {
     match_version: MATCH_VERSION,
     planning_grade: grade,
   };
+}
+
+/** The two core subject groups the tie-break fills first (Camila 2026-12-18): math, and language arts in any form. */
+export const CORE_SUBJECT_GROUPS: readonly (readonly string[])[] = [
+  ['math'],
+  ['language_arts', 'reading_phonics', 'writing'],
+];
+
+/**
+ * What a program adds to the list so far: 2 if it covers a CORE group the list does not have yet, 1 if it covers any
+ * other subject the list does not have yet, else 0.
+ */
+export function subjectGain(subjects: readonly string[], covered: ReadonlySet<string>): number {
+  const has = new Set(subjects);
+  for (const g of CORE_SUBJECT_GROUPS) if (g.some((s) => has.has(s)) && !g.some((s) => covered.has(s))) return 2;
+  for (const s of has) if (!covered.has(s)) return 1;
+  return 0;
+}
+
+/** Whole-wiring fit: the child's blended scores over the program's domains_served, out of all 9 domains. 0..1. */
+export function wholeWiringFit(c: Pick<MatchCurriculum, 'domains_served'>, scores: Scores): number {
+  const total = DOMAINS.reduce((s, d) => s + (scores[d] ?? 0), 0);
+  if (total <= 0) return 0;
+  return [...new Set(c.domains_served)].reduce((s, d) => s + (scores[d] ?? 0), 0) / total;
+}
+
+/**
+ * The order of the ranked list (wired-match-3, 2026-12-18; DECIDED by Camila in the NP chat: "Subject first, then
+ * wiring"). Highest score first, always: nothing ever passes a higher score. Only inside a group of EQUAL score
+ * (rounded to 4 decimals, as shown) the list is filled slot by slot, each time taking, among the programs still left in
+ * that group: (1) the biggest subject gain against everything already placed (subjectGain), (2) then the best
+ * whole-wiring fit, (3) then name A-Z, then id. Reads only the ranking-safe MatchCurriculum (rule 3: no affiliate field).
+ */
+export function orderTies(matches: Match[], curriculumOf: (id: string) => MatchCurriculum, scores: Scores): Match[] {
+  const byScore = matches.slice().sort((a, b) => b.score - a.score);
+  const fit = new Map(matches.map((m) => [m.id, wholeWiringFit(curriculumOf(m.id), scores)]));
+  const subj = (id: string) => curriculumOf(id).subjects ?? [];
+  const out: Match[] = [];
+  const covered = new Set<string>();
+  for (let i = 0; i < byScore.length;) {
+    // j starts one past i, so a group always has its first item and the loop always moves on (a NaN score, which
+    // equals nothing, is then a group of one instead of a loop that never ends; review 2026-12-18).
+    let j = i + 1;
+    while (j < byScore.length && byScore[j].score === byScore[i].score) j++;
+    const group = byScore.slice(i, j);
+    while (group.length) {
+      let best = 0;
+      for (let k = 1; k < group.length; k++) {
+        const a = group[k], b = group[best];
+        const ga = subjectGain(subj(a.id), covered), gb = subjectGain(subj(b.id), covered);
+        const better = ga !== gb ? ga > gb
+          : fit.get(a.id)! !== fit.get(b.id)! ? fit.get(a.id)! > fit.get(b.id)!
+          : (a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }) || a.id.localeCompare(b.id)) < 0;
+        if (better) best = k;
+      }
+      const [pick] = group.splice(best, 1);
+      out.push(pick);
+      for (const s of subj(pick.id)) covered.add(s);
+    }
+    i = j;
+  }
+  return out;
 }
