@@ -12,6 +12,7 @@ import {
   __resetClientErrorBeaconForTests,
   functionNameFromUrl,
   installClientErrorBeacon,
+  LEAVE_GRACE_MS,
   isFunctionFailure,
   rejectionReport,
   shouldReportError,
@@ -125,9 +126,48 @@ describe("installClientErrorBeacon", () => {
     expect(reports()).toHaveLength(0);
   });
 
-  it("reports a function call that never connected, and still throws to the caller", async () => {
-    await expect(window.fetch(`${SB}/functions/v1/starter-download`)).rejects.toThrow("Failed to fetch");
-    expect(reports()[0]).toMatchObject({ p_kind: "function", p_fn: "starter-download", p_status: 0, p_message: "starter-download could not be reached" });
+  it("reports a function call that never connected (after the leave grace), and still throws to the caller", async () => {
+    vi.useFakeTimers();
+    try {
+      await expect(window.fetch(`${SB}/functions/v1/starter-download`)).rejects.toThrow("Failed to fetch");
+      expect(reports()).toHaveLength(0); // not yet: she may be leaving the page
+      await vi.advanceTimersByTimeAsync(LEAVE_GRACE_MS);
+      expect(reports()[0]).toMatchObject({ p_kind: "function", p_fn: "starter-download", p_status: 0, p_message: "starter-download could not be reached" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a delayed report keeps the page it failed on; after a back/forward-cache return the page reports again", async () => {
+    vi.useFakeTimers();
+    try {
+      const start = window.location.pathname;
+      await expect(window.fetch(`${SB}/functions/v1/starter-download`)).rejects.toThrow("Failed to fetch");
+      window.history.pushState({}, "", "/somewhere-else"); // an in-app move during the wait
+      await vi.advanceTimersByTimeAsync(LEAVE_GRACE_MS);
+      expect(reports()[0].p_path).toBe(start);
+      window.history.pushState({}, "", start);
+      window.dispatchEvent(new Event("pagehide"));
+      const back = new Event("pageshow") as Event & { persisted?: boolean };
+      Object.defineProperty(back, "persisted", { value: true });
+      window.dispatchEvent(back);
+      await expect(window.fetch(`${SB}/functions/v1/create-checkout`, { method: "POST" })).resolves.toBeTruthy(); // 503 path still reports
+      expect(reports().some((r) => r.p_fn === "create-checkout")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does NOT report a call cancelled because she left the page (pagehide within the grace, 2026-12-18)", async () => {
+    vi.useFakeTimers();
+    try {
+      await expect(window.fetch(`${SB}/functions/v1/starter-download`)).rejects.toThrow("Failed to fetch");
+      window.dispatchEvent(new Event("pagehide")); // the link she tapped: pagehide comes after the cancelled call
+      await vi.advanceTimersByTimeAsync(LEAVE_GRACE_MS * 2);
+      expect(reports()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reports this site's script error with its file path but no query string", () => {

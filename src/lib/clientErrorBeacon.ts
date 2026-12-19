@@ -40,6 +40,8 @@ export interface ClientErrorReport {
   col?: number | null;
   fn?: string | null;
   status?: number | null;
+  /** The page the failure happened on, when it is sent later than it happened. Default: the page at send time. */
+  path?: string;
 }
 
 interface BeaconOptions {
@@ -48,6 +50,13 @@ interface BeaconOptions {
 }
 
 const MAX_PER_PAGE = 5;
+/**
+ * A call that never connected is reported only if the page is still open this long afterwards (2026-12-18). Tapping a
+ * link cancels the page's calls in flight BEFORE pagehide fires, so without the wait a visitor leaving mid-quiz read as
+ * "wired-next could not be reached" in the Lead Digest (client_errors 12/18 15:32 UTC: the page view of /why-eden came
+ * 1 s later; nothing reached the server). If the page is gone, the timer never runs and nothing is sent.
+ */
+export const LEAVE_GRACE_MS = 1500;
 const IGNORED_MESSAGES = [/^script error\.?$/i, /resizeobserver loop/i, /__firefox__/];
 
 /** The edge function a URL calls, when it is one of OUR functions; otherwise null. */
@@ -130,7 +139,7 @@ export function installClientErrorBeacon({ supabaseUrl, key }: BeaconOptions): v
           p_source: stripToPath(r.source ?? null),
           p_line: r.line ?? null,
           p_col: r.col ?? null,
-          p_path: window.location.pathname,
+          p_path: r.path ?? window.location.pathname,
           p_fn: r.fn ?? null,
           p_status: r.status ?? null,
         }),
@@ -144,6 +153,10 @@ export function installClientErrorBeacon({ supabaseUrl, key }: BeaconOptions): v
 
   window.addEventListener("pagehide", () => {
     leaving = true;
+  });
+  // Back/forward cache: the same page comes back alive, so it may report again (review 2026-12-18).
+  window.addEventListener("pageshow", (e: PageTransitionEvent) => {
+    if (e.persisted) leaving = false;
   });
 
   window.addEventListener("error", (e: ErrorEvent) => {
@@ -184,7 +197,11 @@ export function installClientErrorBeacon({ supabaseUrl, key }: BeaconOptions): v
     } catch (err) {
       const aborted = err instanceof DOMException && err.name === "AbortError";
       if (!aborted && !leaving && document.visibilityState === "visible") {
-        send({ kind: "function", fn, status: 0, message: `${fn} could not be reached` });
+        // The page it failed on, taken now: an in-app move during the wait must not relabel it (review 2026-12-18).
+        const report: ClientErrorReport = { kind: "function", fn, status: 0, message: `${fn} could not be reached`, path: window.location.pathname };
+        window.setTimeout(() => {
+          if (!leaving && document.visibilityState === "visible") send(report);
+        }, LEAVE_GRACE_MS);
       }
       throw err;
     }
