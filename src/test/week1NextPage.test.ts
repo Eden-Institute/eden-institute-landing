@@ -12,6 +12,9 @@ import { STARTER_CREDIT_NOTE } from "../../web/lib/compareOptions";
 
 const box = readFileSync("web/components/FreeWeekDownloads.astro", "utf8");
 const sproutsStory = box.match(/nextStory: "(In Week 2's story[^"]+)"/)?.[1];
+// The Seedlings site line says "the last file above"; the PDF names the file instead. Everything after that phrase is
+// shared, so a rewording on the site still fails here.
+const seedlingsShared = box.match(/nextStory: "You already have the story[^"]*?the last file above, ([^"]+)"/)?.[1];
 
 const CASES = [
   {
@@ -62,8 +65,10 @@ function pageLinks(doc: PDFDocument, index: number): string[] {
 }
 
 describe("free Week 1 Teacher's Guides end with the Week 2 page", () => {
-  it("reads the Sprouts wording from the site's Week 2 box", () => {
+  it("reads the Sprouts and Seedlings wording from the site's Week 2 box", () => {
     expect(sproutsStory).toBeTruthy();
+    expect(seedlingsShared).toBeTruthy();
+    expect(CASES[1].story).toContain(seedlingsShared);
   });
 
   for (const c of CASES) {

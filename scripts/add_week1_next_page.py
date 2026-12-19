@@ -123,10 +123,10 @@ def build(band: str) -> None:
     tw = fitz.get_text_length(printed, fontname="helv", fontsize=11)
     page.insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect((w - tw) / 2, btn.y1 + 14, (w + tw) / 2, y2), "uri": url})
 
-    tmp = path.with_suffix(".tmp.pdf")
-    doc.save(tmp, garbage=3, deflate=True)
+    # Build the whole file in memory, then write it once: no temp file can be left in public/.
+    data = doc.tobytes(garbage=3, deflate=True)
     doc.close()
-    tmp.replace(path)
+    path.write_bytes(data)
     print(f"{cfg['file']}: end page added, link {url}")
 
 
