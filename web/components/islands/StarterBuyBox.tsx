@@ -22,6 +22,7 @@ import { getFbAttribution } from "@/lib/fbAttribution";
 import { getCheckoutAttribution } from "@/lib/attribution";
 import { pinTrack } from "@/lib/pinterestTag";
 import { trackCta } from "@/lib/trackCta";
+import { watchSeen } from "@/lib/trackSeen";
 import { partnerPromoBody, partnerPromoCode } from "../../lib/partnerPromo";
 import PayOverTime from "./PayOverTime";
 import CheckoutContact, { checkoutContactBody, contactEmailMissing, useCheckoutContact } from "./CheckoutContact";
@@ -102,6 +103,9 @@ export default function StarterBuyBox({ cta, wide = false, band = "sprouts", off
   const [contact, setContact] = useCheckoutContact();
   const [emailMissing, setEmailMissing] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
+  // "Saw the buy button" (2026-12-19): one cta_seen row the first time half the button is on screen (src/lib/trackSeen.ts).
+  const buyRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => watchSeen(buyRef.current, cta), [cta]);
 
   useEffect(() => {
     // Stripe sends the buyer back here with ?checkout=cancelled if they back out.
@@ -182,6 +186,7 @@ export default function StarterBuyBox({ cta, wide = false, band = "sprouts", off
       <CheckoutContact value={contact} onChange={(v) => { setContact(v); if (emailMissing && !contactEmailMissing(v)) setEmailMissing(false); }} showError={emailMissing} emailRef={emailRef} className={`mb-4 ${wide ? "md:max-w-[420px] md:mx-auto" : ""}`} />
 
       <button
+        ref={buyRef}
         type="button"
         data-cta={cta}
         onClick={startCheckout}
