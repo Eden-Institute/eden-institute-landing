@@ -11,6 +11,7 @@ import {
   DEFAULT_RANKING,
   esaEligible,
   gradeFits,
+  MATCH_VERSION,
   type MatchCurriculum,
   type MatchInput,
   prepComponent,
@@ -18,7 +19,9 @@ import {
   resolveRanking,
   ROC_WEIGHTS,
   siblingsComponent,
+  subjectGain,
   toMatchCurriculum,
+  wholeWiringFit,
   wiringComponent,
 } from './wired-match.ts';
 
@@ -207,4 +210,63 @@ Deno.test('filters: within budget (not offered when unsure), Christian only, ESA
   ];
   assertEquals(ids(rankCurricula(input(rows, { esa, prefs: { kids: '1', prep: 'light', budget: 'unsure', filters: { esaOnly: true, state: 'fl' } } }))), ['cheap']);
   assertEquals(esaEligible('cheap', null, esa), false);
+});
+
+// ── wired-match-3 tie-break (Camila 2026-12-18, NP chat: "Subject first, then wiring") ──
+Deno.test('tie-break: version is wired-match-3; subjects come from the row, normalized', () => {
+  assertEquals(MATCH_VERSION, 'wired-match-3');
+  assertEquals(toMatchCurriculum(row({ subjects: ['Math', 'Reading / phonics'] })).subjects, ['math', 'reading_phonics']);
+  assertEquals(toMatchCurriculum(row({})).subjects, []);
+});
+
+Deno.test('tie-break: subjectGain = 2 for a missing core group, 1 for any other missing subject, else 0', () => {
+  assertEquals(subjectGain(['math'], new Set()), 2);
+  assertEquals(subjectGain(['writing'], new Set(['math'])), 2);                    // language arts in any form is core
+  assertEquals(subjectGain(['reading_phonics'], new Set(['math', 'language_arts'])), 1); // LA group already there; new subject
+  assertEquals(subjectGain(['math'], new Set(['math'])), 0);
+  assertEquals(subjectGain(['science'], new Set(['math'])), 1);
+  assertEquals(subjectGain([], new Set()), 0);
+});
+
+Deno.test('tie-break: within equal scores a reading program enters where A-Z would give three math programs', () => {
+  const out = rankCurricula(input([
+    toMatchCurriculum(row({ id: 'a', name: 'Alpha Math', subjects: ['Math'] })),
+    toMatchCurriculum(row({ id: 'b', name: 'Beta Math', subjects: ['Math'] })),
+    toMatchCurriculum(row({ id: 'c', name: 'Gamma Math', subjects: ['Math'] })),
+    toMatchCurriculum(row({ id: 'z', name: 'Zed Reading', subjects: ['Reading / phonics'] })),
+  ], { limit: 3 }));
+  assert(out.matches.every((m) => m.score === out.matches[0].score)); // a true tie
+  assertEquals(out.matches.map((m) => m.id), ['a', 'z', 'b']);        // was a, b, c (A-Z)
+});
+
+Deno.test('tie-break: equal subject gain -> the closer whole-wiring fit first; then A-Z', () => {
+  // Same top-3 coverage (maker + designer) and same score; 'far' also serves storyteller (20), 'near' adds nothing.
+  const near = toMatchCurriculum(row({ id: 'n', name: 'Aaa Near', subjects: ['Science'] }));
+  const far = toMatchCurriculum(row({ id: 'f', name: 'Zzz Far', subjects: ['Science'], domains_served: ['Maker', 'Designer', 'Storyteller'] }));
+  assert(wholeWiringFit(far, CHILD) > wholeWiringFit(near, CHILD));
+  const out = rankCurricula(input([near, far]));
+  assertEquals(out.matches[0].score, out.matches[1].score);
+  assertEquals(out.matches.map((m) => m.id), ['f', 'n']);
+});
+
+Deno.test('tie-break: nothing ever passes a higher score, whatever its subjects', () => {
+  const out = rankCurricula(input([
+    toMatchCurriculum(row({ id: 'hi1', name: 'Hi One', subjects: ['Math'] })),
+    toMatchCurriculum(row({ id: 'hi2', name: 'Hi Two', subjects: ['Math'] })),
+    toMatchCurriculum(row({ id: 'lo', name: 'Lo Reading', subjects: ['Reading / phonics', 'Writing', 'Science'], prep_load: 'Heavy' })),
+  ]));
+  assert(out.matches[1].score > out.matches[2].score);
+  assertEquals(out.matches.map((m) => m.id), ['hi1', 'hi2', 'lo']);
+  for (let i = 1; i < out.matches.length; i++) assert(out.matches[i - 1].score >= out.matches[i].score);
+});
+
+Deno.test('🛑 tie-break never reads affiliate fields: flipping them leaves tied lists identical', () => {
+  const base = [
+    row({ id: 'a', name: 'Alpha Math', subjects: ['Math'] }),
+    row({ id: 'b', name: 'Beta Math', subjects: ['Math'] }),
+    row({ id: 'z', name: 'Zed Reading', subjects: ['Reading / phonics'] }),
+  ];
+  const plain = rankCurricula(input(base.map(toMatchCurriculum)));
+  const flipped = rankCurricula(input(base.map((r, i) => toMatchCurriculum({ ...r, is_affiliate: i === 1, affiliate_url: i === 1 ? 'https://aff.example/x' : null }))));
+  assertEquals(flipped.matches.map((m) => m.id), plain.matches.map((m) => m.id));
 });
