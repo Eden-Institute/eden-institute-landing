@@ -28,6 +28,7 @@
 import { isBotUserAgent } from "../_shared/bot-user-agent.ts";
 import { cleanContactEmail } from "../_shared/contact-email.ts";
 import { deepDivePatternName } from "../_shared/deep-dive-patterns.ts";
+import { INTERNAL_CALL_HEADER } from "../_shared/internal-call.ts";
 
 export const SITE = "https://edeninstitute.health";
 /** The longest attribution JSON we pass on; create-checkout sanitizes and caps every field anyway. */
@@ -36,6 +37,15 @@ const MAX_ATTRIBUTION_CHARS = 4000;
 export interface GuideCheckoutDeps {
   supabaseUrl: string;
   fetch?: typeof fetch;
+  /**
+   * The card-testing limit, counted against the SHOPPER's IP (this incoming request carries
+   * it). index.ts passes _shared/checkout-rate-limit.ts's enforceCheckoutRateLimit. 2026-12-20:
+   * before this, only create-checkout counted, and it saw this function's outbound IP, one
+   * bucket shared by every Deep-Dive email buyer. Fails open, like the limiter itself.
+   */
+  rateLimit?: (req: Request) => Promise<{ allowed: boolean }>;
+  /** The service-role key, sent as INTERNAL_CALL_HEADER so create-checkout skips its shared-IP count. */
+  internalSecret?: string;
 }
 
 const noStore = { "Cache-Control": "no-store" };
@@ -76,13 +86,21 @@ export async function handleGuideCheckout(req: Request, deps: GuideCheckoutDeps)
   const email = cleanContactEmail(String(form.get("email") ?? ""));
   if (!email) return go(`${staticPage(slug)}#email-missing`, 303);
 
+  if (deps.rateLimit) {
+    const rl = await deps.rateLimit(req).catch(() => ({ allowed: true }));
+    if (!rl.allowed) return go(`${staticPage(slug)}#checkout-error`, 303);
+  }
+
   const reminder = form.get("reminder_consent") === "true";
   const attribution = parseAttributionField(form.get("attribution"));
 
   try {
     const res = await (deps.fetch ?? fetch)(`${deps.supabaseUrl}/functions/v1/create-checkout`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(deps.internalSecret ? { [INTERNAL_CALL_HEADER]: deps.internalSecret } : {}),
+      },
       body: JSON.stringify({
         lookup_key: "deep_dive_guide",
         constitution_type: slug,
