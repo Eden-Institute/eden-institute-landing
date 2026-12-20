@@ -56,6 +56,7 @@ import { FOUNDING_GATE_SKU, PREORDER_FLAT_SHIPPING_CENTS, PREORDER_PRODUCTS, SHI
 import { getFoundingGate, getStockGate } from "../_shared/order-db.ts"
 import { usMobileE164 } from "../_shared/order-sms.ts"
 import { enforceCheckoutRateLimit } from "../_shared/checkout-rate-limit.ts"
+import { isInternalCall } from "../_shared/internal-call.ts"
 import { sendMetaCapiInitiateCheckout } from "../_shared/meta-capi.ts"
 import {
   STARTER_BANDS,
@@ -308,7 +309,12 @@ serve(async (req) => {
     // 0. Rate limit before anything else. Every path below mints a real Stripe
     //    Checkout Session, so this is the card-testing guard. Fails open: see
     //    _shared/checkout-rate-limit.ts for why that trade is the right one here.
-    const rl = await enforceCheckoutRateLimit(admin(), req)
+    //    One exception (2026-12-20): a call from our own guide-checkout, proven by
+    //    _shared/internal-call.ts. Its IP here is the edge runtime's, shared by every
+    //    Deep-Dive email buyer, so guide-checkout counts the shopper's own IP instead.
+    const rl = isInternalCall(req, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))
+      ? { allowed: true }
+      : await enforceCheckoutRateLimit(admin(), req)
     if (!rl.allowed) {
       return new Response(
         JSON.stringify({
