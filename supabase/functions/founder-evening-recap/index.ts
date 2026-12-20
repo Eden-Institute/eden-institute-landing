@@ -50,6 +50,9 @@ import { recapWindowStart } from '../_shared/recap-window.ts';
 import { broadcastIdsToName, recapEmailLabel } from '../_shared/recap-email-label.ts';
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
+// Reading a Broadcast needs the FULL-ACCESS key: RESEND_API_KEY is send-only and answers 401 on reads
+// (broadcast-stage/index.ts:103-106). Same fallback order as broadcast-stage.
+const RESEND_READ_KEY = Deno.env.get('RESEND_CONTACTS_KEY') ?? RESEND_API_KEY;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const FOUNDER_EMAIL = Deno.env.get('FOUNDER_EMAIL') ?? 'hello@edeninstitute.health';
@@ -255,13 +258,14 @@ Deno.serve(async (req) => {
     for (const id of broadcastIdsToName(events)) {
       try {
         const r = await fetch(`https://api.resend.com/broadcasts/${encodeURIComponent(id)}`, {
-          headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
+          headers: { Authorization: `Bearer ${RESEND_READ_KEY}` },
           signal: AbortSignal.timeout(5000),
         });
         if (r.ok) {
           const b = await r.json() as { name?: string | null };
           if (b.name) broadcastNames.set(id, b.name);
         } else {
+          console.error('founder-evening-recap: Broadcast name read failed', id, r.status);
           await r.body?.cancel();
         }
       } catch (err) {
