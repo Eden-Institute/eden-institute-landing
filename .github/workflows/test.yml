@@ -67,4 +67,4 @@ jobs:
           deno-version: v2.x
 
       - name: Edge Function shared tests (Deno)
-        run: deno test --no-lock --allow-env --allow-net --allow-read supabase/functions/_shared/ supabase/functions/notify-founder-digest/
+        run: deno test --no-lock --allow-env --allow-net --allow-read supabase/functions/_shared/ supabase/functions/notify-founder-digest/ supabase/functions/guide-checkout/

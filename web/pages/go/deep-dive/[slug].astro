@@ -1,0 +1,166 @@
+---
+// /go/deep-dive/:slug - where the quiz emails' "$4.99 Deep-Dive Guide" button lands (8 pages).
+//
+// WHY A STATIC PAGE (2026-12-20). This address used to redirect (vercel.json) to the
+// guide-checkout function, and every GET minted a live Stripe Checkout Session with no
+// email. Stripe, 30 days to 12/20: 27 of 40 left checkouts were these sessions, 8 of them in
+// 8 seconds on 12/2 (a crawler walking all eight patterns), none had an email, so no
+// reminder could ever go, and nobody reached the card step. #956 (12/17) moved the /results
+// button to the guide's own buy box, but left this path alone because the /guide page is the
+// SPA, which once failed to boot in mail apps (#217).
+//
+// So this is plain pre-rendered HTML, no island: it renders in any mail app's browser.
+// A real <form method="post"> sends the email, the one-reminder box and the page's
+// attribution to guide-checkout, which only then calls create-checkout and 303s to Stripe.
+// Loading the page (a person, a crawler or a mail scanner) creates nothing in Stripe.
+// With no JavaScript the form still works; the small script below only adds the US
+// reminder pre-tick (the site-wide rule, web/lib/visitorCountry.ts) and the attribution.
+//
+// Messages without JavaScript: guide-checkout sends a blank or unusable email back to
+// #email-missing and any failure to #checkout-error; :target shows the matching line.
+//
+// Words: every line is already approved elsewhere: the heading and description are the
+// quiz email's (nurture-email-templates.ts), the email label, reminder line and
+// missing-email line are the site buy box's (CheckoutContact.tsx), the button is
+// /results' button, and the error line is the /guide page's. No em dashes.
+// noindex, and robots.txt already disallows /go/.
+import MarketingLayout from "../../../layouts/MarketingLayout.astro";
+import { DEEP_DIVE_PATTERNS, deepDivePatternName, deepDiveShortName } from "../../../../supabase/functions/_shared/deep-dive-patterns";
+import {
+  CONTACT_EMAIL_LABEL,
+  CONTACT_EMAIL_MISSING,
+  REMINDER_BOX_LINE,
+} from "../../../components/islands/CheckoutContact";
+
+export function getStaticPaths() {
+  return Object.entries(DEEP_DIVE_PATTERNS).map(([slug, name]) => ({ params: { slug }, props: { name } }));
+}
+
+const { slug } = Astro.params;
+// From the slug itself (not only props), so a render with params alone (the page tests) gets the name too.
+const name = deepDivePatternName(slug) ?? (Astro.props as { name?: string }).name ?? "";
+const short = deepDiveShortName(name);
+
+// Same project URL as unsubscribe.astro and preorder-response.astro.
+const GUIDE_CHECKOUT_ENDPOINT = "https://noeqztssupewjidpvhar.supabase.co/functions/v1/guide-checkout";
+
+const meta = {
+  title: `Your ${short} Deep-Dive Guide | The Eden Institute`,
+  description: `The ${short} Deep-Dive Guide, $4.99.`,
+  canonical: `https://edeninstitute.health/go/deep-dive/${slug}`,
+};
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={true}>
+  <section class="pt-20 pb-24 px-6" style="background-color:hsl(var(--eden-cream))">
+    <div class="max-w-xl mx-auto">
+      <div class="rounded-lg p-8 bg-white border" style="border-color:hsl(var(--eden-gold) / 0.4)">
+        <p class="font-accent text-sm tracking-[0.3em] uppercase mb-4 text-center" style="color:hsl(var(--eden-gold-ink))">
+          The Eden Institute
+        </p>
+        <h1 class="font-serif text-3xl font-bold leading-tight mb-4 text-center" style="color:hsl(var(--eden-bark))">
+          Your {short} Deep-Dive Guide
+        </h1>
+        <p class="font-body text-base text-muted-foreground leading-relaxed mb-8">
+          Your {short} pattern in full: all 10 matched herbs with actions, preparation methods, dosages, and safety
+          notes, plus a caution list, lifestyle and nutrition guidance, and the Biblical framework for your constitution.
+        </p>
+
+        <form id="dd-form" method="post" action={GUIDE_CHECKOUT_ENDPOINT} novalidate>
+          <input type="hidden" name="slug" value={slug} />
+          <input type="hidden" name="attribution" id="dd-attribution" value="" />
+
+          <label for="dd-email" class="block font-body text-sm font-semibold mb-1" style="color:hsl(var(--eden-bark))">
+            {CONTACT_EMAIL_LABEL}
+          </label>
+          <input
+            id="dd-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            inputmode="email"
+            class="w-full rounded border px-3 py-3 font-body text-base"
+            style="border-color:hsl(var(--border))"
+          />
+          <p id="email-missing" class="dd-msg font-body text-sm mt-2" role="alert" style="color:hsl(var(--destructive))">
+            {CONTACT_EMAIL_MISSING}
+          </p>
+
+          <label class="flex items-start gap-2 mt-4 font-body text-sm" style="color:hsl(var(--eden-bark))">
+            <input id="dd-remind" name="reminder_consent" type="checkbox" value="true" class="mt-1" />
+            <span>{REMINDER_BOX_LINE}</span>
+          </label>
+
+          <button
+            type="submit"
+            data-cta="go-deep-dive-buy"
+            data-product="constitution-guide"
+            class="mt-6 w-full font-serif text-sm font-bold tracking-[0.15em] uppercase px-8 py-4 rounded"
+            style="background-color:hsl(var(--eden-forest));color:#F5F0E8"
+          >Get the Deep-Dive Guide, $4.99</button>
+          <p id="checkout-error" class="dd-msg font-body text-sm mt-3 text-center" role="alert" style="color:hsl(var(--destructive))">
+            Something went wrong. Please try again.
+          </p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <style>
+    .dd-msg { display: none; }
+    .dd-msg:target,
+    .dd-msg.dd-show { display: block; }
+  </style>
+
+  <script>
+    // Progressive only: the form posts without any of this.
+    import { getCheckoutAttribution } from "@/lib/attribution";
+    import { getVisitorCountry } from "../../../lib/visitorCountry";
+    // The same Stripe-safe check guide-checkout runs, so a bad address is caught here and the
+    // shopper's typing is not wiped by a round trip.
+    import { cleanContactEmail } from "../../../../supabase/functions/_shared/contact-email";
+
+    const form = document.getElementById("dd-form") as HTMLFormElement | null;
+    const box = document.getElementById("dd-remind") as HTMLInputElement | null;
+    const email = document.getElementById("dd-email") as HTMLInputElement | null;
+
+    if (location.hash === "#email-missing") email?.focus();
+
+    // The site-wide reminder rule (CheckoutContact.tsx reminderStartsTicked): ticked only when
+    // the server reports the US, and never over a box the shopper has already touched.
+    let touched = false;
+    box?.addEventListener("change", () => {
+      touched = true;
+    });
+    void getVisitorCountry().then((country) => {
+      if (box && !touched && country === "US") box.checked = true;
+    });
+
+    let sent = false;
+    form?.addEventListener("submit", (event) => {
+      // One submit only: a second tap would mint a second Stripe session. (The button itself is never switched off: the July rule.)
+      if (sent) {
+        event.preventDefault();
+        return;
+      }
+      // Blank or unusable email: say so here instead of a round trip (guide-checkout checks again).
+      if (email && !cleanContactEmail(email.value)) {
+        event.preventDefault();
+        document.getElementById("email-missing")?.classList.add("dd-show");
+        email.focus();
+        return;
+      }
+      try {
+        const field = document.getElementById("dd-attribution") as HTMLInputElement | null;
+        if (field) field.value = JSON.stringify(getCheckoutAttribution());
+      } catch {
+        // Attribution is a nice-to-have; never block the purchase on it.
+      }
+      sent = true;
+      // Back/forward cache: a shopper who comes back from Stripe can submit again.
+      window.addEventListener("pageshow", () => {
+        sent = false;
+      }, { once: true });
+    });
+  </script>
+</MarketingLayout>
