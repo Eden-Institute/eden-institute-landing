@@ -41,6 +41,7 @@ describe("/mothers-club", () => {
     render(<MothersClubForm />);
     fill();
     expect(await screen.findByText(C.fullTitle)).toBeTruthy();
+    expect(document.activeElement?.getAttribute("role")).toBe("status");
   });
   it("an error is shown and her answers stay", async () => {
     serve(true, [400, { message: "Please check your email address." }]);

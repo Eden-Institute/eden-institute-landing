@@ -23,6 +23,7 @@ export default function MothersClubForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const after = useRef<HTMLDivElement>(null);
+  const sent = useRef(false); // she pressed the button, so the answer takes the focus
 
   // If this check fails the form stays: the claim itself is what holds the limit.
   useEffect(() => {
@@ -31,13 +32,14 @@ export default function MothersClubForm() {
       .then((d) => { if (d?.open === false) setView((v) => (v === "form" ? "full" : v)); })
       .catch(() => {});
   }, []);
-  useEffect(() => { if (view === "done") after.current?.focus(); }, [view]);
+  useEffect(() => { if (view !== "form" && sent.current) after.current?.focus(); }, [view]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
     setError("");
     setBusy(true);
+    sent.current = true;
     try {
       const { utm_source, utm_medium, utm_campaign, utm_content } = getAttribution();
       const res = await fetch(URL_, {

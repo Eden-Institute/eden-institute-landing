@@ -35,12 +35,13 @@ begin
   end if;
   perform pg_advisory_xact_lock(hashtext('mothers_club_claim'));
 
-  if exists (select 1 from public.starter_deliveries d
+  -- The cap first: once all 100 are gone everyone gets 'full', so the answer never shows who has a Starter.
+  if (select count(*) from public.starter_deliveries d where d.stripe_checkout_session_id like 'gift\_club\_mothers\_%') >= c_cap then
+    return jsonb_build_object('status', 'full');
+  elsif exists (select 1 from public.starter_deliveries d
               where lower(btrim(d.email)) = v_email
                 and (d.stripe_checkout_session_id like 'gift\_club\_mothers\_%' or d.band = p_band)) then
     v_status := 'already'; -- one gift per family, and never a second copy of a Starter she has
-  elsif (select count(*) from public.starter_deliveries d where d.stripe_checkout_session_id like 'gift\_club\_mothers\_%') >= c_cap then
-    return jsonb_build_object('status', 'full');
   else
     v_key := 'gift_club_mothers_' || p_band || '_' || replace(gen_random_uuid()::text, '-', '');
     insert into public.starter_deliveries (stripe_checkout_session_id, email, purchaser_name, status, band, download_token)
@@ -94,13 +95,16 @@ begin
   end if;
   d := replace(d, a, 'buyers_paid as (');
   d := replace(d, b, $new$buyers as (
-  -- NEW 2026-12-22: a Mothers Club family was given that band's Starter, so she counts as an owner of it.
+  -- NEW 2026-12-22: a Mothers Club family counts as an owner of the Starter band she has.
   select z.email, bool_or(z.owns_sprouts) as owns_sprouts, bool_or(z.owns_seedlings) as owns_seedlings
   from (
     select p.email, p.owns_sprouts, p.owns_seedlings from buyers_paid p
     union all
     select lower(trim(g.email)), g.band = 'sprouts', g.band = 'seedlings'
-    from public.starter_deliveries g where g.stripe_checkout_session_id like 'gift\_club\_%'
+    from public.starter_deliveries g
+    where g.stripe_checkout_session_id like 'gift\_club\_%'
+       -- or she joined the list on the club page and already had a free or ESA Starter
+       or exists (select 1 from public.waitlist_signups c where c.source = 'mothers_club' and lower(trim(c.email)) = lower(trim(g.email)))
   ) z
   group by 1
 ),
