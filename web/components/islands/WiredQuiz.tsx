@@ -116,7 +116,7 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
   const oneChild = family.kids === "1";
   const rankOptions = useMemo(() => RANKING.options.filter(([code]) => !(oneChild && code === "siblings")), [oneChild]);
 
-  // Dark until launch: a visitor who reaches /wired before it opens sees one plain line, not the
+  // Dark until launch: a visitor who reaches /wired before it opens goes to the tester sign-up, not the
   // welcome screen. One light request (the K-2 questions, cached 5 minutes by wired-bank).
   useEffect(() => {
     const r = retake ? takeRetake() : null;

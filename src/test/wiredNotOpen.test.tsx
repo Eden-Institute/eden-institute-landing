@@ -82,4 +82,12 @@ describe("dark quiz: every page says it is not open yet", () => {
     expect(pilotUrl("?utm_source=book&utm_campaign=unschooled_by_design&utm_content=qr")).toBe("/wired/pilot?utm_source=book&utm_campaign=unschooled_by_design&utm_content=qr");
     expect(pilotUrl("")).toBe("/wired/pilot");
   });
+  // The real function (mocked above for the islands): the query string goes along, a private #pass does not.
+  it("goToPilot replaces the page with the sign-up, tags kept, hash dropped", async () => {
+    const real = await vi.importActual<typeof import("../../web/lib/wiredGoToPilot")>("../../web/lib/wiredGoToPilot");
+    const replace = vi.fn();
+    vi.stubGlobal("location", { search: "?utm_source=book&utm_content=qr", hash: "#pilot=SECRET", replace });
+    real.goToPilot();
+    expect(replace).toHaveBeenCalledWith("/wired/pilot?utm_source=book&utm_content=qr");
+  });
 });
