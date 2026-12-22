@@ -44,11 +44,11 @@ export function ConsentBannerView({ onChoice }: { onChoice: () => void }) {
         style={{ backgroundColor: "hsl(var(--eden-bark))", color: "white" }}
       >
         {/* 2026-12-22 (Camila's tap "All five"): phones get the short wording, because the full one covered the prices
-            on a first visit. Same choices and the same facts; the page counts are in the Cookie Policy. */}
+            on a first visit. Same choices, same facts. */}
         <p className="font-body text-sm leading-snug sm:leading-relaxed mb-2 sm:mb-0 sm:flex-1">
           <span className="sm:hidden">
             Google Analytics and Pinterest cookies are on unless you tap Decline. Our Meta ad pixel is off unless
-            you tap Accept.{" "}
+            you tap Accept. Our own cookie-free page counts stay on.{" "}
           </span>
           <span className="hidden sm:inline">
             We use a few cookies to understand traffic and measure our ads. Google Analytics and
