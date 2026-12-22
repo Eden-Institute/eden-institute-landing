@@ -34,17 +34,16 @@ import FamilyQuotes from "../../components/FamilyQuotes.astro";
 import WeekAtAGlance from "../../components/WeekAtAGlance.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { FAMILY_QUOTES } from "../../lib/familyQuotes";
 import WaitlistController from "../../components/islands/WaitlistController.tsx";
 import { freeWeekButtonHtml } from "../../lib/freeWeekOffer";
 import heroStarter from "@/assets/hero-starter.jpg";
 import HeroBackdrop from "../../components/HeroBackdrop.astro";
+import HeroQuote from "../../components/HeroQuote.astro";
 import StarterBuyBox from "../../components/islands/StarterBuyBox.tsx";
 import { includedShippingPolicies } from "../../lib/merchantOffer";
 import { productDetails } from "../../lib/productDetails";
 
 const PRICE = "$39";
-const LYNN = FAMILY_QUOTES.find((q) => q.who.startsWith("Lynn Benson"))!;
 
 const meta = {
   title: "Seedlings Starter Unit · Eden's Table | The Eden Institute",
@@ -157,23 +156,23 @@ const faqJsonLd = {
   <!-- HERO. Same measured layout as /starter; re-measure on a 375x812 phone if edited. -->
   <DealBanner />
   <CompareLink />
-  <section class="relative overflow-hidden pt-12 md:pt-20 pb-10 md:pb-12 px-6" style="background-color:hsl(var(--eden-cream))">
+  <section class="relative overflow-hidden pt-6 md:pt-8 pb-10 md:pb-12 px-6" style="background-color:hsl(var(--eden-cream))">
     <HeroBackdrop src={heroStarter} opacity={0.95} />
     <div class="relative z-10 max-w-3xl mx-auto text-center rounded-lg" style="background-color:hsl(0 0% 100% / 0.92);border:1px solid hsl(var(--eden-gold) / 0.35);padding:clamp(26px, 3.5vw, 52px);box-shadow:0 2px 18px -10px rgba(30,62,46,0.28)">
-      <p class="font-accent text-sm tracking-[0.3em] uppercase mb-3 md:mb-4" style="color:hsl(var(--eden-gold-ink))">
-        Eden's Table · Seedlings, grades 3-5
+      <p class="font-accent text-xs md:text-sm tracking-[0.08em] md:tracking-[0.3em] uppercase mb-3 md:mb-4" style="color:hsl(var(--eden-gold-ink))">
+        Christian homeschool science · Grades 3-5
       </p>
-      <h1 class="font-serif text-4xl md:text-5xl font-bold leading-tight mb-4 md:mb-6" style="color:hsl(var(--eden-bark))">
-        Start teaching this week.
+      <h1 class="font-serif text-3xl md:text-5xl font-bold leading-tight mb-4 md:mb-6" style="color:hsl(var(--eden-bark))">
+        Nine weeks of open-and-go science.
       </h1>
-      <div class="w-16 h-px mx-auto my-4 md:my-6" style="background-color:hsl(var(--eden-gold-ink))"></div>
-      <p class="font-body text-base md:text-xl text-muted-foreground leading-relaxed mb-5 md:mb-8" style="color:hsl(var(--eden-bark))">
-        The first 9 weeks of the 36-week Eden's Table Seedlings year. The
-        Teacher's Guide, the Student Notebook and the Read-Aloud storybook for those weeks, as
-        an instant download for {PRICE}.
-        Sit down with it tonight
-        and know whether this is the way your family wants to learn plants.
+      <div class="hidden md:block w-16 h-px mx-auto my-5" style="background-color:hsl(var(--eden-gold-ink))"></div>
+      <p class="font-body text-base md:text-lg text-muted-foreground leading-snug md:leading-relaxed mb-4 md:mb-5" style="color:hsl(var(--eden-bark))">
+        The first 9 weeks of the 36-week Eden's Table Seedlings year: Teacher's Guide, Student Notebook
+        and storybook. An instant download for {PRICE}, with every lesson written out for you.
       </p>
+
+      {/* 2026-12-22: Amanda's line sits above the button; Lynn moved to the grid below. Each is shown once. */}
+      <HeroQuote from="amanda" class="mb-4" />
 
       <div id="early-access" class="flex justify-center scroll-mt-28 min-[1024px]:scroll-mt-40">
         <StarterBuyBox client:only="react" band="seedlings" cta="starter-seedlings-hero-buy" wide={true} />
@@ -185,12 +184,6 @@ const faqJsonLd = {
         Not sure yet? <Fragment set:html={freeWeekButtonHtml("starter", "seedlings", { label: "Teach Week 1 free first", className: "inline w-auto p-0 font-semibold underline underline-offset-4", style: "color:hsl(var(--eden-forest));background:transparent" })} /> (no card needed), then decide.
       </p>
 
-      {/* Lynn right under the buy button (2026-12-06, L2 build item 2): the one quote that answers "can I
-          teach this?", read from FAMILY_QUOTES (never retyped). */}
-      <figure class="max-w-xl mx-auto mt-6 mb-0 text-left" data-starter-hero-quote>
-        <blockquote class="font-serif text-base md:text-lg italic leading-relaxed" style="color:hsl(var(--eden-bark))">&ldquo;{LYNN.quote}&rdquo;</blockquote>
-        <figcaption class="font-body text-sm text-muted-foreground mt-2">{LYNN.who}</figcaption>
-      </figure>
     </div>
   </section>
 
@@ -208,7 +201,7 @@ const faqJsonLd = {
     </div>
   </WeekAtAGlance>
 
-  <FamilyQuotes skip={["Lynn Benson"]} />
+  <FamilyQuotes skip={["Amanda"]} />
 
   <!-- WHAT IS INCLUDED -->
   <section class="py-16 px-6 bg-background">

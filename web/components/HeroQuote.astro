@@ -1,0 +1,17 @@
+---
+// One short family quote on a page's first screen, next to its main button (2026-12-22).
+// Words and label come from web/lib/familyQuotes.ts, never typed here.
+import { FAMILY_QUOTES, HERO_LINES } from "../lib/familyQuotes";
+
+interface Props {
+  from: keyof typeof HERO_LINES;
+  class?: string;
+}
+const { from, class: className = "" } = Astro.props;
+const who = FAMILY_QUOTES.find((q) => q.quote.includes(HERO_LINES[from]))!.who;
+---
+
+<figure class={`max-w-xl mx-auto text-center ${className}`} data-hero-quote={from}>
+  <blockquote class="font-serif text-base md:text-lg italic leading-snug" style="color:hsl(var(--eden-bark))">&ldquo;{HERO_LINES[from]}&rdquo;</blockquote>
+  <figcaption class="font-body text-xs md:text-sm mt-1" style="color:hsl(var(--eden-bark))">{who}</figcaption>
+</figure>

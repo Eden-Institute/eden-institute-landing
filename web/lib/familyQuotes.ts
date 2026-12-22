@@ -25,6 +25,16 @@ export interface FamilyQuote {
   who: string;
 }
 
+/**
+ * One short line for a page's first screen, cut word for word from the longer quote above it in
+ * FAMILY_QUOTES (src/test/firstScreens.test.ts holds that). Same person, same label, same permission.
+ * A page that shows one of these leaves that person out of its quote grid, so nobody is quoted twice.
+ */
+export const HERO_LINES = {
+  lynn: "My biggest takeaway, though, was realizing I didn’t have to know everything to teach my children.",
+  amanda: "The balance of faith and herb/gardening is perfect, it is a complete lesson and well thought out.",
+} as const;
+
 export const FAMILY_QUOTES: FamilyQuote[] = [
   {
     quote: "I just wanted you to see how in to it they are! No complaining and actually asking to do their ‘learning’!!",
