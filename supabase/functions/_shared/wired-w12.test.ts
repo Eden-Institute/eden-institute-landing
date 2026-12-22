@@ -199,7 +199,7 @@ Deno.test("picked and applies again: `again` only while no quiz is finished; dec
   const ID = "11111111-1111-4111-8111-111111111111";
   for (const [status, family, finished, want] of [
     ["selected", false, false, { picked: false, again: ID }], ["selected", true, false, { picked: false, again: ID }],
-    ["selected", true, true, { picked: false }], ["declined", false, false, { picked: false }], ["withdrawn", false, false, { picked: false }],
+    ["selected", true, true, { picked: false, finished: true }], ["declined", false, false, { picked: false }], ["withdrawn", false, false, { picked: false }],
   ] as const) {
     let writes = 0;
     globalThis.fetch = ((input: string | URL, init: RequestInit = {}) => {

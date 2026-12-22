@@ -233,13 +233,16 @@ export default function WiredPilot() {
   async function load() {
     try {
       if (token) {
-        const { status: st, data } = await pilot({ action: "status", token });
-        if (st === 404) return setView("closed");
-        if (st === 200 && (data as unknown as Status).selected) { setStatus(data as unknown as Status); return setView("tester"); }
-      } else {
-        const { status: st } = await pilot({ action: "status", token: "" });
-        if (st === 404) return setView("closed");
+        // No answer for this link (404): the page is closed, OR her family was deleted. Asked again below without the
+        // link, to tell which.
+        const got = await pilot({ action: "status", token }).catch((e) => { if (e instanceof WiredDark) return null; throw e; });
+        const mine = got?.data as unknown as Status | undefined;
+        if (got?.status === 200 && mine?.selected) { setStatus(mine); return setView("tester"); }
+        if (got && got.status !== 404) return setView("apply");
       }
+      const { status: st } = await pilot({ action: "status", token: "" });
+      if (st === 404) return setView("closed");
+      if (token && savedResultsToken() === token) writeStore(RESULTS_KEY, null); // a deleted family's link opens nothing
       setView("apply");
     } catch (e) {
       setView(e instanceof WiredDark ? "closed" : "apply");
