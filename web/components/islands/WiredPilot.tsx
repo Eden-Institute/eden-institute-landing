@@ -38,7 +38,7 @@ function ApplyClosed() {
     try {
       const { status } = await pilot({ action: "resend", email });
       if (status === 200) return setState("done");
-      setErr(status === 429 ? "Please try again a little later." : status === 400 ? "Please check your email and try again." : PILOT_RESEND_COPY.error);
+      setErr(status === 429 ? "Please try again a little later." : status === 400 ? PILOT_RESEND_COPY.badEmail : PILOT_RESEND_COPY.error);
     } catch {
       setErr(PILOT_RESEND_COPY.error);
     }
@@ -270,15 +270,18 @@ export default function WiredPilot() {
   async function load() {
     try {
       if (token) {
-        const { status: st, data } = await pilot({ action: "status", token });
-        if (st === 404) return setView("closed");
-        if (st === 200 && (data as unknown as Status).selected) { setStatus(data as unknown as Status); return setView("tester"); }
-        if (st === 200 && (data as unknown as Status).applications_closed) return setView("full");
-      } else {
-        const { status: st, data } = await pilot({ action: "status", token: "" });
-        if (st === 404) return setView("closed");
-        if (st === 200 && (data as unknown as Status).applications_closed) return setView("full");
+        // No answer for this link (404): the page is closed, OR her family was deleted. Asked again below without the
+        // link, to tell which.
+        const got = await pilot({ action: "status", token }).catch((e) => { if (e instanceof WiredDark) return null; throw e; });
+        const mine = got?.data as unknown as Status | undefined;
+        if (got?.status === 200 && mine?.selected) { setStatus(mine); return setView("tester"); }
+        if (got?.status === 200 && mine?.applications_closed) return setView("full");
+        if (got && got.status !== 404) return setView("apply");
       }
+      const { status: st, data } = await pilot({ action: "status", token: "" });
+      if (st === 404) return setView("closed");
+      if (st === 200 && (data as unknown as Status).applications_closed) return setView("full");
+      if (token && savedResultsToken() === token) writeStore(RESULTS_KEY, null); // a deleted family's link opens nothing
       setView("apply");
     } catch (e) {
       setView(e instanceof WiredDark ? "closed" : "apply");

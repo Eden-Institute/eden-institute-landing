@@ -10,7 +10,7 @@ vi.mock("@/lib/trackCta", () => ({ trackCta: vi.fn() }));
 
 import WiredResults from "../../web/components/islands/WiredResults";
 import { RESULTS_KEY } from "../../web/lib/wiredApi";
-import { DEEPER, GROUPS, SHARE_LINK, V2_RESULTS } from "../../web/lib/wiredResultsV2";
+import { DEEPER, GROUPS, SHARE_LINK, V2_RESULTS, V2_RESULTS_DRAFT } from "../../web/lib/wiredResultsV2";
 import { DOMAINS } from "../../supabase/functions/_shared/wired-engine";
 
 const md = readFileSync(join(__dirname, "..", "..", "docs", "wired-copy", "Wired_Quiz_v2_Results_Copy.md"), "utf8").replace(/\r\n/g, "\n");
@@ -44,7 +44,9 @@ describe("wired v2 results copy", () => {
       ["Doers", ["maker", "psalmist", "connector"]],
       ["Wonderers", ["ponderer", "cultivator", "seeker"]],
     ]);
-    expect(SHARE_LINK).toMatch(/^https:\/\/edeninstitute\.health\/wired\/pilot\?utm_source=[a-z_]+&utm_medium=[a-z_]+&utm_campaign=learner_quiz_pilot&utm_content=[a-z_]+$/);
+    // Open to everyone (the launch switch): the card and the copied link are the quiz itself, never the tester sign-up.
+    expect(SHARE_LINK).toBe("https://edeninstitute.health/wired?utm_source=results_share&utm_medium=referral&utm_campaign=learner_quiz&utm_content=share_card");
+    expect(V2_RESULTS_DRAFT.cardFooter).toBe("edeninstitute.health/wired");
   });
 });
 

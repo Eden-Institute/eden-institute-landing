@@ -394,3 +394,7 @@ Your email
 Button: Send my link again
 
 After she sends it (the same words whether or not the address is a tester): If you're one of our testers, your link is on its way to that email. Check your spam or promotions folder too.
+
+If the email is not a real address (APPROVED as written): Please check your email and try again.
+
+If the send fails (APPROVED as written): We could not send it. Please try again.

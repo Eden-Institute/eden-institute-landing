@@ -61,6 +61,8 @@ export const PILOT_RESEND_COPY = {
   label: "Your email",
   button: "Send my link again",
   done: "If you're one of our testers, your link is on its way to that email. Check your spam or promotions folder too.",
+  /** The two error lines: APPROVED as written (Camila, via Lane NP; docs section 13). */
+  badEmail: "Please check your email and try again.",
   error: "We could not send it. Please try again.",
 } as const;
 

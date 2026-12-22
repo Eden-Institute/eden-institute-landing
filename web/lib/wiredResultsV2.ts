@@ -4,6 +4,7 @@
 // Approved already (12/9 6:55 PM, review page WpKtCjUribNRUcXSAyAFJR): the three group names and their members.
 
 import type { Domain } from "../../supabase/functions/_shared/wired-engine";
+import { WIRED_IS_PUBLIC } from "../../supabase/functions/_shared/wired-launch";
 import { V2_HEADLINE, V2_HEADLINE_BLEND, WIRED_GROUPS } from "../../supabase/functions/_shared/wired-v2-copy";
 
 /** Presentation only, never measured (spec "Three groups"); one source with the PDFs. */
@@ -95,15 +96,17 @@ export const V2_RESULTS_DRAFT = {
   shareButton: "Save the picture",
   copyLink: "Copy the quiz link",
   copied: "Link copied",
-  cardFooter: "edeninstitute.health/wired/pilot",
+  cardFooter: WIRED_IS_PUBLIC ? "edeninstitute.health/wired" : "edeninstitute.health/wired/pilot",
 } as const;
 
 /**
  * The link a parent shares with the card (eden-link-tagging hard gate; the approved tester-link pattern,
  * Wired_Quiz_Pilot_Pieces.md section 3, while testers are recruited). utm_source "results_share" is NEW (not in the
- * source list): on the go tap. Switch to /wired when the quiz opens to everyone.
+ * source list): on the go tap. Once the quiz is open to everyone (WIRED_IS_PUBLIC) the card and the link are /wired.
  */
-export const SHARE_LINK = "https://edeninstitute.health/wired/pilot?utm_source=results_share&utm_medium=referral&utm_campaign=learner_quiz_pilot&utm_content=share_card";
+export const SHARE_LINK = WIRED_IS_PUBLIC
+  ? "https://edeninstitute.health/wired?utm_source=results_share&utm_medium=referral&utm_campaign=learner_quiz&utm_content=share_card"
+  : "https://edeninstitute.health/wired/pilot?utm_source=results_share&utm_medium=referral&utm_campaign=learner_quiz_pilot&utm_content=share_card";
 
 // ── [Nickname]'s turn (grades 3-5, spec item 6) ──
 /** APPROVED 12/9 19:12 CT (review page 2, privacy card): the line under the child's-turn button. */

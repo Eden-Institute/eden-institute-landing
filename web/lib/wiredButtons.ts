@@ -52,6 +52,13 @@ export const WIRED_CARDS: Record<Exclude<WiredPlacement, "header" | "exit_popup"
   },
 };
 
+/**
+ * /esa/[state] pages that show the homeschool card's words instead of the ESA card's (Camila, 2026-12-22, NP chat):
+ * only 2 (LA) and 3 (MO) programs on the finder are marked eligible there, too few to promise "narrow the matches".
+ * The placement stays esa_inline, so the clicks still count as ESA pages.
+ */
+export const ESA_PLAIN_CARD_SLUGS: readonly string[] = ["louisiana", "missouri"];
+
 /** Version B lines, held for the one-at-a-time tests after the pop-up test reads out. */
 export const WIRED_B = { header: "Free Kids' Quiz", homeschoolHeadline: "See how God wired your child" } as const;
 

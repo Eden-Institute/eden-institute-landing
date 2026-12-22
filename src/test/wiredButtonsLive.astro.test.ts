@@ -2,6 +2,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { NAV_LINKS } from "../../src/lib/navLinks";
+import { ESA_PLAIN_CARD_SLUGS } from "../../web/lib/wiredButtons";
+import { ESA_STATES } from "../../web/lib/esaStates";
 import { STATIC_PATHS } from "../../web/lib/sitemapStaticPaths";
 // Imported through a glob, as the other *.astro.test.ts files do (the app tsconfig has no .astro module types).
 type RenderableComponent = Parameters<AstroContainer["renderToString"]>[0];
@@ -29,6 +31,17 @@ describe("Wired buttons once the quiz is public", () => {
     const c = await AstroContainer.create();
     expect(await c.renderToString(WiredCta, { props: { placement: "esa_inline", state: "Arizona" } })).toContain("ESA-eligible in Arizona.");
     expect(await c.renderToString(WiredCta, { props: { placement: "esa_inline" } })).not.toContain("/wired");
+  });
+  it("ESA Louisiana + Missouri: the homeschool card's words, still counted as esa_inline; no other state", async () => {
+    const c = await AstroContainer.create();
+    const html = await c.renderToString(WiredCta, { props: { placement: "esa_inline", state: "Louisiana", words: "homeschool_inline" } });
+    expect(html).toContain("How is your child wired?");
+    expect(html).toContain('href="/wired?p=esa_inline"');
+    expect(html).toContain('data-cta-placement="esa_inline"');
+    expect(html).not.toMatch(/ESA-eligible|Using ESA funds/);
+    expect(ESA_PLAIN_CARD_SLUGS).toEqual(["louisiana", "missouri"]);
+    const slugs = ESA_STATES.map((s) => s.slug);
+    for (const s of ESA_PLAIN_CARD_SLUGS) expect(slugs).toContain(s);
   });
   it("the exit box gains the Wired pop-up (version A) beside the existing box, with its own shown beacon", async () => {
     const c = await AstroContainer.create();
