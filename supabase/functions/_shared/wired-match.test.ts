@@ -174,6 +174,18 @@ Deno.test('ties: alphabetical by name, never by affiliate status', () => {
   assertEquals(out.matches.map((m) => m.name), ['Apple Learning', 'mango Press', 'zebra Studies']);
 });
 
+Deno.test('grades 9-12: only programs covering the planning grade itself; K-8 keep +/- 1 (wired-match-4)', () => {
+  const at = (min: number, max: number, g: number) => gradeFits({ grade_min: min, grade_max: max }, g);
+  assertEquals([at(6, 8, 9), at(0, 8, 9), at(9, 12, 9), at(8, 9, 9), at(10, 12, 9)], [false, false, true, true, false]);
+  assertEquals([at(10, 11, 12), at(9, 12, 12), at(11, 12, 10)], [false, true, false]);
+  assertEquals([at(9, 12, 8), at(6, 7, 8), at(0, 0, 1)], [true, true, true]); // 8th and below unchanged
+  // the planning grade decides: an 8th grader choosing for next year is matched as a 9th grader
+  const curricula = [row({ name: 'Six to eight', grade_min: 6, grade_max: 8 }), row({ name: 'High school', grade_min: 9, grade_max: 12 })].map(toMatchCurriculum);
+  const names = (plan_year: string) => rankCurricula({ grade: 8, scores: CHILD, top3: TOP3, curricula, prefs: { kids: '1', prep: 'light', budget: 'unsure', plan_year } }).matches.map((m) => m.name).sort();
+  assertEquals(names('next'), ['High school']);
+  assertEquals(names('this'), ['High school', 'Six to eight']);
+});
+
 Deno.test('candidates: approved only, grade +/- 1, coming-soon rows listed outside the ranking, top 5 by default', () => {
   const rows = [
     ...Array.from({ length: 7 }, (_, i) => row({ id: `ok${i}`, name: `Ok ${i}` })),
@@ -214,8 +226,8 @@ Deno.test('filters: within budget (not offered when unsure), Christian only, ESA
 });
 
 // ── wired-match-3 tie-break (Camila 2026-12-18, NP chat: "Subject first, then wiring") ──
-Deno.test('tie-break: version is wired-match-3; subjects come from the row, normalized', () => {
-  assertEquals(MATCH_VERSION, 'wired-match-3');
+Deno.test('tie-break: version is wired-match-4; subjects come from the row, normalized', () => {
+  assertEquals(MATCH_VERSION, 'wired-match-4');
   assertEquals(toMatchCurriculum(row({ subjects: ['Math', 'Reading / phonics'] })).subjects, ['math', 'reading_phonics']);
   assertEquals(toMatchCurriculum(row({})).subjects, []);
 });

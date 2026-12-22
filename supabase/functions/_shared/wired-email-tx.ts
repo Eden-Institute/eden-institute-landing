@@ -11,7 +11,7 @@
 
 import { WIRED_PDF_COPY as COPY, type CopyItem } from "./wired-pdf-content.ts";
 import { BRAND, emailShell } from "./nurture-email-templates.ts";
-import { tagEmailHtml } from "./email-utm.ts";
+import { type EmailTag, tagEmailHtml, tagEmailText } from "./email-utm.ts";
 
 export type TxKey = "em-obs-invite" | "em-obs-reminder" | "em-teen" | "em-update" | "em-delete-confirm" | "em-delete-done";
 
@@ -152,5 +152,6 @@ export function buildTxEmail(key: TxKey, o: TxInput): TxEmail {
     { shopCard: false },
   );
   const text = [greeting, ...body.map((s) => (s === "[button]" ? `${btnLabel}: ${buttonUrl}` : cap(fill(s, v)))), "Camila", "The Eden Institute", "", foot.text].join("\n\n");
-  return { subject, preview, html: tagEmailHtml(html, { medium: "nurture", campaign: "learner_quiz", content: UTM_CONTENT[key] }), text, buttonUrl, unsubscribe: foot.unsubscribe };
+  const tag: EmailTag = { medium: "nurture", campaign: "learner_quiz", content: UTM_CONTENT[key] };
+  return { subject, preview, html: tagEmailHtml(html, tag), text: tagEmailText(text, tag), buttonUrl, unsubscribe: foot.unsubscribe };
 }

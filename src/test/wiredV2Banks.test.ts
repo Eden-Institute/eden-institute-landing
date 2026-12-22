@@ -29,8 +29,25 @@ describe("wired v2 banks", () => {
       expect(got, b.version).toBeTruthy();
       expect(got![2]).toBe(b.set_kind);
       expect(got![4]).toBe("false");
-      expect(JSON.parse(got![3])).toEqual(b);
+      // The seed already ran with the old prompt; the 2026-12-22 migration below adds the "?".
+      const seeded = b.tiebreak ? { ...b, tiebreak: { ...b.tiebreak, prompt: "Would {name} rather..." } } : b;
+      expect(JSON.parse(got![3])).toEqual(seeded);
     }
+  });
+
+  it("the prompt migration brings the stored child banks to the JSON's wording, and touches nothing else", () => {
+    const files = readdirSync(migDir).filter((f) => /_wired_v2_prompt_question_mark\.sql$/.test(f));
+    expect(files).toHaveLength(1);
+    const sql = read(join(migDir, files[0])).split("\n").filter((l) => !l.startsWith("--")).join("\n");
+    const withPrompt = banks.filter((b) => b.tiebreak);
+    expect(withPrompt.map((b) => b.version)).toEqual(["g35-v2", "g68-v2", "g912-v2", "k2-v2"]);
+    for (const b of withPrompt) {
+      expect(b.tiebreak.prompt).toBe("Would {name} rather...?");
+      expect(sql).toContain(`'${b.version}'`);
+    }
+    expect(sql).toContain("jsonb_set(bank, '{tiebreak,prompt}', to_jsonb('Would {name} rather...?'::text), false)");
+    expect(sql.match(/update /g)).toHaveLength(1);
+    expect(sql).not.toMatch(/active\s*=/);
   });
 
   it("no migration activates a v2 bank that still has copy pending on her review page", () => {

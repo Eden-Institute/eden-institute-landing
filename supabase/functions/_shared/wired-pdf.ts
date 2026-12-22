@@ -756,7 +756,7 @@ export async function buildFamilyMapPdf(d: FamilyMapData): Promise<Uint8Array> {
       const shared = sharedWirings(d.children);
       if (!shared.length) continue;                                  // "only the lines that apply"
       for (const s of shared) {
-        w.bullet(`Wirings your kids share: ${wiringName(s.wiring)} shows up in ${joinNames(s.names)}.`);
+        w.bullet(sharedWiringLine(s.wiring, s.names));
       }
       continue;
     }
@@ -831,6 +831,16 @@ export function sharedWirings(children: BlueprintData[]): { wiring: Domain; name
     if (names.length >= 2) out.push({ wiring: dom, names });
   }
   return out;
+}
+/**
+ * "Wirings your kids share": the approved first sentence, then that wiring's own approved second sentence
+ * (Camila, 2026-12-21, NP review page, all 9 "Use it"), read word for word from the approved copy.
+ */
+export function sharedWiringLine(wiring: Domain, names: string[]): string {
+  const lead = `${wiringName(wiring)}: `;
+  const it = block("familyMap", "Wirings your kids share: the second sentence").find((x) => x.s.startsWith(lead));
+  if (!it) throw new Error(`shared-wiring line missing for ${wiring}`);
+  return `Wirings your kids share: ${wiringName(wiring)} shows up in ${joinNames(names)}. ${it.s.slice(lead.length)}`;
 }
 function joinNames(n: string[]): string {
   return n.length <= 2 ? n.join(" and ") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;

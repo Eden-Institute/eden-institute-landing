@@ -39,6 +39,7 @@ Deno.test("teen-ready carries the learner unsubscribe + the delete link; update 
   assertEquals(t.unsubscribe, true);
   assertStringIncludes(t.html, "{{UNSUB_URL}}");
   assertStringIncludes(t.html, "https://edeninstitute.health/wired/delete");
+  assertStringIncludes(t.text, "https://edeninstitute.health/wired/delete?utm_source=email&utm_medium=nurture&utm_campaign=learner_quiz&utm_content=teen_answered");
   const u = buildTxEmail("em-update", { firstName: "Sarah", nickname: "Ben", role: "a grandparent", buttonUrl: "https://edeninstitute.health/wired/results?t=x" });
   assertEquals(u.preview, "A grandparent shared how they see Ben.");
   assertStringIncludes(u.text, "A grandparent just shared how they see Ben.");

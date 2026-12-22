@@ -1271,6 +1271,44 @@ export const WIRED_PDF_COPY: WiredPdfCopy = {
     "s": "Skills subjects (reading, writing, math) stay separate by level. Stagger them so you sit with one child while another works on their own."
    }
   ],
+  "Wirings your kids share: the second sentence": [
+   {
+    "t": "li",
+    "s": "Storyteller: Teach history together through it (for example, a read-aloud each child tells back in their own words)."
+   },
+   {
+    "t": "li",
+    "s": "Organizer: Teach math together through it (for example, a strategy game or planning the grocery budget)."
+   },
+   {
+    "t": "li",
+    "s": "Designer: Teach geography together through it (for example, a map or a timeline you draw as a family)."
+   },
+   {
+    "t": "li",
+    "s": "Maker: Teach science together through it (for example, building a model or measuring in the kitchen)."
+   },
+   {
+    "t": "li",
+    "s": "Psalmist: Teach Bible together through it (for example, setting a memory verse to music)."
+   },
+   {
+    "t": "li",
+    "s": "Connector: Teach read-alouds together through it (for example, talking through what the people in the story feel and why)."
+   },
+   {
+    "t": "li",
+    "s": "Ponderer: Teach Bible together through it (for example, a quiet prayer-journal time after the reading)."
+   },
+   {
+    "t": "li",
+    "s": "Cultivator: Teach nature study together through it (for example, a shared nature walk)."
+   },
+   {
+    "t": "li",
+    "s": "Seeker: Teach Bible together through it (for example, a believer's biography with time for their questions)."
+   }
+  ],
   "Your family's week": [
    {
     "t": "p",

@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { bandOf, buildBlueprintPdf, buildFamilyMapPdf, lowest3, pairBlurb, reasonLines, sharedWirings, type BlueprintData } from "./wired-pdf.ts";
+import { bandOf, buildBlueprintPdf, buildFamilyMapPdf, lowest3, pairBlurb, reasonLines, sharedWiringLine, sharedWirings, type BlueprintData } from "./wired-pdf.ts";
 import { PDFDocument } from "https://esm.sh/pdf-lib@1.17.1";
 
 const scores = { storyteller: 40, organizer: 30, designer: 85, maker: 90, psalmist: 20, connector: 50, ponderer: 10, cultivator: 70, seeker: 5 };
@@ -27,6 +27,16 @@ Deno.test("reason lines use the approved wording", () => {
 Deno.test("shared wirings need 2+ children", () => {
   const ben = { ...lily, nickname: "Ben", top3: ["maker", "storyteller", "seeker"] as BlueprintData["top3"] };
   assertEquals(sharedWirings([lily, ben]), [{ wiring: "maker", names: ["Lily", "Ben"] }]);
+});
+
+Deno.test("shared wirings: each of the nine prints its own approved second sentence (Camila 2026-12-21)", () => {
+  assertEquals(sharedWiringLine("cultivator", ["Lily", "Ben"]),
+    "Wirings your kids share: Cultivator shows up in Lily and Ben. Teach nature study together through it (for example, a shared nature walk).");
+  assertEquals(sharedWiringLine("storyteller", ["Lily", "Ben", "Ana"]),
+    "Wirings your kids share: Storyteller shows up in Lily, Ben and Ana. Teach history together through it (for example, a read-aloud each child tells back in their own words).");
+  const lines = Object.keys(scores).map((d) => sharedWiringLine(d as keyof typeof scores, ["A", "B"]));
+  assertEquals(new Set(lines.map((l) => l.split("in A and B. ")[1])).size, 9);
+  for (const l of lines) assert(/in A and B\. Teach .+ together through it \(for example, .+\)\.$/.test(l), l);
 });
 
 Deno.test("Blueprint renders under the 3 MB budget", async () => {

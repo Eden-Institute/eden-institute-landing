@@ -82,7 +82,10 @@ INSTR_DRAFT = {   # most / least wording of the approved v1 instructions: APPROV
     "teen": "Think about yourself over the past month. For each moment, tap the answer that sounds MOST like you right now, then the one that sounds LEAST like you. There are no wrong answers: every choice is a strength.",
     "adult": "This part is about you, not your child. Think about yourself over the past month. For each moment, tap the answer that sounds MOST like you right now, then the one that sounds LEAST like you. There are no wrong answers: every choice is a strength.",
 }
-PROMPT_CHILD = "Would {name} rather..."
+PROMPT_CHILD = "Would {name} rather...?"
+# The seed migration already ran in production with this wording; 20261222170000_wired_v2_prompt_question_mark.sql
+# adds the "?". An applied migration never changes, so the seed keeps it.
+SEED_PROMPT_CHILD = "Would {name} rather..."
 LINE = 10   # the clear-lead line (same 10 as the Renaissance rule), APPROVED 12/9 19:12
 
 
@@ -143,7 +146,7 @@ parts = ["""-- =================================================================
 -- ============================================================================
 """]
 for b in banks:
-    body = json.dumps(b, ensure_ascii=False, separators=(",", ":"))
+    body = json.dumps(b, ensure_ascii=False, separators=(",", ":")).replace(json.dumps(PROMPT_CHILD), json.dumps(SEED_PROMPT_CHILD))
     assert "$bank$" not in body
     parts.append(f"insert into public.wired_question_banks (version, set_kind, bank, active, approved_at)\n"
                  f"values ('{b['version']}', '{b['set_kind']}', $bank${body}$bank$::jsonb, false, '2026-12-09')\n"

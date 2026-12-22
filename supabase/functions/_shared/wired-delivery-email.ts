@@ -14,7 +14,7 @@
 
 import { WIRED_PDF_COPY as COPY, type CopyItem } from "./wired-pdf-content.ts";
 import { BRAND, emailShell } from "./nurture-email-templates.ts";
-import { tagEmailHtml } from "./email-utm.ts";
+import { type EmailTag, tagEmailHtml, tagEmailText } from "./email-utm.ts";
 import { pilotVersion, resendVersion } from "./wired-email-tx.ts";
 
 export type DeliveryKind = "blueprint" | "family_map";
@@ -71,7 +71,8 @@ function render(o: { preview: string; greeting: string; body: string[]; button: 
     { shopCard: false },
   );
   const text = [o.greeting, ...o.body.map((s) => (s === "[button]" ? `${o.button!.label}: ${o.button!.url}` : s)), "Camila", "The Eden Institute", "", o.footerLine, ADDRESS.replace("&middot;", "·"), "Delete my quiz data: https://edeninstitute.health/wired/delete"].join("\n\n");
-  return { html: tagEmailHtml(html, { medium: "nurture", campaign: "learner_quiz" }), text };
+  const tag: EmailTag = { medium: "nurture", campaign: "learner_quiz" };
+  return { html: tagEmailHtml(html, tag), text: tagEmailText(text, tag) };
 }
 
 /**

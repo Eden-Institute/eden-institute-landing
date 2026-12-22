@@ -324,7 +324,7 @@
   "tiebreak": {
     "line": 10,
     "max_questions": 3,
-    "prompt": "Would {name} rather...",
+    "prompt": "Would {name} rather...?",
     "rounds": [
       {
         "id": "g68w-r1",

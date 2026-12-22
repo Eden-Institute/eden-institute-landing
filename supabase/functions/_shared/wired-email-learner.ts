@@ -23,7 +23,7 @@
 import { WIRED_PDF_COPY as COPY, type CopyItem } from "./wired-pdf-content.ts";
 import { WIRED_LEARNER_COPY } from "./wired-learner-content.ts";
 import { BRAND, emailShell } from "./nurture-email-templates.ts";
-import { tagEmailHtml } from "./email-utm.ts";
+import { type EmailTag, tagEmailHtml, tagEmailText } from "./email-utm.ts";
 
 const SITE = "https://edeninstitute.health";
 const ADDRESS = "Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043";
@@ -139,9 +139,10 @@ function render(key: LearnerKey, o: LearnerInput, blocks: Block[], v: Record<str
     footerLine, ADDRESS.replace("&middot;", "·"), "Unsubscribe from these emails: {{UNSUB_URL}}", "Delete my quiz data: https://edeninstitute.health/wired/delete",
   ].join("\n\n");
   const buttonUrls = blocks.filter((b): b is Extract<Block, { kind: "button" }> => b.kind === "button").map((b) => b.url);
-  // Eden links carry the learner tags; em-7's curriculum link is someone else's site (no Eden tags, answer 35).
-  const tagged = key === "em-7" ? html : tagEmailHtml(html, { medium: "nurture", campaign: "learner_quiz", content: UTM_CONTENT[key] });
-  return { subject, preview, html: tagged, text, buttonUrls };
+  // Eden links carry the learner tags in both parts. em-7's curriculum link is someone else's site: the tagger only
+  // touches edeninstitute.health, so that link stays exactly as it is (answer 35).
+  const tag: EmailTag = { medium: "nurture", campaign: "learner_quiz", content: UTM_CONTENT[key] };
+  return { subject, preview, html: tagEmailHtml(html, tag), text: tagEmailText(text, tag), buttonUrls };
 }
 
 function bodyLines(key: LearnerKey): string[] {

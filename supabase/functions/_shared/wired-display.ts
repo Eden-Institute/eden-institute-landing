@@ -135,7 +135,7 @@ export function pickHelpfulExtras(input: ExtrasInput): HelpfulExtra[] {
     .filter((r) => isHelpfulExtra(r))
     .map((r) => ({ c: toMatchCurriculum(r), type: blank(r.resource_type)!, screen: r.screen_based === true }))
     .filter(({ c }) => c.approved && !c.coming_soon)
-    // Blank grades on an extra = any grade (answer 38); a set grade follows the curricula's +/- 1 rule.
+    // Blank grades on an extra = any grade (answer 38); a set grade follows the curricula's own rule (gradeFits).
     .filter(({ c }) => gradeFits({ grade_min: c.grade_min ?? 0, grade_max: c.grade_max ?? 12 }, grade))
     .map((x) => ({ ...x, wiring: wiringComponent(x.c, scores, top3) }))
     .filter(({ wiring }) => wiring.served.length > 0)
