@@ -33,6 +33,7 @@ import { useEffect, useMemo, useState } from "react";
 import { trackCta } from "@/lib/trackCta";
 import { getBank, getRetake, keepResultsToken, RETAKE_KEY, submitQuiz, WiredDark } from "../../lib/wiredApi";
 import { FAMILY_INTRO, FAMILY_QUESTIONS, LINK_SCOPE, LINK_SCOPE_PREVIOUS_YEAR, RANKING, RESULTS, RESUME, SCREENS, fill } from "../../lib/wiredCopy";
+import { goToPilot } from "../../lib/wiredGoToPilot";
 import { clearDraft, DRAFT_STEPS, type DraftStep, loadDraft, type QuizDraft, saveDraft } from "../../lib/wiredDraft";
 import WiredNotOpen from "./WiredNotOpen";
 import WiredMoment, { type MomentAnswer } from "./WiredMoment";
@@ -140,6 +141,12 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
       })
       .catch((err) => setStep(err instanceof WiredDark ? "dark" : "welcome"));
   }, [retake]);
+
+  // Until the quiz opens to everyone, a dark /wired goes to the tester sign-up with the same query string (Camila
+  // 2026-12-21, NP chat, "Everyone on /wired"): the printed book's QR code lands here. Never the July retake.
+  useEffect(() => {
+    if (step === "dark" && !retake) goToPilot();
+  }, [step, retake]);
 
   // Keep the unfinished quiz on her device at every answer (never the email; never the July retake).
   useEffect(() => {
@@ -262,7 +269,7 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
   );
   const progress = (n: number, of: number) => <p className="font-body text-xs text-muted-foreground mb-2">{n} of {of}</p>;
 
-  if (step === "checking") return card(<p className="font-body text-base">Loading...</p>);
+  if (step === "checking" || (step === "dark" && !retake)) return card(<p className="font-body text-base">Loading...</p>);
   if (step === "dark") return <WiredNotOpen />;
   if (step === "saved_later") return card(<p className="font-body text-base">{RESULTS.savingFailed}</p>);
   if (step === "already") {
