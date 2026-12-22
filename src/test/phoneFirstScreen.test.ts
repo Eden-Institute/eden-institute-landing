@@ -19,7 +19,7 @@ describe("first phone screen", () => {
     expect(i.indexOf("data-phone-edens-table")).toBeLessThan(i.indexOf("<HostClipReel ids"));
   });
   it("every live Eden's Table sign-up has its own name and first email", () => {
-    for (const s of ["sprouts_magnet", "seedlings_magnet", "back_to_eden_ch1", "cultivators_waitlist", "mothers_club"]) {
+    for (const s of ["sprouts_magnet", "seedlings_magnet", "back_to_eden_ch1", "cultivators_waitlist", "mothers_club", "curriculum_finder", "advent_2026", "reserve", "waitlist"]) {
       expect(friendly("edens_table", s)).not.toContain("General");
       expect(firstEmailSubject(s)).not.toContain("see the email log");
     }

@@ -46,6 +46,7 @@ export function friendly(funnel: string, source: string): string {
     if (source === 'back_to_eden_ch1') return 'Back to Eden · free Chapter 1';
     if (source === 'unschooled_intro') return 'Unschooled by Design · free Introduction';
     if (source === 'mothers_club') return 'Mothers Club · free 9-week Starter';
+    if (source === 'advent_2026') return 'Advent · Plants of the Nativity';
     if (source === 'curriculum_finder') return 'Curriculum finder · emailed shortlist';
     if (source === 'cultivators_waitlist') return 'Cultivators (6-8) · waitlist';
     if (source === 'practitioners_waitlist') return 'Practitioners (9-12) · waitlist';
@@ -69,7 +70,11 @@ const FIRST_EMAIL: Record<string, string> = {
   unschooled_intro: 'Your free Introduction to Unschooled by Design',
   cultivators_waitlist: 'You are on the Cultivators list',
   practitioners_waitlist: 'You are on the Practitioners list',
-  mothers_club: 'Your free Starter Unit is ready',
+  mothers_club: 'Your free Sprouts (or Seedlings) Starter Unit is ready',
+  curriculum_finder: 'Your curriculum shortlist',
+  advent_2026: "You're in for Plants of the Nativity",
+  reserve: "Welcome to Eden's Table",
+  waitlist: "Welcome to Eden's Table",
 };
 export function firstEmailSubject(source: string): string {
   return FIRST_EMAIL[source] ?? '(see the email log)';
