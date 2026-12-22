@@ -29,6 +29,24 @@ Deno.env.set("WIRED_EMAIL_PEPPER", "p".repeat(40));
 Deno.env.set("WIRED_ENABLED", "true");
 
 type H = (req: Request) => Promise<Response>;
+// Background work (2026-12-19, L2): on Supabase, wired-submit hands "email her the link" to EdgeRuntime.waitUntil, which
+// keeps it running after the response. Here there is no EdgeRuntime, so that work used to float past the end of a test;
+// under load its signing step outlived the fixed 30 ms wait and Deno failed two tests with "Leaks detected:
+// crypto.subtle.sign never completed" (full-suite run 12/19, both pass alone). A stand-in waitUntil collects the work,
+// and every test in this file waits for all of it before it ends. The live code is unchanged.
+const background: Promise<unknown>[] = [];
+(globalThis as { EdgeRuntime?: { waitUntil: (p: Promise<unknown>) => void } }).EdgeRuntime = {
+  waitUntil: (p) => { background.push(p); },
+};
+async function drainBackground(): Promise<void> {
+  while (background.length) await Promise.allSettled(background.splice(0));
+}
+const denoTest = Deno.test;
+(Deno as unknown as { test: (name: string, fn: () => Promise<void>) => void }).test = (name, fn) =>
+  denoTest(name, async () => {
+    try { await fn(); } finally { await drainBackground(); }
+  });
+
 let captured: H | null = null;
 (Deno as unknown as { serve: unknown }).serve = (h: H) => { captured = h; return {}; };
 await import("../wired-submit/index.ts");
@@ -136,7 +154,7 @@ const quiz = (over: Record<string, unknown> = {}) => ({
 });
 const post = (h: H, fn: string, body: unknown, headers: Record<string, string> = {}) =>
   h(new Request(`https://fn/${fn}`, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) }));
-const settle = () => new Promise((r) => setTimeout(r, 30));
+const settle = async () => { await new Promise((r) => setTimeout(r, 30)); await drainBackground(); };
 const resendOf = (calls: Call[]) => calls.filter((c) => c.url.startsWith("https://api.resend.com/"));
 const rpcOf = (calls: Call[]) => calls.filter((c) => c.path.startsWith("rpc/wired_submit"));
 const familyLink = () => signWiredToken({ familyId: FAM, purpose: "results" });

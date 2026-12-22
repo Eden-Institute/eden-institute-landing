@@ -9,6 +9,7 @@ import { bandFromSource, buildBandWaitlistRow } from '../_shared/band-waitlist.t
 import { buildCcpWelcomeEmail, buildPodcastWelcomeEmail } from '../_shared/podcast-email-templates.ts';
 import { applyUnsub, type EmailList, PODCAST_SHOW_LIST } from '../_shared/email-unsubscribe.ts';
 import { tagEmailHtml, type EmailTag } from '../_shared/email-utm.ts';
+import { welcomeTags } from '../_shared/welcome-tags.ts';
 import { addContactToSegment, ensureSegments, setContactProperties, type ContactProperties } from '../_shared/resend-contacts.ts';
 import { CCP_SENDER, cleanPodcastShows, senderForList, podcastSegments, podcastSource, sendsCcpWelcome, sendsTttWelcome } from '../_shared/podcast-shows.ts';
 import { escapeHtml } from '../_shared/html-escape.ts';
@@ -196,6 +197,9 @@ async function sendEmail(to: string, subject: string, html: string, list: EmailL
     subject,
     html: finalHtml,
     headers: unsubHeaders,
+    // 2026-12-18 (Lane 1): tag the welcome like every other send, so resend-webhook stores email_key and the
+    // evening recap stops showing it as "(untagged)". The welcome key is utm.campaign (call site below).
+    tags: welcomeTags(utm.campaign),
   };
 
   const result = await sendWelcomeWithRetry(payload, {

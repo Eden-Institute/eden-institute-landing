@@ -142,13 +142,22 @@ function Apply() {
   );
 }
 
+// The approved survey copy writes a write-in line as "Something else: ____" (the underscores ARE the box on paper). On
+// screen the text box sits right under the label, so the literal underscores are dropped there (NP nit on live #973,
+// 2026-12-18). Display only: the copy in wiredPilotCopy.ts stays word for word as approved.
+const blankOff = (label: string) => label.replace(/\s*_{2,}\s*$/, "");
+
 function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SURVEYS; nickname: string; top3: string[]; onSubmit: (a: Record<string, unknown>) => Promise<void> }) {
   const s = SURVEYS[kind];
   const [a, setA] = useState<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
   const fill = (t: string, w?: string) => t.replace(/\[Nickname\]/g, nickname).replace(/\[Wiring\]/g, w ?? "");
+  // A follow-up shows only after one of its trigger answers; if she changes that answer, its own answer is not sent.
+  const shown = (q: Q, cur: Record<string, unknown>) => !("showIf" in q && q.showIf) || q.showIf.anyOf.includes(cur[q.showIf.key] as string);
+  const visibleAnswers = () => Object.fromEntries(Object.entries(a).filter(([k]) => { const q = s.questions.find((x) => x.key === k); return !q || shown(q, a); }));
   const one = (q: Q, opts: string[], key = q.key) => opts.map((o, i) => (
     <button key={o} type="button" className={choice} style={choiceStyle(a[key] === (q.kind === "scale7" ? i + 1 : o))}
+      aria-pressed={a[key] === (q.kind === "scale7" ? i + 1 : o)}
       onClick={() => setA({ ...a, [key]: q.kind === "scale7" ? i + 1 : o })}>{o}</button>
   ));
   return (
@@ -156,22 +165,25 @@ function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SUR
       <h2 className="font-display text-2xl mb-2">{s.title}</h2>
       <p className="text-sm italic mb-3">{PILOT.everySurvey}</p>
       {s.top && <p className="mb-4">{s.top}</p>}
-      {s.questions.map((q) => (
+      {s.questions.filter((q) => shown(q, a)).map((q) => (
         <div key={q.key} className="mt-6">
-          {q.kind !== "perWiring" && <p className="font-semibold">{fill(q.label)}</p>}
-          {q.kind === "text" && <textarea id={`s-${q.key}`} className={field} style={fs} maxLength={600} value={(a[q.key] as string) ?? ""} onChange={(e) => setA({ ...a, [q.key]: e.target.value })} />}
-          {(q.kind === "choice" || q.kind === "scale7") && one(q, q.options)}
-          {q.kind === "multi" && q.options.map((o) => {
+          {/* The question line names its typing box or answer group for screen readers, and each answer button says whether it
+              is picked (aria-labelledby / role="group" / aria-pressed; 2026-12-19, no visible change: the buttons are full-width
+              blocks, so the plain wrapper does not move them). */}
+          {q.kind !== "perWiring" && <p id={`q-${q.key}`} className="font-semibold">{fill(q.kind === "text" ? blankOff(q.label) : q.label)}</p>}
+          {q.kind === "text" && <textarea id={`s-${q.key}`} aria-labelledby={`q-${q.key}`} className={field} style={fs} maxLength={600} value={(a[q.key] as string) ?? ""} onChange={(e) => setA({ ...a, [q.key]: e.target.value })} />}
+          {(q.kind === "choice" || q.kind === "scale7") && <div role="group" aria-labelledby={`q-${q.key}`}>{one(q, q.options)}</div>}
+          {q.kind === "multi" && <div role="group" aria-labelledby={`q-${q.key}`}>{q.options.map((o) => {
             const cur = (a[q.key] as string[]) ?? [];
             const on = cur.includes(o);
-            return <button key={o} type="button" className={choice} style={choiceStyle(on)} onClick={() => setA({ ...a, [q.key]: on ? cur.filter((x) => x !== o) : [...cur, o] })}>{o}</button>;
-          })}
+            return <button key={o} type="button" className={choice} style={choiceStyle(on)} aria-pressed={on} onClick={() => setA({ ...a, [q.key]: on ? cur.filter((x) => x !== o) : [...cur, o] })}>{fill(o)}</button>;
+          })}</div>}
           {q.kind === "perWiring" && top3.map((w) => (
-            <div key={w} className="mt-4"><p className="font-semibold">{fill(q.label, w)}</p>{one(q, q.options, `each_${w}`)}</div>
+            <div key={w} className="mt-4" role="group" aria-labelledby={`q-${q.key}-${w}`}><p id={`q-${q.key}-${w}`} className="font-semibold">{fill(q.label, w)}</p>{one(q, q.options, `each_${w}`)}</div>
           ))}
         </div>
       ))}
-      <button type="button" className={`${btn} mt-8`} style={forest} disabled={busy} onClick={async () => { setBusy(true); await onSubmit(a); setBusy(false); }}>Send</button>
+      <button type="button" className={`${btn} mt-8`} style={forest} disabled={busy} onClick={async () => { setBusy(true); await onSubmit(visibleAnswers()); setBusy(false); }}>Send</button>
     </section>
   );
 }

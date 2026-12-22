@@ -151,8 +151,9 @@ const jsonLd = [
                left at Stripe could never get the reminder. Every GET of /go/deep-dive mints a
                live Stripe session; none of the 8 no-email Deep-Dive sessions of 12/6-12/16 had a
                /results visit before them (scanners or email clicks, not shoppers on this page).
-               /go/deep-dive stays for the quiz emails (a plain server redirect that works in
-               mail apps). data-cta so the tap is counted in cta_events. -->
+               /go/deep-dive stays for the quiz emails; since 2026-12-20 it is a static page with
+               the same email + reminder box (web/pages/go/deep-dive/[slug].astro), no longer a
+               redirect. data-cta so the tap is counted in cta_events. -->
           <a href={`/guide/${slug}#buy-guide`} data-cta="results-deep-dive-guide" data-product="constitution-guide" class={cn(buttonVariants({ variant: "outline", size: "xl" }), "text-center")}>Get the Deep-Dive Guide, $4.99</a>
         </div>
         <p class="font-body text-sm text-muted-foreground mt-6">

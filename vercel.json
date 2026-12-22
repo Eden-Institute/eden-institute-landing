@@ -72,11 +72,6 @@
       "permanent": true
     },
     {
-      "source": "/go/deep-dive/:slug",
-      "destination": "https://noeqztssupewjidpvhar.supabase.co/functions/v1/guide-checkout?slug=:slug",
-      "permanent": false
-    },
-    {
       "source": "/preorder-response",
       "has": [{ "type": "query", "key": "token", "value": "(?<token>.+)" }],
       "missing": [{ "type": "query", "key": "state" }],

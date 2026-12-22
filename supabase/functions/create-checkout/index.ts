@@ -56,6 +56,7 @@ import { FOUNDING_GATE_SKU, PREORDER_FLAT_SHIPPING_CENTS, PREORDER_PRODUCTS, SHI
 import { getFoundingGate, getStockGate } from "../_shared/order-db.ts"
 import { usMobileE164 } from "../_shared/order-sms.ts"
 import { enforceCheckoutRateLimit } from "../_shared/checkout-rate-limit.ts"
+import { isInternalCall } from "../_shared/internal-call.ts"
 import { sendMetaCapiInitiateCheckout } from "../_shared/meta-capi.ts"
 import {
   STARTER_BANDS,
@@ -97,6 +98,7 @@ import { checkoutAttributionMetadata } from "../_shared/purchase-attribution.ts"
 // Abandoned-checkout recovery email, 2026-09-28. Applied to the main one-off,
 // print and Back to Eden PDF sessions (payment mode only), never to preorders.
 import { applyCheckoutRecovery, createCheckoutSessionWithRecovery, siteReminderMetadata } from "../_shared/checkout-recovery.ts"
+import { esaCartMetadata, esaCartReturnUrls, parseEsaCart } from "../_shared/order-copy.ts"
 // Dated offers (_shared/sale-offers.ts): the FPEA 2027 convention offer (2026-10-30,
 // /fpea) and, since 2026-11-20, the two site-wide 2027 sale weeks (Spring Planning
 // Week: Starter 25% off; Back-to-School Week: printed sets ship free and bring their
@@ -307,7 +309,12 @@ serve(async (req) => {
     // 0. Rate limit before anything else. Every path below mints a real Stripe
     //    Checkout Session, so this is the card-testing guard. Fails open: see
     //    _shared/checkout-rate-limit.ts for why that trade is the right one here.
-    const rl = await enforceCheckoutRateLimit(admin(), req)
+    //    One exception (2026-12-20): a call from our own guide-checkout, proven by
+    //    _shared/internal-call.ts. Its IP here is the edge runtime's, shared by every
+    //    Deep-Dive email buyer, so guide-checkout counts the shopper's own IP instead.
+    const rl = isInternalCall(req, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))
+      ? { allowed: true }
+      : await enforceCheckoutRateLimit(admin(), req)
     if (!rl.allowed) {
       return new Response(
         JSON.stringify({
@@ -335,6 +342,16 @@ serve(async (req) => {
       fbc: bodyFbc,
     } = body
 
+    // 0b. A scholarship-program cart (2026-12-14, _shared/order-copy.ts): the family's address plus
+    //     the program's, which is copied on the order emails. Absent on every ordinary checkout.
+    const esaCart = parseEsaCart(body)
+    if (esaCart.kind === "refuse") {
+      return new Response(
+        JSON.stringify({ error: esaCart.message, code: esaCart.code }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 400 },
+      )
+    }
+
     // 1a. Print shop (Lulu print-on-demand books). An EXPLICIT flag, checked
     //     BEFORE the preorder cart branch, which also keys on `items`.
     if (body.print_shop === true || body.print_shop === "true") {
@@ -356,7 +373,8 @@ serve(async (req) => {
         createSession: (params) => createCheckoutSessionWithRecovery(stripe, params),
         // The order page's one-reminder box (2026-11-30): metadata email + reminder_consent, read by the
         // checkout.session.expired precheck. Without it every abandoned Online Year cart skipped the reminder.
-        extraMetadata: (b) => ({ ...checkoutAttributionMetadata(b), ...siteReminderMetadata(b) }),
+        extraMetadata: (b) => ({ ...checkoutAttributionMetadata(b), ...siteReminderMetadata(b), ...esaCartMetadata(b) }),
+        returnUrls: esaCartReturnUrls(body),
         ...(E2E_MODE ? { e2e: { buyerEmail: E2E_BUYER_EMAIL, metadataKey: E2E_METADATA_KEY } } : {}),
       })
     }
@@ -590,7 +608,7 @@ serve(async (req) => {
     Object.assign(metadata, checkoutAttributionMetadata(body))
     // The site's optional email + one-reminder box (CheckoutContact, 2026-11-18):
     // metadata.email + reminder_consent, read by the checkout.session.expired precheck.
-    Object.assign(metadata, siteReminderMetadata(body))
+    Object.assign(metadata, siteReminderMetadata(body), esaCartMetadata(body))
 
     // 7. Construct the Checkout Session.
     //    Defaults for success/cancel URLs depend on product class:
@@ -1593,7 +1611,7 @@ async function handlePrintCheckout(req: Request, body: Record<string, any>): Pro
   Object.assign(metadata, checkoutAttributionMetadata(body))
   // The site's optional email + one-reminder box (CheckoutContact, 2026-11-18):
   // metadata.email + reminder_consent, read by the checkout.session.expired precheck.
-  Object.assign(metadata, siteReminderMetadata(body))
+  Object.assign(metadata, siteReminderMetadata(body), esaCartMetadata(body))
   if (isAdminTest) metadata.print_test = "true"
   if (E2E_MODE) metadata[E2E_METADATA_KEY] = "true"
   // Sprouts metadata stays exactly as it was; other bands are stamped for the record.

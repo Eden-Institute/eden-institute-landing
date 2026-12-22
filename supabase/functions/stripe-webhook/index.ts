@@ -60,6 +60,7 @@ import { claimStripeEvent, markEventProcessed, markEventError, getOrderByPayment
 import { sendPartialRefundEmail } from "../_shared/order-messages.ts"
 import { setContactProperties } from "../_shared/resend-contacts.ts"
 import { recordPreorderFromSession, recordRetailOrderFromSession, applyRefundByPaymentIntent, ResolvedLineItem } from "../_shared/order-flow.ts"
+import { applyFamilyName, isProgramCart } from "../_shared/order-copy.ts"
 import { mergePrintLines, PrintProductKeys } from "../_shared/print-lines.ts"
 import { likelyNeedsGround } from "../_shared/print-pricing.ts"
 import { isGroundUndeliverable, shippingDetailsFromMetadata } from "../_shared/ship-address.ts"
@@ -428,6 +429,9 @@ serve(async (req) => {
           )
           break
         }
+        // Scholarship-program cart (2026-12-14): the card may be the program's, so the parent's name from
+        // the cart replaces the billing name before anything below reads it. Ordinary sales: no change.
+        applyFamilyName(session)
         // Ledger row for the money itself, separate from the order (which is the
         // fulfillment record). A one-off produces BOTH; a subscription renewal
         // produces only a payment. Revenue is sum(payments) either way.
@@ -1659,7 +1663,8 @@ async function handleStarterUnitPurchase(
   // band's Starter while its coupon env is unset (missingStarterEnv), so this is
   // the backstop, not the gate.
   let creditCode: string | null = null
-  if (starterBandHasCredit(band)) try {
+  // A scholarship-program cart pays through this path too (2026-12-14), and earns none.
+  if (starterBandHasCredit(band) && !isProgramCart(session.metadata)) try {
     if (!stripeCustomerId) {
       // The code is no longer bound to a Customer (2026-11-22), but the row records
       // the purchase's Customer (starter_credits.stripe_customer_id is NOT NULL).

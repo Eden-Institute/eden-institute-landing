@@ -2,15 +2,17 @@
 //   1. Results: the approved words render with the child's nickname; the tip her frustration picked
 //      comes first; Seeker carries its note; the Family Map shows for 2+ kids; a token in the address
 //      bar is moved to storage and stripped (answer 12); a locked 3rd child sees only the top wiring.
-//   2. Quiz: dark (the functions answer 404 not_found) shows a plain line, never the questions.
+//   2. Quiz: dark (the functions answer 404 not_found) goes to the tester sign-up, never the questions.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/trackCta", () => ({ trackCta: vi.fn() }));
+vi.mock("../../web/lib/wiredGoToPilot", () => ({ goToPilot: vi.fn() }));
 
 import WiredResults, { reasonLines } from "../../web/components/islands/WiredResults";
 import WiredQuiz from "../../web/components/islands/WiredQuiz";
+import { goToPilot } from "../../web/lib/wiredGoToPilot";
 import { RESULTS_KEY } from "../../web/lib/wiredApi";
 
 const scores = { storyteller: 40, organizer: 30, designer: 85, maker: 90, psalmist: 20, connector: 50, ponderer: 10, cultivator: 70, seeker: 5 };
@@ -245,10 +247,10 @@ describe("WiredResults, 2026-11-21: links, reasons, Helpful extras, the $28 upgr
 });
 
 describe("WiredQuiz", () => {
-  it("dark: a visitor sees one plain line straight away, never the welcome or the questions", async () => {
+  it("dark: a visitor goes to the tester sign-up (Camila 2026-12-21), never the welcome or the questions", async () => {
     vi.stubGlobal("fetch", mockFetch({ "wired-bank": { status: 404, body: { error: "not_found" } } }));
     render(<WiredQuiz />);
-    await waitFor(() => expect(screen.getByText("This page isn't open yet.")).toBeTruthy());
+    await waitFor(() => expect(goToPilot).toHaveBeenCalledTimes(1));
     expect(screen.queryByText("Start the quiz")).toBeNull();
   });
 

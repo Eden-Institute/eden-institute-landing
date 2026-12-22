@@ -27,7 +27,7 @@
 // 20 s, inside the Edge runtime's 25 s first-byte limit, and says how to check safely.
 //
 // Env (Vercel): SUPABASE_URL or VITE_SUPABASE_URL. Falls back to the project URL that
-// vercel.json already hardcodes for /go/deep-dive and /preorder-response.
+// vercel.json already hardcodes for /preorder-response.
 
 const DEFAULT_SUPABASE_URL = 'https://noeqztssupewjidpvhar.supabase.co';
 const FUNCTION_PATH = '/functions/v1/esa-payment-confirm';

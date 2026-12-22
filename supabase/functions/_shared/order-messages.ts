@@ -15,6 +15,7 @@ import { captureException } from './sentry.ts';
 import { Receipt, loadOrderReceipt, renderReceiptHtml } from './receipt.ts';
 import { tagEmailHtml } from './email-utm.ts';
 import { SHIPPED_NOTE, DELIVERED_NOTE, DELIVERED_HERBS_NOTE, DELIVERED_NOTEBOOK_NOTE } from './founding-family-templates.ts';
+import { copyEmailFor, sendWithCopy } from './order-copy.ts';
 import { giftStarterPhrase, parseGiftBands, printGiftOfferFromMetadata } from './sale-offers.ts';
 
 const FROM = 'Camila at The Eden Institute <hello@edeninstitute.health>';
@@ -452,16 +453,17 @@ export function preorderSmsText(order: OrderRow): string {
   return `Thank you for your preorder from The Eden Institute (edeninstitute.health).${ref} Your card was charged today. We are aiming to ship ${SHIP_TARGET}, guaranteed on or before ${SHIP_GUARANTEE_TEXT}. You may cancel for a full refund any time before it ships. Reply STOP to opt out.`;
 }
 
-async function sendResendEmail(to: string, subject: string, html: string, templateKey: string): Promise<string | null> {
+async function sendResendEmail(to: string, subject: string, html: string, templateKey: string, copy: string | null = null): Promise<string | null> {
   const key = Deno.env.get('RESEND_API_KEY');
   if (!key) throw new Error('RESEND_API_KEY missing');
   // UTM tags on every edeninstitute.health link (founder rule 2026-10-08, email-utm.ts).
   const tagged = tagEmailHtml(html, { medium: 'nurture', campaign: 'order_emails', content: templateKey });
-  const res = await fetch('https://api.resend.com/emails', {
+  // `copy`: the scholarship program on a program-cart order (order-copy.ts); null everywhere else.
+  const res = await sendWithCopy(copy, (cc) => fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM, to, reply_to: REPLY_TO, subject, html: tagged }),
-  });
+    body: JSON.stringify({ from: FROM, to, ...(cc ? { cc: [cc] } : {}), reply_to: REPLY_TO, subject, html: tagged }),
+  }), templateKey);
   if (!res.ok) throw new Error(`resend ${res.status}: ${await res.text()}`);
   const json = await res.json().catch(() => ({}));
   return (json && typeof json.id === 'string') ? json.id : null;
@@ -490,7 +492,7 @@ async function sendOrderNoticeOnce(
   let providerId: string | null = null;
   let ok = false;
   try {
-    providerId = await sendResendEmail(order.customer_email, built.subject, built.html, templateKey.split(':')[0]);
+    providerId = await sendResendEmail(order.customer_email, built.subject, built.html, templateKey.split(':')[0], copyEmailFor(order));
     ok = providerId !== null;
   } catch (e) {
     console.error(`order notice failed (${templateKey}):`, String(e));
@@ -607,7 +609,7 @@ export async function dispatchTransitionMessages(
           if (!receipt) console.error(`order_confirmation: NO itemized receipt for ${order.order_number ?? order.id}; sent the single-line fallback`);
         }
         const { subject, html } = buildOrderEmail(def.templateKey, order, receipt, ctx);
-        providerId = await sendResendEmail(order.customer_email, subject, html, def.templateKey);
+        providerId = await sendResendEmail(order.customer_email, subject, html, def.templateKey, copyEmailFor(order));
       } else {
         providerId = await sendSms(smsNumberFor(order), orderSmsText(def.templateKey, order));
       }

@@ -209,7 +209,6 @@ const REDIRECTS: [string, number, string][] = [
   // 2026-11-17 (Lane 2 area 12 follow-up): the old /quiz alias now redirects instead of serving the app shell.
   ["/quiz", 308, "/assessment"],
   ["/sprouts-founders.html", 307, "/books"],
-  ["/go/deep-dive/frozen-knot", 307, "https://noeqztssupewjidpvhar.supabase.co/functions/v1/guide-checkout?slug=frozen-knot"],
   ["/preorder-response?token=abc", 307, "https://noeqztssupewjidpvhar.supabase.co/functions/v1/preorder-response?token=abc"],
   ["/partner-sample/KEY123", 307, "/partner-sample?k=KEY123"],
   ["/partner-sample/KEY123/extra", 307, "/partner-sample?k=KEY123"],
@@ -294,6 +293,8 @@ const DATA_PAGES = [
   "/esa/arizona",
   "/homeschool/kindergarten",
   "/homeschool/seedlings",
+  // 2026-12-20: the quiz emails' Deep-Dive link is a static page (web/pages/go/deep-dive/[slug].astro), no longer a redirect.
+  "/go/deep-dive/frozen-knot",
 ];
 
 /** Nothing serves these: HTTP 404. */

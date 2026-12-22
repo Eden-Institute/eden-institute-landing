@@ -12,6 +12,7 @@ import {
   __resetClientErrorBeaconForTests,
   functionNameFromUrl,
   installClientErrorBeacon,
+  LEAVE_GRACE_MS,
   isFunctionFailure,
   rejectionReport,
   shouldReportError,
@@ -43,6 +44,35 @@ describe("clientErrorBeacon helpers", () => {
     expect(shouldReportError("Script error.", `${ORIGIN}/_astro/a.js`, ORIGIN)).toBe(false);
     expect(shouldReportError("ResizeObserver loop completed with undelivered notifications.", `${ORIGIN}/a.js`, ORIGIN)).toBe(false);
     expect(shouldReportError("TypeError: x", "", ORIGIN)).toBe(false);
+  });
+
+  it("ignores Firefox for iPhone's reader-mode script, which runs inside our pages (2026-12-18)", () => {
+    // The two messages the Lead Digest health check counted on 12/9 and 12/18 (client_errors), same-origin as reported.
+    for (const m of ["ReferenceError: Can't find variable: __firefox__", "TypeError: undefined is not an object (evaluating 'window.__firefox__.reader')"]) {
+      expect(shouldReportError(m, `${ORIGIN}/partner-sample`, ORIGIN), m).toBe(false);
+      expect(shouldReportError(m, "", ORIGIN), m).toBe(false);
+    }
+    // Our own errors on the same pages still report.
+    expect(shouldReportError("TypeError: firefoxish is undefined", `${ORIGIN}/_astro/a.js`, ORIGIN)).toBe(true);
+  });
+
+  it("ignores scripts that phone browsers and add-ons inject into our pages (2026-12-19)", () => {
+    // The exact client_errors messages (60 days to 12/19): crypto-wallet in-app browser x5, Dark Reader x1, iOS in-app
+    // browser bridge x1. 12/18's two on /starter/downloads made the 12/19 digest say "System check needs you".
+    for (const m of [
+      "TypeError: undefined is not an object (evaluating 'window.ethereum.selectedAddress = undefined')",
+      "ReferenceError: Can't find variable: DarkReader",
+      "TypeError: undefined is not an object (evaluating 'window.webkit.messageHandlers')",
+    ]) {
+      expect(shouldReportError(m, `${ORIGIN}/starter/downloads`, ORIGIN), m).toBe(false);
+      const r = new TypeError(m.replace(/^\w+: /, ""));
+      r.stack = `${m}\n    at x (${ORIGIN}/starter/downloads:1:1)`;
+      expect(rejectionReport(r, ORIGIN), m).toBeNull();
+    }
+    // Our own errors that merely mention similar words still report.
+    for (const m of ["TypeError: ethereumPrice is undefined", "TypeError: darkReaderMode is not a function", "TypeError: webkitish failed"]) {
+      expect(shouldReportError(m, `${ORIGIN}/_astro/a.js`, ORIGIN), m).toBe(true);
+    }
   });
 
   it("reports an uncaught rejection only when its stack points at this site", () => {
@@ -115,9 +145,48 @@ describe("installClientErrorBeacon", () => {
     expect(reports()).toHaveLength(0);
   });
 
-  it("reports a function call that never connected, and still throws to the caller", async () => {
-    await expect(window.fetch(`${SB}/functions/v1/starter-download`)).rejects.toThrow("Failed to fetch");
-    expect(reports()[0]).toMatchObject({ p_kind: "function", p_fn: "starter-download", p_status: 0, p_message: "starter-download could not be reached" });
+  it("reports a function call that never connected (after the leave grace), and still throws to the caller", async () => {
+    vi.useFakeTimers();
+    try {
+      await expect(window.fetch(`${SB}/functions/v1/starter-download`)).rejects.toThrow("Failed to fetch");
+      expect(reports()).toHaveLength(0); // not yet: she may be leaving the page
+      await vi.advanceTimersByTimeAsync(LEAVE_GRACE_MS);
+      expect(reports()[0]).toMatchObject({ p_kind: "function", p_fn: "starter-download", p_status: 0, p_message: "starter-download could not be reached" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a delayed report keeps the page it failed on; after a back/forward-cache return the page reports again", async () => {
+    vi.useFakeTimers();
+    try {
+      const start = window.location.pathname;
+      await expect(window.fetch(`${SB}/functions/v1/starter-download`)).rejects.toThrow("Failed to fetch");
+      window.history.pushState({}, "", "/somewhere-else"); // an in-app move during the wait
+      await vi.advanceTimersByTimeAsync(LEAVE_GRACE_MS);
+      expect(reports()[0].p_path).toBe(start);
+      window.history.pushState({}, "", start);
+      window.dispatchEvent(new Event("pagehide"));
+      const back = new Event("pageshow") as Event & { persisted?: boolean };
+      Object.defineProperty(back, "persisted", { value: true });
+      window.dispatchEvent(back);
+      await expect(window.fetch(`${SB}/functions/v1/create-checkout`, { method: "POST" })).resolves.toBeTruthy(); // 503 path still reports
+      expect(reports().some((r) => r.p_fn === "create-checkout")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does NOT report a call cancelled because she left the page (pagehide within the grace, 2026-12-18)", async () => {
+    vi.useFakeTimers();
+    try {
+      await expect(window.fetch(`${SB}/functions/v1/starter-download`)).rejects.toThrow("Failed to fetch");
+      window.dispatchEvent(new Event("pagehide")); // the link she tapped: pagehide comes after the cancelled call
+      await vi.advanceTimersByTimeAsync(LEAVE_GRACE_MS * 2);
+      expect(reports()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reports this site's script error with its file path but no query string", () => {

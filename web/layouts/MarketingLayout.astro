@@ -47,6 +47,9 @@ export interface Props {
       Herbalism Education" and "Shop Quality Herbs", which is the framing state
       ESA programs cannot place under an approved subject. */
   hideNav?: boolean;
+  /** /wired while she answers (Camila 2026-12-18, NP chat, "Both fixes"): the logo only, as plain text (not a link),
+      no menu, no buttons, so nothing pulls her out mid-quiz. Full header on /wired/results and every other page. */
+  quizHeader?: boolean;
   /** Overrides the sitewide Organization JSON-LD description for one page.
       Defaults to the institute description, so every existing page is unchanged. */
   orgDescription?: string;
@@ -89,6 +92,7 @@ const {
   hideFooter = false,
   noindex = false,
   hideNav = false,
+  quizHeader = false,
   orgDescription = "Publisher of Eden's Table, a Christian K-5 homeschool science and nature study curriculum, and of Back to Eden, a book on Biblical herbalism for adults.",
   preconnect = [],
   noThirdPartyTags = false,
@@ -336,7 +340,16 @@ const wiredPage = isWiredPath(Astro.url.pathname);
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
     </>)}
-    {hideNav ? null : <Navbar />}
+    {quizHeader ? (
+      <header class="w-full bg-[#FAF8F3] border-b border-[#D6CDB8]" data-quiz-header>
+        <div class="max-w-[1340px] mx-auto px-6 py-4">
+          <span class="flex flex-col leading-tight">
+            <span class="font-serif text-xl text-[#3B4A3F] tracking-wide">The Eden Institute</span>
+            <span class="text-xs text-[#5A6B5E] tracking-widest uppercase font-sans">Biblical Herbalism Education</span>
+          </span>
+        </div>
+      </header>
+    ) : hideNav ? null : <Navbar />}
     <slot />
     {hideFooter ? null : <Footer />}
     {/* client:only — never server-rendered. The shared Supabase client touches

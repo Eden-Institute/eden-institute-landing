@@ -12,7 +12,9 @@
  * WHAT IS REPORTED, and only this:
  *   - "error": an uncaught script error from this site's own files (same origin). Browser
  *     extensions, other sites' scripts (Google, Meta, Pinterest), "Script error." with no
- *     detail and the harmless ResizeObserver warning are ignored.
+ *     detail and the harmless ResizeObserver warning are ignored. So is Firefox for iPhone's own
+ *     reader-mode script (2026-12-18, COORD item 5): it runs inside our pages and throws
+ *     "Can't find variable: __firefox__" / "window.__firefox__.reader", which is never our code.
  *   - "rejection": a promise nothing caught, when its stack points at this site's files.
  *   - "function": a call to one of our Supabase edge functions (checkout, forms, downloads)
  *     that answered 500 or more, or never connected while the page was open. Expected
@@ -38,6 +40,8 @@ export interface ClientErrorReport {
   col?: number | null;
   fn?: string | null;
   status?: number | null;
+  /** The page the failure happened on, when it is sent later than it happened. Default: the page at send time. */
+  path?: string;
 }
 
 interface BeaconOptions {
@@ -46,7 +50,28 @@ interface BeaconOptions {
 }
 
 const MAX_PER_PAGE = 5;
-const IGNORED_MESSAGES = [/^script error\.?$/i, /resizeobserver loop/i];
+/**
+ * A call that never connected is reported only if the page is still open this long afterwards (2026-12-18). Tapping a
+ * link cancels the page's calls in flight BEFORE pagehide fires, so without the wait a visitor leaving mid-quiz read as
+ * "wired-next could not be reached" in the Lead Digest (client_errors 12/18 15:32 UTC: the page view of /why-eden came
+ * 1 s later; nothing reached the server). If the page is gone, the timer never runs and nothing is sent.
+ */
+export const LEAVE_GRACE_MS = 1500;
+/**
+ * Scripts that phone browsers and add-ons inject INTO our pages, so their errors look same-origin (filename = the page):
+ * Firefox for iPhone's reader mode (__firefox__), crypto-wallet in-app browsers (window.ethereum), the Dark Reader
+ * extension (DarkReader) and iOS in-app browsers' bridge (window.webkit.messageHandlers). None of our code uses these
+ * names. 2026-12-19: 7 of the 21 client_errors in 60 days were these, and two of them turned the 12/19 Lead Digest
+ * health line into "System check needs you".
+ */
+const IGNORED_MESSAGES = [
+  /^script error\.?$/i,
+  /resizeobserver loop/i,
+  /__firefox__/,
+  /\bwindow\.ethereum\b/,
+  /\bDarkReader\b/,
+  /\bwindow\.webkit\.messageHandlers\b/,
+];
 
 /** The edge function a URL calls, when it is one of OUR functions; otherwise null. */
 export function functionNameFromUrl(url: string, supabaseUrl: string): string | null {
@@ -128,7 +153,7 @@ export function installClientErrorBeacon({ supabaseUrl, key }: BeaconOptions): v
           p_source: stripToPath(r.source ?? null),
           p_line: r.line ?? null,
           p_col: r.col ?? null,
-          p_path: window.location.pathname,
+          p_path: r.path ?? window.location.pathname,
           p_fn: r.fn ?? null,
           p_status: r.status ?? null,
         }),
@@ -142,6 +167,10 @@ export function installClientErrorBeacon({ supabaseUrl, key }: BeaconOptions): v
 
   window.addEventListener("pagehide", () => {
     leaving = true;
+  });
+  // Back/forward cache: the same page comes back alive, so it may report again (review 2026-12-18).
+  window.addEventListener("pageshow", (e: PageTransitionEvent) => {
+    if (e.persisted) leaving = false;
   });
 
   window.addEventListener("error", (e: ErrorEvent) => {
@@ -182,7 +211,11 @@ export function installClientErrorBeacon({ supabaseUrl, key }: BeaconOptions): v
     } catch (err) {
       const aborted = err instanceof DOMException && err.name === "AbortError";
       if (!aborted && !leaving && document.visibilityState === "visible") {
-        send({ kind: "function", fn, status: 0, message: `${fn} could not be reached` });
+        // The page it failed on, taken now: an in-app move during the wait must not relabel it (review 2026-12-18).
+        const report: ClientErrorReport = { kind: "function", fn, status: 0, message: `${fn} could not be reached`, path: window.location.pathname };
+        window.setTimeout(() => {
+          if (!leaving && document.visibilityState === "visible") send(report);
+        }, LEAVE_GRACE_MS);
       }
       throw err;
     }
