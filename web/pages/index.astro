@@ -78,8 +78,8 @@ const meta = {
         (2026-09-24) came off this page; the chooser lives on /homeschool and /books. */}
     <div class={heroClips.length ? "relative z-10 w-full max-w-[1200px] mx-auto grid gap-10 items-center min-[1024px]:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]" : "relative z-10 max-w-[960px] w-full mx-auto"}>
     <div class="max-w-[960px] w-full mx-auto text-center">
-      <p class="uppercase tracking-[0.18em] mb-6" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:11px;color:hsl(var(--green-mid-ink))">
-        THE EDEN INSTITUTE
+      <p class="uppercase tracking-[0.18em] mb-6" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;color:hsl(var(--green-mid-ink))">
+        Homeschool curriculum for K-5
       </p>
       <h1 class="mb-0" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:clamp(38px, 5vw, 64px);line-height:1.1;color:hsl(var(--green-deep))">
         <span class="block">A framework our culture forgot.</span>
@@ -117,6 +117,14 @@ const meta = {
         or <a href="/online-year/seedlings" data-cta="home-hero-online-year-seedlings" class="underline underline-offset-4" style="color:hsl(var(--green-deep));font-weight:600">Seedlings (3-5)</a>.
       </p>
     </div>
+    {/* Phones and tablets, 2026-12-22 (Camila's tap "All five"): the Eden's Table door, with its prices, comes before the
+        podcast clip instead of two screens after it. Wide screens already show the clip beside the headline. */}
+    <a href={doors[0].href} data-cta="home-hero-edens-table-card" data-phone-edens-table class="min-[1024px]:hidden block w-full max-w-[640px] mx-auto bg-white text-left" style="border-radius:4px;border:0.5px solid hsl(var(--sage-border) / 0.6);border-top:3px solid hsl(var(--green-deep));padding:24px">
+      <span class="block" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:28px;line-height:1.2;color:hsl(var(--green-deep))">{doors[0].title}</span>
+      <span class="block italic mb-3" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:18px;color:hsl(var(--green-mid))">{doors[0].subtitle}</span>
+      <span class="block mb-3" style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.6;color:hsl(var(--ink-soft))">{doors[0].body.replace("The family doorway. ", "")}</span>
+      <span class="block underline underline-offset-4" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:16px;color:hsl(var(--green-deep))">{doors[0].cta}</span>
+    </a>
     {heroClips.length > 0 && (
       <div class="w-full max-w-[420px] min-[768px]:max-w-[640px] mx-auto">
         <HostClipReel ids={PLACEMENTS.homeHero} label="What podcast hosts said about Eden's Table" priority={true} />

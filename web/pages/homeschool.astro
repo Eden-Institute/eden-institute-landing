@@ -298,7 +298,12 @@ const PRINT_SET = {
       <p class="font-serif text-4xl md:text-5xl lg:text-6xl font-bold leading-tight mb-4 md:mb-6" style="color:hsl(var(--eden-bark))">
         Herbalism for the<br /><span class="italic">Whole Family Table.</span>
       </p>
-      <div class="w-16 h-px mx-auto my-5 md:my-8" style="background-color:hsl(var(--eden-gold-ink))"></div>
+      {/* Phones only, 2026-12-22 (Camila's tap "All five"): say what it is before the buttons. The longer sentence sits
+          below them on phones (order-4), a full screen down. */}
+      <p class="md:hidden font-body text-base leading-snug mb-5" data-phone-what-it-is style="color:hsl(var(--eden-bark))">
+        A Bible-based curriculum for K-5. One plant a week, with every lesson written out for you.
+      </p>
+      <div class="hidden md:block w-16 h-px mx-auto my-5 md:my-8" style="background-color:hsl(var(--eden-gold-ink))"></div>
       <p class="order-4 md:order-none mt-6 md:mt-0 font-body text-base md:text-lg text-muted-foreground max-w-2xl mx-auto mb-4 md:mb-6 leading-relaxed" style="color:hsl(var(--eden-bark))">
         A Biblical herbalism curriculum for K-5 homeschool families, with grades 6 to 12 to follow. Open-and-go lesson plans, memory songs, kitchen labs, garden activities, and a recurring family story, all rooted in Scripture and creation stewardship.
       </p>
@@ -358,6 +363,8 @@ const PRINT_SET = {
             <span class="block mt-1 text-[11px] sm:text-xs font-normal normal-case tracking-normal opacity-85">Instant download. Teach it tonight.</span>
           </a>
         </div>
+        {/* 2026-12-22 (Camila's tap "All five"): a mom could not find what is inside; the first book pictures are ~14 phone screens down. */}
+        <a href="#showcase-story" data-cta="homeschool-hero-see-inside" class="inline-block py-2 font-body text-base font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">See inside the books</a>
 
         {/* Punch #394, founder 2026-11-03: a free way in on the first screen (it sat
             about 2 screens down). Phones only until 2026-11-27, when the founder put it

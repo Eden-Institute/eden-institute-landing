@@ -22,6 +22,7 @@ import SiteAnalytics from "../../web/components/islands/SiteAnalytics";
 
 const KEY = "eden-marketing-consent";
 const TEXT =
+  "Google Analytics and Pinterest cookies are on unless you tap Decline. Our Meta ad pixel is off unless you tap Accept. " + // phones
   "We use a few cookies to understand traffic and measure our ads. Google Analytics and Pinterest are on unless you tap Decline. Our Meta ad pixel only turns on if you tap Accept. Our own cookie-free page counts stay on either way. See our Cookie Policy.";
 const GA_OFF = "ga-disable-G-5DVHEZPKL0";
 

@@ -1,7 +1,7 @@
 // weekly-trends-report: turns a weekly_trends_snapshot() result into the Friday
 // trends email (subject, html, text). PURE, no env and no network, so the wording
 // and the math are testable (weekly-trends-report.test.ts) and only
-// weekly-trends-digest imports it.
+// weekly-trends-digest imports it (friendly + firstEmailSubject: notify-founder-digest and the leads page too).
 //
 // 2026-10-23 (founder): the sign-up rate divides leads by NEW VISITORS ON THE
 // SIGN-UP PAGES (snapshot.lead_page_visitors, see migration
@@ -45,6 +45,8 @@ export function friendly(funnel: string, source: string): string {
     if (source === 'constitution_assessment') return 'Constitution Quiz';
     if (source === 'back_to_eden_ch1') return 'Back to Eden · free Chapter 1';
     if (source === 'unschooled_intro') return 'Unschooled by Design · free Introduction';
+    if (source === 'mothers_club') return 'Mothers Club · free 9-week Starter';
+    if (source === 'curriculum_finder') return 'Curriculum finder · emailed shortlist';
     if (source === 'cultivators_waitlist') return 'Cultivators (6-8) · waitlist';
     if (source === 'practitioners_waitlist') return 'Practitioners (9-12) · waitlist';
     if (source === '(unattributed)' || source === 'waitlist') return "Eden's Table · waitlist";
@@ -56,6 +58,21 @@ export function friendly(funnel: string, source: string): string {
   if (funnel === 'practitioner_waitlist') return 'Practitioner · waitlist';
   if (funnel === 'community') return 'Community · waitlist';
   return `${funnel} · ${source}`;
+}
+
+// The first email each Eden's Table sign-up gets, by its subject line (welcome-email-templates.ts and
+// starter-email.ts). For the daily digest: until 2026-12-22 it called every one of these "General Waitlist".
+const FIRST_EMAIL: Record<string, string> = {
+  sprouts_magnet: 'Your Sprouts Week 1 (Lavender) is ready',
+  seedlings_magnet: 'Your Seedlings Week 1 (Elderberry) is ready',
+  back_to_eden_ch1: 'Your free chapter of Back to Eden is here',
+  unschooled_intro: 'Your free Introduction to Unschooled by Design',
+  cultivators_waitlist: 'You are on the Cultivators list',
+  practitioners_waitlist: 'You are on the Practitioners list',
+  mothers_club: 'Your free Starter Unit is ready',
+};
+export function firstEmailSubject(source: string): string {
+  return FIRST_EMAIL[source] ?? '(see the email log)';
 }
 
 function esc(s: string | null | undefined): string {
