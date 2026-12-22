@@ -269,6 +269,7 @@ export default function WiredPilot() {
 
   async function load() {
     try {
+      let deleted = false;
       if (token) {
         // No answer for this link (404): the page is closed, OR her family was deleted. Asked again below without the
         // link, to tell which.
@@ -277,11 +278,13 @@ export default function WiredPilot() {
         if (got?.status === 200 && mine?.selected) { setStatus(mine); return setView("tester"); }
         if (got?.status === 200 && mine?.applications_closed) return setView("full");
         if (got && got.status !== 404) return setView("apply");
+        deleted = got === null;
       }
       const { status: st, data } = await pilot({ action: "status", token: "" });
       if (st === 404) return setView("closed");
       if (st === 200 && (data as unknown as Status).applications_closed) return setView("full");
-      if (token && savedResultsToken() === token) writeStore(RESULTS_KEY, null); // a deleted family's link opens nothing
+      // Forget her saved link ONLY on the exact pair a deleted family gives: not_found with it, "no link" (401) without.
+      if (deleted && st === 401 && savedResultsToken() === token) writeStore(RESULTS_KEY, null);
       setView("apply");
     } catch (e) {
       setView(e instanceof WiredDark ? "closed" : "apply");

@@ -2,8 +2,8 @@
 //
 // A picked tester who HAS finished a quiz and asks for her link again (Lane NP, 2026-12-18 + 12-22): her "You're in"
 // link is no use to her any more, so she gets the email that opens HER page:
-//   1. the newest pilot step email she was already sent (Survey 3 is open / the 30-day retake), or
-//   2. when none has gone yet, Email 1 again (her results link; the tester version while Survey 1 is next). It is
+//   1. the newest pilot step email she was already sent (Survey 3 is open / the 30-day retake), while it is still true, or
+//   2. when none has gone yet, or that step is done, Email 1 again (her results link; the tester version while Survey 1 is next). It is
 //      queued, so the usual sender (wired-pdf -> wired-email-drain.ts) builds it with its PDF, opt-out check and retries.
 // Only approved emails, only to the address on file, and never anything about her on the screen. At most
 // SENDS_PER_DAY per address in about a day, whoever is asking (the callers also cap each IP).
@@ -12,11 +12,12 @@ import { bumpRateBucket } from "./rate-bucket.ts";
 import { applyUnsub } from "./email-unsubscribe.ts";
 import { classifyResendResponse } from "./resend-idempotency.ts";
 import { selectedPilot } from "./wired-pilot.ts";
-import { buildPilotStepEmail, type PilotStepKind } from "./wired-pilot-step-email.ts";
+import { buildPilotStepEmail, decidePilotStep, type PilotStepKind } from "./wired-pilot-step-email.ts";
 import { type Db, pg } from "./wired-submit-flow.ts";
 import { signWiredToken } from "./wired-token.ts";
 
-export const SENDS_PER_DAY = 3;
+/** Two, not one: a send Resend refused counts too, and she must be able to try again. */
+export const SENDS_PER_DAY = 2;
 const WINDOW_SECONDS = 25 * 3600;
 
 /**
@@ -41,17 +42,21 @@ export async function resendTesterLink(db: Db, email: string, o: { resendKey: st
     if (!kids.length) return "none";
     const done = await pg<{ id: string }[]>(db, `wired_sessions?family_id=eq.${fam.id}&completed_at=not.is.null&select=id&limit=1`);
     if (!done?.length) return "none";
+    // p_queued_at null = ANY earlier learner opt-out blocks. A date here would let an older opt-out through, and anyone
+    // can type her address into this form.
     const blocked = await pg<boolean>(db, "rpc/email_send_blocked", {
-      method: "POST", body: JSON.stringify({ p_email: to, p_list: "learner", p_queued_at: now.toISOString() }),
+      method: "POST", body: JSON.stringify({ p_email: to, p_list: "learner", p_queued_at: null }),
     });
-    if (blocked === true) return "none";
+    if (blocked !== false) return "none";
     const n = await bumpRateBucket({ supabaseUrl: db.url, serviceKey: db.key, key: `wired_tester_link:${to}`, windowSeconds: WINDOW_SECONDS });
-    if ((n ?? 0) > SENDS_PER_DAY) return "earlier";
+    if (n === null) throw new Error("the send counter did not answer"); // never mail uncounted
+    if (n > SENDS_PER_DAY) return "earlier";
 
     const last = (await pg<{ kind: PilotStepKind; child_id: string | null }[]>(db,
       `wired_email_queue?family_id=eq.${fam.id}&kind=in.(pilot_survey3_open,pilot_retake_open)&sent_at=not.is.null&select=kind,child_id&order=sent_at.desc&limit=1`))?.[0];
-    const kid = last && kids.find((k) => k.id === last.child_id);
-    if (!last || !kid) {
+    // The sender's own rule (wired-pilot-step-email.ts): a step she has finished, or that is not open, is never announced.
+    const step = last ? await decidePilotStep(db, { ...last, family_id: fam.id } as Parameters<typeof decidePilotStep>[1], now) : null;
+    if (!last || !step || !("send" in step)) {
       const waiting = await pg<{ id: string }[]>(db,
         `wired_email_queue?family_id=eq.${fam.id}&kind=eq.drip&position=eq.1&sent_at=is.null&failed_at=is.null&skipped_reason=is.null&select=id&limit=1`);
       if (waiting?.length) return "earlier";
@@ -63,7 +68,7 @@ export async function resendTesterLink(db: Db, email: string, o: { resendKey: st
     }
 
     if (!o.resendKey) throw new Error("RESEND_API_KEY is not set");
-    const mail = buildPilotStepEmail(last.kind, { firstName: fam.first_name, nickname: kid.nickname, resultsToken: await signWiredToken({ familyId: fam.id, purpose: "results" }) });
+    const mail = buildPilotStepEmail(last.kind, { ...step.send, resultsToken: await signWiredToken({ familyId: fam.id, purpose: "results" }) });
     const { html, headers } = await applyUnsub(mail.html, to, "learner");
     const { html: text } = await applyUnsub(mail.text, to, "learner");
     const res = await fetch("https://api.resend.com/emails", {
