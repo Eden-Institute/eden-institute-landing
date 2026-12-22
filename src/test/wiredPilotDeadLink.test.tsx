@@ -41,6 +41,19 @@ describe("a saved link for a deleted family", () => {
       cleanup();
     }
   });
+  it("a passing error is not a deleted family: her link is kept", async () => {
+    for (const [linked, bare] of [
+      [[404, "gateway"], [401, { error: "invalid_or_expired_link" }]],
+      [[404, { error: "not_found" }], [500, {}]],
+    ] as [[number, unknown], [number, unknown]][]) {
+      localStorage.setItem(RESULTS_KEY, "HERS");
+      serve(linked, bare);
+      render(<WiredPilot />);
+      expect(await screen.findByText("Apply to be a tester")).toBeTruthy();
+      expect(localStorage.getItem(RESULTS_KEY)).toBe("HERS");
+      cleanup();
+    }
+  });
   it("a link that is only old (401) keeps working as before: the application, one call, link kept", async () => {
     localStorage.setItem(RESULTS_KEY, "OLD");
     const f = serve([401, { error: "invalid_or_expired_link" }], [500, {}]);
