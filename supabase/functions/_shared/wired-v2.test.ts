@@ -104,7 +104,7 @@ Deno.test("v2 statement banks follow the question grid: 9 rounds, each wiring 3 
     }
     for (const d of DOMAINS) assertEquals(per.get(d), 3, `${set} ${d}`);
   }
-  assertEquals(load("g35-v2").tiebreak!.prompt, "Would {name} rather...");
+  assertEquals(load("g35-v2").tiebreak!.prompt, "Would {name} rather...?");
   // Grades 3-5 is the approved bank, word for word (spot checks across the grid).
   const g = load("g35-v2").tiebreak!.rounds;
   assertEquals(g[0].options.map((o) => [o.domain, o.text]), [
@@ -258,7 +258,7 @@ Deno.test("nextStep: tie-breaker questions one at a time, then the portrait step
     assertEquals(n.step, "tiebreak");
     if (n.step !== "tiebreak") return;
     assertEquals([n.n, n.of, n.question.id], [i + 1, qs.length, q.id]);
-    assertEquals(n.question.prompt, "Would {name} rather...");
+    assertEquals(n.question.prompt, "Would {name} rather...?");
     assert(!JSON.stringify(n).includes("domain"));
     tiebreak[q.id] = n.question.options[0].id;
   }

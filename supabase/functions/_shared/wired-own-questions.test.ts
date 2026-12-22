@@ -134,7 +134,7 @@ Deno.test("PR #829 Q2: the complete-map email = its own approved subject, previe
     const foot = pilot ? PILOT_FOOT : PAID_FOOT;
     assertEquals(m.text.split("\n\n"), [
       "Hi Sarah,", COMPLETE_FIRST, REPLY, "Camila", "The Eden Institute", "", foot,
-      `Rooted in Faith Ventures LLC · ${ADDRESS}`, "Delete my quiz data: https://edeninstitute.health/wired/delete",
+      `Rooted in Faith Ventures LLC · ${ADDRESS}`, "Delete my quiz data: https://edeninstitute.health/wired/delete?utm_source=email&utm_medium=nurture&utm_campaign=learner_quiz",
     ]);
     // No button: the only link is the footer's Delete my quiz data.
     assertEquals([...m.html.matchAll(/<a href="([^"]+)"/g)].map((x) => x[1].split("?")[0]), ["https://edeninstitute.health/wired/delete"]);
