@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
   const f = body.filters && typeof body.filters === 'object' ? body.filters : {};
   const state = typeof f.state === 'string' && STATE_RE.test(f.state) ? f.state.toUpperCase() : null;
   const filters = { withinBudget: f.withinBudget === true, christianOnly: f.christianOnly === true, esaOnly: f.esaOnly === true && !!state, state };
-  const ranking = cleanRanking(body.ranking);
+  const sentRanking = cleanRanking(body.ranking);
 
   const db: Db = { url: Deno.env.get('SUPABASE_URL') ?? '', key: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '' };
   try {
@@ -54,8 +54,8 @@ Deno.serve(async (req) => {
     );
     if (!kid?.length) return wiredJson(404, { error: 'not_found' });
     if (kid[0].unlocked_via === null) return wiredJson(403, { error: 'locked' });
-    const res = await pg<{ quiz_year: number; blended_scores: Scores; top3: Domain[] }[]>(
-      db, `wired_results?child_id=eq.${kid[0].id}&select=quiz_year,blended_scores,top3&order=quiz_year.desc&limit=1`,
+    const res = await pg<{ quiz_year: number; blended_scores: Scores; top3: Domain[]; matches_snapshot: { ranking?: unknown } | null }[]>(
+      db, `wired_results?child_id=eq.${kid[0].id}&select=quiz_year,blended_scores,top3,matches_snapshot&order=quiz_year.desc&limit=1`,
     );
     if (!res?.length) return wiredJson(404, { error: 'no_results' });
     const ses = await pg<{ family_answers: FamilyAnswers | null }[]>(
@@ -68,6 +68,12 @@ Deno.serve(async (req) => {
     const [curricula, esa, extraRows] = await Promise.all([
       approvedCurricula(db), filters.esaOnly && state ? esaRows(db, state) : Promise.resolve([]), helpfulExtraRows(db),
     ]);
+    // The page sends no ranking of its own, so an empty one means "as I ranked it", never the default order: her saved
+    // family ranking, else the one she gave in THIS child's quiz (results snapshot). The PDF and the emails read it the
+    // same way (wired-pdf-job.ts); before 2026-12-22 the page alone fell back to the default.
+    const saved = sentRanking || grant.childId ? null // a one-child link never reads the family's saved row
+      : (await pg<{ priority_ranking: unknown }[]>(db, `wired_family_prefs?family_id=eq.${grant.familyId}&select=priority_ranking&limit=1`))?.[0];
+    const ranking = sentRanking ?? cleanRanking(saved?.priority_ranking) ?? cleanRanking(res[0].matches_snapshot?.ranking);
     // Her stored plan_year rides in prefs: the re-rank, coming_soon and extras use the same planning grade (2026-11-22).
     const prefs = prefsFromAnswers(fa, ranking, filters);
     const out = rankCurricula({ grade: kid[0].grade, scores: res[0].blended_scores, top3: res[0].top3, curricula, esa, prefs });
@@ -80,11 +86,12 @@ Deno.serve(async (req) => {
     // box"); the page still sends it after an untick, so it is dropped here, in both columns (2026-12-11).
     // 2026-12-15: only her family link saves them (a one-child link is all a quiz sent without her own link gets, and
     // that never writes the family's saved filters or state).
+    // Only a ranking she SENT is saved: the row is per family, so one child's quiz ranking must never land on the others.
     const kept = keptPrefs(filters, state);
     if (!grant.childId) await pg(db, 'wired_family_prefs?on_conflict=family_id', {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({ family_id: grant.familyId, filters: kept.filters, priority_ranking: ranking, state: kept.state, updated_at: new Date().toISOString() }),
+      body: JSON.stringify({ family_id: grant.familyId, filters: kept.filters, ...(sentRanking ? { priority_ranking: sentRanking } : {}), state: kept.state, updated_at: new Date().toISOString() }),
     });
     return wiredJson(200, { matches, coming_soon: out.coming_soon, ranking: out.ranking, budget_filter_offered: out.budget_filter_offered, extras });
   } catch (err) {

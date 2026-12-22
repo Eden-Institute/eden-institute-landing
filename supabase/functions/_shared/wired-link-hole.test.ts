@@ -85,6 +85,8 @@ interface World {
   rpc?: Record<string, unknown>; // what wired_submit answers
   tester?: boolean;              // a selected tester application APP for tester@example.com
   linkLog?: Map<string, string>; // email_oneoff_log rows (email -> sent_at), shared across calls when given
+  quizRanking?: string[];        // the ranking she gave in the quiz (results snapshot)
+  savedRanking?: string[];       // her saved family ranking (wired_family_prefs)
   resendStatus?: number;         // what Resend answers (default 200)
 }
 type Call = { url: string; path: string; method: string; headers: Record<string, string>; body?: any };
@@ -129,7 +131,8 @@ function world(w: World): Call[] {
     }
     if (path.startsWith("wired_sessions?") && path.includes("rater_role=eq.mom")) return ok([{ family_answers: FA, engine_version: null, portrait_pick: null }]);
     if (path.startsWith("wired_sessions?")) return ok([{ rater_role: "mom", observer_id: null, scores, top3: TOP3 }]);
-    if (path.startsWith("wired_results?")) return ok([{ quiz_year: 2026, blended_scores: scores, top3: TOP3, renaissance: false, matches_snapshot: null }]);
+    if (path.startsWith("wired_results?")) return ok([{ quiz_year: 2026, blended_scores: scores, top3: TOP3, renaissance: false, matches_snapshot: w.quizRanking ? { ranking: w.quizRanking } : null }]);
+    if (path.startsWith("wired_family_prefs?") && method === "GET") return ok(w.savedRanking ? [{ priority_ranking: w.savedRanking }] : []);
     if (path.startsWith("email_oneoff_log")) {
       const log = w.linkLog ??= new Map();
       const email = decodeURIComponent(/email=eq\.([^&]+)/.exec(path)?.[1] ?? body?.email ?? "");
@@ -395,4 +398,25 @@ Deno.test("round 2: the private-link email goes at most ONCE per address per 24 
   assert(threw);
   calls = world(w);
   assertEquals(await sendResultsLinkEmail(DB, FAM, LILY, { resendKey: "re", now: new Date(t0.getTime() + 60_000) }), "sent");
+});
+
+// 2026-12-22 (Lane NP finding 1): the results page sends no ranking, and hers from the quiz was lost to the default order.
+Deno.test("wired-matches: no ranking sent = the ranking she gave in this child's quiz; a saved one, then a sent one, wins; only a SENT one is saved", async () => {
+  const quizR = ["wiring", "budget", "prep", "siblings"], savedR = ["prep", "wiring", "budget", "siblings"], sentR = ["budget", "wiring", "prep", "siblings"];
+  const run = async (w: Partial<World>, ranking: unknown, token?: string) => {
+    const calls = world({ familyExists: true, kids: [LILY_KID], quizRanking: quizR, ...w });
+    const res = await post(matchesHandler, "wired-matches", { token: token ?? await familyLink(), child_id: LILY, filters: {}, ranking });
+    assertEquals(res.status, 200);
+    return { ranking: (await res.json()).ranking, saved: calls.find((c) => c.method === "POST" && c.path.startsWith("wired_family_prefs"))?.body };
+  };
+  let r = await run({}, null);
+  assertEquals(r.ranking, quizR);
+  assertEquals("priority_ranking" in r.saved, false, "one child's quiz ranking is never written to the family row");
+  assertEquals((await run({ savedRanking: savedR }, null)).ranking, savedR);
+  r = await run({ savedRanking: savedR }, sentR);
+  assertEquals(r.ranking, sentR);
+  assertEquals(r.saved.priority_ranking, sentR);
+  const oneChild = await signWiredToken({ familyId: FAM, purpose: "results", childId: LILY });
+  assertEquals((await run({ savedRanking: savedR }, null, oneChild)).ranking, quizR, "a one-child link: her quiz ranking, no family row read");
+  assertEquals((await run({ quizRanking: undefined }, null)).ranking.length > 0, true, "an old result with no snapshot still gets the default order");
 });

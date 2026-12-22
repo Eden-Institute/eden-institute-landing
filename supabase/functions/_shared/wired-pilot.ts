@@ -203,6 +203,15 @@ export async function nextStep(db: Db, familyId: string, childId: string, now: D
   return { next: "done", opens_at: null, retake_needed: false };
 }
 
+/**
+ * A tester's unlocked children, oldest-added first. The FIRST one is the child her surveys are about: Survey 1 on her
+ * tester page unlocks that child's Blueprint. One home for the rule, so an email never names a different child.
+ */
+export async function testerKids(db: Db, familyId: string, onlyChild?: string | null): Promise<{ id: string; nickname: string; grade: number }[]> {
+  return (await pg<{ id: string; nickname: string; grade: number }[]>(db,
+    `wired_children?family_id=eq.${familyId}&removed_at=is.null&unlocked_via=not.is.null${onlyChild ? `&id=eq.${onlyChild}` : ""}&select=id,nickname,grade&order=created_at.asc`)) ?? [];
+}
+
 export type SurveyOutcome =
   | { status: "ok"; step: number; unlocked: string | null; chapter?: "sent" | "pending" }
   | { status: "not_yet"; opens_at?: string | null; reason: string }
