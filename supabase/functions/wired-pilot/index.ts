@@ -21,6 +21,7 @@ import { cleanAnswers, cleanAttribution, cleanStartedAt } from "../_shared/wired
 import { type Db, pg } from "../_shared/wired-submit-flow.ts";
 import { availableChapters, signChapter, type ChapterNo } from "../_shared/wired-pilot-chapters.ts";
 import { resendSelectionEmail } from "../_shared/wired-pilot-email.ts";
+import { resendTesterLink } from "../_shared/wired-tester-link.ts";
 import { verifyWiredToken } from "../_shared/wired-token.ts";
 import { grantCovers } from "../_shared/wired-link-scope.ts";
 import { wiredGate, wiredJson, wiredOpen } from "../_shared/wired-gate.ts";
@@ -70,6 +71,12 @@ Deno.serve(async (req) => {
         const mail = await resendSelectionEmail(db, out.again, { resendKey: Deno.env.get("RESEND_API_KEY") ?? "", from: FROM, replyTo: REPLY_TO });
         if (mail === "failed") return wiredJson(502, { error: "try_again" });
         return wiredJson(200, mail === "none" ? { ok: true } : { ok: true, picked: true, ...(mail === "earlier" ? { sent_earlier: true } : {}) });
+      }
+      if (out.finished) {
+        // She finished a quiz already: her step email goes again. The screen says what it says to anyone.
+        const mail = await resendTesterLink(db, parsed.value.email, { resendKey: Deno.env.get("RESEND_API_KEY") ?? "", from: FROM, replyTo: REPLY_TO });
+        if (mail === "failed") return wiredJson(502, { error: "try_again" });
+        if (mail === "queued") runInBackground(kickWiredPdf(db));
       }
       return wiredJson(200, out.picked ? { ok: true, picked: true } : { ok: true });
     }

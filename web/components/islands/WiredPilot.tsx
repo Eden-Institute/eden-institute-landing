@@ -232,14 +232,20 @@ export default function WiredPilot() {
 
   async function load() {
     try {
+      let deleted = false;
       if (token) {
-        const { status: st, data } = await pilot({ action: "status", token });
-        if (st === 404) return setView("closed");
-        if (st === 200 && (data as unknown as Status).selected) { setStatus(data as unknown as Status); return setView("tester"); }
-      } else {
-        const { status: st } = await pilot({ action: "status", token: "" });
-        if (st === 404) return setView("closed");
+        // No answer for this link (404): the page is closed, OR her family was deleted. Asked again below without the
+        // link, to tell which.
+        const got = await pilot({ action: "status", token }).catch((e) => { if (e instanceof WiredDark) return null; throw e; });
+        const mine = got?.data as unknown as Status | undefined;
+        if (got?.status === 200 && mine?.selected) { setStatus(mine); return setView("tester"); }
+        if (got && got.status !== 404) return setView("apply");
+        deleted = got === null;
       }
+      const { status: st } = await pilot({ action: "status", token: "" });
+      if (st === 404) return setView("closed");
+      // Forget her saved link ONLY on the exact pair a deleted family gives: not_found with it, "no link" (401) without.
+      if (deleted && st === 401 && savedResultsToken() === token) writeStore(RESULTS_KEY, null);
       setView("apply");
     } catch (e) {
       setView(e instanceof WiredDark ? "closed" : "apply");
