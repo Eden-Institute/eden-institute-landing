@@ -38,6 +38,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 
+import { firstEmailSubject, friendly } from '../_shared/weekly-trends-report.ts';
 import { isServiceRoleRequest, serviceRoleRequired } from '../_shared/require-service-role.ts';
 import { pgrstFetch, pgrstReadFetch } from '../_shared/pgrst-retry.ts';
 import { addDays, centralToday, claimDigestRun, digestWindow, isRealYmd } from '../_shared/digest-run-claim.ts';
@@ -544,18 +545,8 @@ function magnetLabel(funnel: string, source: string): {
     };
   }
   if (funnel === 'edens_table') {
-    // The live /homeschool CTAs capture under this funnel. 'reserve' is a legacy
-    // source that now falls through to the general welcome in resend-waitlist.
-    if (source === 'reserve') {
-      return {
-        magnet: "Eden's Table · legacy reserve source",
-        welcomeSubject: "Welcome to Eden's Table",
-      };
-    }
-    return {
-      magnet: "Eden's Table · General Waitlist",
-      welcomeSubject: "Eden's Table Waitlist",
-    };
+    // Every live Eden's Table sign-up lands here, so name what she asked for, in the Friday trends email's words.
+    return { magnet: friendly(funnel, source), welcomeSubject: firstEmailSubject(source) };
   }
   if (funnel === 'podcast') {
     return {
