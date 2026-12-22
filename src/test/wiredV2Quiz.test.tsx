@@ -16,7 +16,7 @@ const BANK = {
   scenarios: [{ id: "g35-s01", prompt: "On a free afternoon...", options: [{ id: "g35-s01-a", text: "Builds something" }, { id: "g35-s01-b", text: "Reads" }, { id: "g35-s01-c", text: "Sings" }] }],
   frequency: [{ id: "g35-f01", text: "ask why" }],
 };
-const TIE = { step: "tiebreak", n: 1, of: 1, question: { id: "tb1", prompt: "Would {name} rather...", options: [{ id: "g35w-r2a", text: "build a fort" }, { id: "g35w-r3c", text: "ask a big question about God" }] } };
+const TIE = { step: "tiebreak", n: 1, of: 1, question: { id: "tb1", prompt: "Would {name} rather...?", options: [{ id: "g35w-r2a", text: "build a fort" }, { id: "g35w-r3c", text: "ask a big question about God" }] } };
 const PORTRAIT = { step: "portrait", prompt: "Which one sounds most like {name}?", options: [
   { id: "p-t9", text: "Your child thinks with their hands." }, { id: "p-n1", text: "Your child asks the big questions.", reveal: { name: "Seeker", line: "Like young Samuel, they want to know and listen." } },
   { id: "p-a2", text: "Your child sees the world in pictures." }, { id: "blend", text: "A blend of two of these" }, { id: "none", text: "None of these really" },
@@ -89,7 +89,7 @@ describe("Wired quiz v2", () => {
     fireEvent.click(screen.getByRole("button", { name: "Builds something" }));
     fireEvent.click(screen.getByRole("button", { name: "Sings" }));
     await familyAndRanking();
-    expect(await screen.findByText("Would Lily rather...")).toBeTruthy();
+    expect(await screen.findByText("Would Lily rather...?")).toBeTruthy();
     expect(screen.getByText(V2.tiebreakIntro)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "ask a big question about God" }));
     expect(await screen.findByText("Which one sounds most like Lily?")).toBeTruthy();

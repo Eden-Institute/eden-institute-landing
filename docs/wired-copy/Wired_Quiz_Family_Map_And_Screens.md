@@ -142,6 +142,18 @@ Teaching several kids doesn't mean several separate schools. "Now there are dive
 - You and each child: you're a [Your top wiring]; [Nickname] is a [Their top wiring]. When the two differ, offer [Nickname] a way in that isn't your own favorite.
 - Skills subjects (reading, writing, math) stay separate by level. Stagger them so you sit with one child while another works on their own.
 
+### Wirings your kids share: the second sentence
+
+- Storyteller: Teach history together through it (for example, a read-aloud each child tells back in their own words).
+- Organizer: Teach math together through it (for example, a strategy game or planning the grocery budget).
+- Designer: Teach geography together through it (for example, a map or a timeline you draw as a family).
+- Maker: Teach science together through it (for example, building a model or measuring in the kitchen).
+- Psalmist: Teach Bible together through it (for example, setting a memory verse to music).
+- Connector: Teach read-alouds together through it (for example, talking through what the people in the story feel and why).
+- Ponderer: Teach Bible together through it (for example, a quiet prayer-journal time after the reading).
+- Cultivator: Teach nature study together through it (for example, a shared nature walk).
+- Seeker: Teach Bible together through it (for example, a believer's biography with time for their questions).
+
 ### Your family's week
 
 Here's a family week to start with, built from your answers. "Let us not be weary in well doing: for in due season we shall reap, if we faint not" (Galatians 6:9).

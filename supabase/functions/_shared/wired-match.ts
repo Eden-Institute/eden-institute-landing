@@ -19,8 +19,10 @@ import { type Domain, type Scores, DOMAINS } from './wired-engine.ts';
  * wired-match-2 (2026-11-22): the planning grade + the own-set coming-soon rule. Stored in each matches snapshot.
  * wired-match-3 (2026-12-18): the tie-break inside a group of EQUAL scores (Camila, NP chat, "Subject first, then
  * wiring"): subject gain, then whole-wiring fit, then name A-Z. See orderTies(). Scores themselves are unchanged.
+ * wired-match-4 (2026-12-22): planning grades 9-12 match only programs that cover that grade; K-8 keep +/- 1. See
+ * gradeFits(). Stored results do not change.
  */
-export const MATCH_VERSION = 'wired-match-3';
+export const MATCH_VERSION = 'wired-match-4';
 
 export type Component = 'wiring' | 'budget' | 'prep' | 'siblings';
 export const COMPONENTS: readonly Component[] = ['wiring', 'budget', 'prep', 'siblings'];
@@ -167,10 +169,18 @@ export function rankWeights(ranking: Component[]): Record<Component, number> {
   return w;
 }
 
-/** Grade range includes the child's grade +/- 1 (DECIDED 11/17). Callers pass the planning grade. */
+/** From this planning grade up, a program must cover the grade itself (wired-match-4). */
+export const OWN_GRADE_FROM = 9;
+
+/**
+ * Kindergarten to 8th: the range includes the child's grade +/- 1 (DECIDED 11/17). Grades 9-12: the range must cover
+ * the grade itself (wired-match-4, 2026-12-22), so a 9th grader never sees a program that stops at 8th. Callers pass
+ * the planning grade.
+ */
 export function gradeFits(c: Pick<MatchCurriculum, 'grade_min' | 'grade_max'>, grade: number): boolean {
   if (c.grade_min === null || c.grade_max === null) return false;
-  return c.grade_min <= grade + 1 && c.grade_max >= grade - 1;
+  const slack = grade >= OWN_GRADE_FROM ? 0 : 1;
+  return c.grade_min <= grade + slack && c.grade_max >= grade - slack;
 }
 
 /**

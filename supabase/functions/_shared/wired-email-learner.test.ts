@@ -87,13 +87,17 @@ Deno.test("em-6: a Blueprint buyer (this quiz year) gets the approved $28 line i
   assertStringIncludes(one, "You already have Lily's Blueprint, so the Family Map is $28 for you this school year.");
 });
 
-Deno.test("em-7: her priority, the match, the curriculum's own link with the commission label, no Eden tags", () => {
+Deno.test("em-7: her priority, the match, the curriculum's own link with the commission label and no Eden tags; the Eden links do carry them", () => {
   const m = buildLearnerEmail("em-7", base);
   assertStringIncludes(m.text, "You told me what matters most to you right now: less prep for me.");
   assertStringIncludes(m.text, "Sonlight: Serves 2 of Lily's top 3: Storyteller and Ponderer. A literature-rich, all-in-one program.");
   assertEquals(m.buttonUrls, ["https://www.sonlight.com/?ref=eden"]);
   assertStringIncludes(m.html, "Eden earns a commission");
-  assert(!m.html.includes("utm_campaign=learner_quiz"));
+  assertStringIncludes(m.html, 'href="https://www.sonlight.com/?ref=eden"');
+  assertStringIncludes(m.text, ": https://www.sonlight.com/?ref=eden (Eden earns a commission)");
+  const tags = "utm_source=email&utm_medium=nurture&utm_campaign=learner_quiz&utm_content=email_7";
+  assertStringIncludes(m.html, `https://edeninstitute.health/wired/delete?${tags.replaceAll("&", "&amp;")}`);
+  assertStringIncludes(m.text, `Delete my quiz data: https://edeninstitute.health/wired/delete?${tags}`);
   assert(!buildLearnerEmail("em-7", { ...base, match: { ...base.match, isAffiliate: false } }).html.includes("Eden earns a commission"));
 });
 
