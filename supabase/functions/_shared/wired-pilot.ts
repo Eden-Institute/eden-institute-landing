@@ -212,6 +212,19 @@ export async function testerKids(db: Db, familyId: string, onlyChild?: string | 
     `wired_children?family_id=eq.${familyId}&removed_at=is.null&unlocked_via=not.is.null${onlyChild ? `&id=eq.${onlyChild}` : ""}&select=id,nickname,grade&order=created_at.asc`)) ?? [];
 }
 
+/**
+ * True when Survey 1 must NOT be offered or taken through this link (2026-12-23). A one-child link (a quiz sent
+ * without her own private link) is scoped to the child just finished. Email 1 names the family's survey child
+ * (testerKids' first) and carries the family link, so Survey 1 taken from a younger child's screen unlocked a
+ * different Blueprint than the email promised. On such a link Survey 1 waits for the family link.
+ * A family link (no scoped child), or a one-child link for the survey child itself, is never held back.
+ */
+export async function surveyOneOnFamilyLink(db: Db, familyId: string, scopedChildId: string | null | undefined, childId: string): Promise<boolean> {
+  if (!scopedChildId) return false;
+  const surveyChild = (await testerKids(db, familyId))[0];
+  return !!surveyChild && surveyChild.id !== childId;
+}
+
 export type SurveyOutcome =
   | { status: "ok"; step: number; unlocked: string | null; chapter?: "sent" | "pending" }
   | { status: "not_yet"; opens_at?: string | null; reason: string }

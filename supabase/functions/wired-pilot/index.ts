@@ -16,7 +16,7 @@
 // Tokens are her results token (family id). Only a SELECTED tester can take surveys or the retake.
 
 import { bumpRateBucket, clientIp } from "../_shared/rate-bucket.ts";
-import { applyToPilot, nextStep, parseApplication, selectedPilot, submitRetake, submitSurvey, SURVEY_ORDER, type SurveyKind, testerKids } from "../_shared/wired-pilot.ts";
+import { applyToPilot, nextStep, parseApplication, selectedPilot, submitRetake, submitSurvey, SURVEY_ORDER, surveyOneOnFamilyLink, type SurveyKind, testerKids } from "../_shared/wired-pilot.ts";
 import { cleanAnswers, cleanAttribution, cleanStartedAt } from "../_shared/wired-submit-core.ts";
 import { type Db, pg } from "../_shared/wired-submit-flow.ts";
 import { availableChapters, signChapter, type ChapterNo } from "../_shared/wired-pilot-chapters.ts";
@@ -93,7 +93,11 @@ Deno.serve(async (req) => {
       const kids = await testerKids(db, grant.familyId, grant.childId);
       const first = kids[0];
       const chapters = await availableChapters(db, grant.familyId);
-      return wiredJson(200, { selected: true, child: first ?? null, chapters, ...(first ? await nextStep(db, grant.familyId, first.id) : { next: "quiz" }) });
+      const step = first ? await nextStep(db, grant.familyId, first.id) : { next: "quiz" };
+      // 2026-12-23: on a one-child link for a child who is not the family's survey child, Survey 1 is not offered
+      // (email 1 names the survey child and carries the family link). The results-page box reads this flag.
+      const held = !!first && step.next === "ux" && await surveyOneOnFamilyLink(db, grant.familyId, grant.childId, first.id);
+      return wiredJson(200, { selected: true, child: first ?? null, chapters, ...step, ...(held ? { survey_on_family_link: true } : {}) });
     }
     if (!selected) return wiredJson(403, { error: "not_a_selected_tester" });
     if (body.action === "chapter") {
@@ -113,6 +117,7 @@ Deno.serve(async (req) => {
       if (!SURVEY_ORDER.includes(kind)) return wiredJson(400, { error: "kind must be ux, accuracy, family_map or retake" });
       const answers = body.answers && typeof body.answers === "object" ? body.answers as Record<string, unknown> : null;
       if (!answers) return wiredJson(400, { error: "answers are required" });
+      if (kind === "ux" && await surveyOneOnFamilyLink(db, grant.familyId, grant.childId, kid.id)) return wiredJson(409, { status: "not_yet", reason: "Survey 1 is on the family link" });
       const out = await submitSurvey(db, grant.familyId, kid.id, kind, answers);
       if (out.status === "ok" || out.status === "already") return wiredJson(200, out);
       if (out.status === "not_yet") return wiredJson(409, out);

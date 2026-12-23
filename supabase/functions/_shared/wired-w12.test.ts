@@ -1,6 +1,6 @@
 // W12: the pilot (no network).
 import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { bandOfGrade, checkSurvey, nextStep, parseApplication, submitSurvey, umuxLite } from "./wired-pilot.ts";
+import { bandOfGrade, checkSurvey, nextStep, parseApplication, submitSurvey, surveyOneOnFamilyLink, umuxLite } from "./wired-pilot.ts";
 
 const app = {
   email: " Mom@X.com ", first_name: "Sarah", state: "tn", years: "1_2", kids: "2", approach: "charlotte_mason", heard: "podcast",
@@ -242,4 +242,26 @@ Deno.test("picked and applies again: `again` only while no quiz is finished; dec
     assertEquals(await applyToPilot(DB2, APP(["K-2"]), null), want, `${status} ${finished}`);
     assertEquals(writes, 0);
   }
+});
+
+Deno.test("Survey 1 on a one-child link: held back only when that child is not the family's survey child", async () => {
+  const kids = (rows: { id: string }[]) => {
+    const urls: string[] = [];
+    globalThis.fetch = ((input: string | URL) => { urls.push(String(input)); return Promise.resolve(new Response(JSON.stringify(rows.map((r) => ({ ...r, nickname: "n", grade: 3 }))), { status: 200 })); }) as typeof fetch;
+    return urls;
+  };
+  // A family link (no scoped child) is never held back, and asks the database nothing.
+  let urls = kids([{ id: "old" }, { id: "young" }]);
+  assertEquals(await surveyOneOnFamilyLink(DB, "f", null, "young"), false);
+  assertEquals(urls.length, 0);
+  // One-child link for the younger child: email 1 names the older one, so Survey 1 waits for the family link.
+  urls = kids([{ id: "old" }, { id: "young" }]);
+  assertEquals(await surveyOneOnFamilyLink(DB, "f", "young", "young"), true);
+  assert(urls[0].includes("family_id=eq.f") && urls[0].includes("order=created_at.asc") && !urls[0].includes("&id=eq."), "reads the whole family, oldest first: " + urls[0]);
+  // One-child link for the survey child itself: nothing changes.
+  kids([{ id: "old" }, { id: "young" }]);
+  assertEquals(await surveyOneOnFamilyLink(DB, "f", "old", "old"), false);
+  // No unlocked child on file: nothing to hold back.
+  kids([]);
+  assertEquals(await surveyOneOnFamilyLink(DB, "f", "young", "young"), false);
 });

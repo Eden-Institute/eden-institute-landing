@@ -122,6 +122,24 @@ function landingChild(kids: ChildResults[], l: Landing): { index: number; landin
   return { index, landing: index >= 0 ? l : null };
 }
 
+/**
+ * The child she was looking at when she tapped a buy button (2026-12-23). Stripe sends her back to the bare results
+ * page (paid or cancelled), which used to reopen on the oldest child. Kept for this tab only, read once, then removed.
+ */
+const BUY_CHILD_KEY = "eden_wired_buy_child";
+export function keepBuyChild(childId: string | undefined): void {
+  try { if (childId) window.sessionStorage.setItem(BUY_CHILD_KEY, childId); } catch { /* nothing kept */ }
+}
+export function takeBuyChild(): string | null {
+  try {
+    const v = window.sessionStorage.getItem(BUY_CHILD_KEY);
+    window.sessionStorage.removeItem(BUY_CHILD_KEY);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
 /** True once when Stripe sent her back (?paid=cs_...); the parameter is removed from the address bar. */
 function takePaid(): boolean {
   try {
@@ -184,6 +202,7 @@ export default function WiredResults() {
   useEffect(() => {
     const t = takeToken();
     setToken(t);
+    let buyChild = takeBuyChild();
     // No results on this device: while the quiz is dark that is "not open yet", not "no results".
     if (!t) { void wiredIsDark().then((dark) => setState(dark ? "dark" : "none")); return; }
     const load = () => getResults(t)
@@ -196,7 +215,11 @@ export default function WiredResults() {
           const at = landingChild(kids, landing);
           if (at.index >= 0) setSel(at.index);
           if (!at.landing) setLanding(null); // never lead with another child's part of the page
+        } else if (buyChild) {
+          const back = kids.findIndex((c) => c.child_id === buyChild);
+          if (back >= 0) setSel(back);
         }
+        buyChild = null; // the first load only: the two re-loads after a purchase leave her where she is
         setUpgrade((data as { family_map_upgrade?: { blueprint_nickname: string } | null }).family_map_upgrade ?? null);
         const own = data as { has_family_map?: boolean; own_questions_answered?: boolean };
         setOwnBox(own.has_family_map === true && own.own_questions_answered !== true);
@@ -235,6 +258,7 @@ export default function WiredResults() {
     try {
       const { status, data } = await startWiredCheckout({ token, product, ...(remind ? { reminder_consent: true } : {}), ...(childIds ? { child_ids: childIds } : {}) });
       if (status === 200 && data.url) {
+        keepBuyChild(children[sel]?.child_id);
         window.location.assign(data.url);
         return;
       }
