@@ -3,6 +3,8 @@
 // nothing there pointed at Survey 1, which lives only on /wired/pilot. It asks wired-pilot {action: 'status'}
 // (the same call the tester page makes) and shows nothing for anyone else: a paying family (selected: false),
 // a tester past Survey 1, the pilot switch off, or any failed call. Gone once Survey 1 is done.
+// 2026-12-23: also nothing on a one-child link for a child who is not the family's survey child (survey_on_family_link):
+// email 1 names the survey child and carries the family link, so Survey 1 is taken there.
 import { useEffect, useState } from "react";
 import { pilot } from "../../lib/wiredApi";
 import { fillNickname, PILOT_NEXT_STEP } from "../../../supabase/functions/_shared/wired-pilot-next-step";
@@ -14,8 +16,8 @@ export default function WiredPilotNextStep({ token }: { token: string }) {
     Promise.resolve()
       .then(() => pilot({ action: "status", token }))
       .then(({ status, data }) => {
-        const d = data as { selected?: boolean; next?: string; child?: { nickname?: string } | null };
-        if (live && status === 200 && d?.selected === true && d.next === "ux" && d.child?.nickname) setNickname(d.child.nickname);
+        const d = data as { selected?: boolean; next?: string; child?: { nickname?: string } | null; survey_on_family_link?: boolean };
+        if (live && status === 200 && d?.selected === true && d.next === "ux" && d.survey_on_family_link !== true && d.child?.nickname) setNickname(d.child.nickname);
       })
       .catch(() => { /* no box */ });
     return () => { live = false; };
