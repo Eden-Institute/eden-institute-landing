@@ -74,6 +74,7 @@ import {
   zeroAlarmsTextLines,
   type ZeroReading,
 } from './zero-alarms.ts';
+import { listSendCheck, type ListSendRow } from '../_shared/list-send-plan.ts';
 import { findSampleLinkSpikes } from './sample-links.ts';
 import { checkPrintFileUrl, printFileHost } from '../_shared/print-file-check.ts';
 
@@ -966,6 +967,11 @@ Deno.serve(async (req) => {
 
     // ── System health (best-effort; an unreadable check shows as "could not check") ──
     const systemChecks = evaluateSystemHealth(await fetchSystemHealthInput(digestDate, todayCt, nowUtc), digestDate, todayCt, nowUtc);
+
+    // ── List emails (2026-12-23): list-send alerts on its own, except when it never runs ──
+    const listSends = await sbFetch(`/rest/v1/list_sends?status=in.(scheduled,sending,held,sent)&updated_at=gte.${encodeURIComponent(new Date(nowUtc.getTime() - 60 * 86_400_000).toISOString())}&select=name,status,scheduled_at,held_reason,finished_at,list_send_batches(status)&list_send_batches.status=eq.unknown&or=(finished_at.is.null,finished_at.gte.${encodeURIComponent(new Date(nowUtc.getTime() - 2 * 86_400_000).toISOString())})&limit=100`)
+      .then(async (r) => (r.ok ? ((await r.json()) as ListSendRow[]) : null)).catch(() => null);
+    systemChecks.push(listSendCheck(listSends, nowUtc.getTime()));
 
     // ── Should not be zero (AUDIT CADENCE v2; best-effort, an unreadable number shows as "could not check") ──
     const zeroChecks = evaluateZeroAlarms(await fetchZeroReadings(todayCt), todayCt);
