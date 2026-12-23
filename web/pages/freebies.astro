@@ -21,6 +21,7 @@
 // Copy here deliberately carries NO em dashes, per Lock #27.
 import WiredCta from "../components/WiredCta.astro";
 import { FAMILY_QUOTES } from "../lib/familyQuotes";
+import { NATURE_STUDY_GROUP_LABEL, NATURE_STUDY_GROUP_URL } from "@/lib/navLinks";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 // Hero watermark: public domain botanical plate from Koehler's Medizinal-Pflanzen
 // (1887), desaturated to a sage wash and feathered at the edges, matching the
@@ -356,6 +357,10 @@ const freeDisclosure = disclosureFor(freeClips);
         <a href="/back-to-eden" data-cta="freebies-to-bte" class="underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))">
           Back to Eden
         </a>, the book behind the curriculum, in print or as a download.
+      </p>
+      {/* 2026-12-23, Nature Study group growth plan step 7 (approved words, the group's NUMBER link). */}
+      <p class="font-body text-sm text-muted-foreground mt-3">
+        <a href={NATURE_STUDY_GROUP_URL} data-cta="freebies-nature-study-group" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))">{NATURE_STUDY_GROUP_LABEL}</a>
       </p>
     </div>
   </section>

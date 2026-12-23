@@ -62,7 +62,12 @@ describe("src/lib/navLinks.ts", () => {
       "/returns",
       "/contact",
       "/esa",
+      "https://www.facebook.com/groups/1829109941797061",
     ]);
+    // 12/23: the one off-site footer link is the free group, by its NUMBER link, in her approved words.
+    const group = FOOTER_LINKS[FOOTER_LINKS.length - 1];
+    expect(group).toEqual({ label: "Join the free nature study group", href: "https://www.facebook.com/groups/1829109941797061", external: true, cta: "footer-nature-study-group" });
+    expect(FOOTER_LINKS.filter((l) => l.external)).toEqual([group]);
   });
 
   it("marks only real SPA routes as router links", () => {
@@ -151,5 +156,10 @@ describe("SPA Footer renders the shared list", () => {
     expect(
       within(container).getByRole("link", { name: "ESA & Scholarship Programs" }).getAttribute("data-cta"),
     ).toBe("footer-esa");
+    // 12/23: the group link leaves the site, so it opens in a new tab; every other footer link stays in this one.
+    const group = within(container).getByRole("link", { name: "Join the free nature study group" });
+    expect([group.getAttribute("href"), group.getAttribute("target"), group.getAttribute("rel"), group.getAttribute("data-cta")])
+      .toEqual(["https://www.facebook.com/groups/1829109941797061", "_blank", "noopener noreferrer", "footer-nature-study-group"]);
+    expect(within(container).getByRole("link", { name: "Contact" }).getAttribute("target")).toBeNull();
   });
 });

@@ -57,5 +57,17 @@ describe("Astro header and footer render the shared list", () => {
     const html = await container.renderToString(Footer);
     expectInOrder(html, FOOTER_LINKS);
     expect(html).toContain('data-cta="footer-esa"');
+    // 12/23: the free group, number link, new tab; no other footer link opens a new tab from this list.
+    expect(html).toMatch(/<a href="https:\/\/www\.facebook\.com\/groups\/1829109941797061" data-cta="footer-nature-study-group" target="_blank" rel="noopener noreferrer"[^>]*>Join the free nature study group<\/a>/);
+    expect(html).not.toMatch(/href="\/contact"[^>]*target=/);
+  });
+
+  it("/freebies and the home page's own footer carry the same group link (source check)", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const [file, cta] of [["web/pages/freebies.astro", "freebies-nature-study-group"], ["web/pages/index.astro", "home-footer-nature-study-group"]] as const) {
+      const s = readFileSync(file, "utf8");
+      expect(s, file).toMatch(new RegExp(`<a href=\\{NATURE_STUDY_GROUP_URL\\} data-cta="${cta}" target="_blank" rel="noopener noreferrer"[^>]*>\\{NATURE_STUDY_GROUP_LABEL\\}</a>`));
+      expect(s, file).not.toMatch(/facebook\.com\/groups\/(?!1829109941797061)/);
+    }
   });
 });
