@@ -1360,7 +1360,8 @@ export const ESA_ALSO_LISTED = [
 // 2026-12-09: /esa/missouri (printed sets + Starters approved in the MOScholars marketplace 12/8).
 // 2026-12-14: Idaho tax credit line; notebook notes say one notebook for one child; Louisiana notebooks off (stock 0);
 // West Virginia call held.
-export const ESA_UPDATED_ISO = "2026-12-14";
+// 2026-12-22: the state pages say what the curriculum is on the first screen (no state fact changed).
+export const ESA_UPDATED_ISO = "2026-12-22";
 
 /** The same date as shown on the pages, e.g. "September 2026". */
 export const ESA_UPDATED = new Date(`${ESA_UPDATED_ISO}T12:00:00Z`).toLocaleDateString("en-US", {
