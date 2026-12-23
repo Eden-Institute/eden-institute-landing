@@ -1813,7 +1813,15 @@ async function ownsBand(email: string, band: 'sprouts' | 'seedlings'): Promise<b
     ),
     `owner check (${band})`,
   );
-  return rows.length > 0;
+  if (rows.length > 0) return true;
+  // 2026-12-22: a Mothers Club family was GIVEN that band's Starter (/mothers-club, no order), so never offer it to her.
+  const gifts = rowsOrThrow(
+    await supabaseQuery(
+      `starter_deliveries?email=ilike.${encodeURIComponent(literal)}&band=eq.${band}&stripe_checkout_session_id=like.gift_club_*&select=id&limit=1`,
+    ),
+    `club gift check (${band})`,
+  );
+  return gifts.length > 0;
 }
 
 // 2026-12-06 (Lane 1): a family who owns the band for the free-week P.S. rule: a paid Starter or printed set

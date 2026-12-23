@@ -14,6 +14,9 @@
 import WiredCta from "../../components/WiredCta.astro";
 import { ESA_PLAIN_CARD_SLUGS } from "../../lib/wiredButtons";
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import ReadNextGuide from "../../components/ReadNextGuide.astro";
+import HeroQuote from "../../components/HeroQuote.astro";
+import { HERO_LINES } from "../../lib/familyQuotes";
 import EsaInvoiceForm from "../../components/islands/EsaInvoiceForm.tsx";
 import {
   ESA_INVOICE_STATE_BY_SLUG,
@@ -64,12 +67,18 @@ for (const i of s.items) {
   }
 }
 
+// What the product is, on the first screen (2026-12-22). Uses the locked botany wording.
+const WHAT_IT_IS =
+  "Eden's Table is a Bible-based science curriculum in plant science (botany) for grades K-5, with every lesson written out for you.";
+
 // The same refusal for the copy rules in esaStates.ts: no banned word and no em dash in
 // anything this page shows (added with the curriculum guide, punch #292).
 const visibleCopy = [
   s.program,
   s.statusLabel,
   s.summary,
+  WHAT_IT_IS,
+  HERO_LINES.lynn,
   ...s.howToBuy.flatMap((h) => [h.heading, h.body, ...(h.link ? [h.link.label] : [])]),
   ...s.items.flatMap((i) => [i.name, i.note]),
   ...s.links.map((l) => l.label),
@@ -226,7 +235,7 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
     </div>
   </header>
 
-  <section class="pt-14 pb-10 px-6" style="background-color:hsl(var(--eden-cream))">
+  <section class="pt-8 md:pt-14 pb-10 px-6" style="background-color:hsl(var(--eden-cream))">
     <div class="max-w-2xl mx-auto text-center">
       <p class="font-accent text-sm tracking-[0.3em] uppercase mb-4" style="color:hsl(var(--eden-gold-ink))">
         {s.state} · Grades K-5
@@ -239,11 +248,21 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
         style="background-color:hsl(var(--eden-gold) / 0.12); border-color:hsl(var(--eden-gold) / 0.5); color:hsl(var(--eden-bark))"
       >{s.statusLabel}</p>
       <p class="font-body text-lg text-muted-foreground leading-relaxed">{s.summary}</p>
+      <p class="font-body text-base leading-relaxed mt-4" style="color:hsl(var(--eden-bark))">{WHAT_IT_IS}</p>
+      {s.status === "open" && (
+        <a
+          href={invoiceState ? "#invoice" : "#how-to-buy"}
+          data-cta={`esa-${s.slug}-hero-order`}
+          class="inline-block font-body text-base font-semibold rounded-md px-8 py-4 mt-6"
+          style="background-color:hsl(var(--eden-forest)); color:hsl(var(--eden-parchment))"
+        >{invoiceState ? "Make my invoice" : `How to order with ${s.short}`}</a>
+      )}
+      <HeroQuote from="lynn" class="mt-6" />
       <p class="font-body text-xs text-muted-foreground mt-4">Vendor since {s.approved} · Payment platform: {s.platform} · Updated {ESA_UPDATED}</p>
     </div>
   </section>
 
-  <section class="py-12 px-6 bg-background">
+  <section id="how-to-buy" class="py-12 px-6 bg-background scroll-mt-4">
     <div class="max-w-2xl mx-auto space-y-4">
       <h2 class="font-serif text-2xl font-bold" style="color:hsl(var(--eden-bark))">
         {s.status === "listing_pending" ? `Buying with ${s.short}` : `How to buy with ${s.short}`}
@@ -415,6 +434,7 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
     <p class="font-body text-base max-w-2xl mx-auto text-center" style="color:hsl(var(--eden-bark))">
       Comparing curricula for your {s.short} funds? <a href="/curriculum-finder" data-cta={`esa-${s.slug}-curriculum-finder`} class="font-semibold underline underline-offset-4">Use our free curriculum finder</a>: hand-picked homeschool curricula with free samples, prep time, price and ESA eligibility.
     </p>
+    <ReadNextGuide slug="esa-science-curriculum" cta={`esa-${s.slug}-read-next`} class="mt-4" />
   </section>
 
   <section class="py-12 px-6" style="background-color:hsl(var(--eden-cream))">

@@ -194,6 +194,9 @@ describe("/wired header while she answers", () => {
   it("/wired uses the logo-only header and keeps the footer; the layout's quiz header has no link or button", () => {
     const page = readFileSync("web/pages/wired/index.astro", "utf8");
     expect(page).toMatch(/quizHeader=\{true\}>/);
+    const teen = readFileSync("web/pages/wired/teen.astro", "utf8"); // the teen's own side gets the same header (2026-12-22)
+    expect(teen).toMatch(/quizHeader=\{true\}\s*>/);
+    expect(teen).not.toContain("hideFooter");
     expect(page).not.toContain("hideFooter"); // the footer (privacy policy link) stays on a page that collects a child's answers
     const layout = readFileSync("web/layouts/MarketingLayout.astro", "utf8");
     const block = layout.slice(layout.indexOf("data-quiz-header"), layout.indexOf("</header>", layout.indexOf("data-quiz-header")));

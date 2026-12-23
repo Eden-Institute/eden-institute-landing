@@ -38,6 +38,7 @@
 
 // deno-lint-ignore-file no-explicit-any
 
+import { firstEmailSubject, friendly } from '../_shared/weekly-trends-report.ts';
 import { isServiceRoleRequest, serviceRoleRequired } from '../_shared/require-service-role.ts';
 import { pgrstFetch, pgrstReadFetch } from '../_shared/pgrst-retry.ts';
 import { addDays, centralToday, claimDigestRun, digestWindow, isRealYmd } from '../_shared/digest-run-claim.ts';
@@ -73,6 +74,7 @@ import {
   zeroAlarmsTextLines,
   type ZeroReading,
 } from './zero-alarms.ts';
+import { listSendCheck, type ListSendRow } from '../_shared/list-send-plan.ts';
 import { findSampleLinkSpikes } from './sample-links.ts';
 import { checkPrintFileUrl, printFileHost } from '../_shared/print-file-check.ts';
 
@@ -544,18 +546,8 @@ function magnetLabel(funnel: string, source: string): {
     };
   }
   if (funnel === 'edens_table') {
-    // The live /homeschool CTAs capture under this funnel. 'reserve' is a legacy
-    // source that now falls through to the general welcome in resend-waitlist.
-    if (source === 'reserve') {
-      return {
-        magnet: "Eden's Table · legacy reserve source",
-        welcomeSubject: "Welcome to Eden's Table",
-      };
-    }
-    return {
-      magnet: "Eden's Table · General Waitlist",
-      welcomeSubject: "Eden's Table Waitlist",
-    };
+    // Every live Eden's Table sign-up lands here, so name what she asked for, in the Friday trends email's words.
+    return { magnet: friendly(funnel, source), welcomeSubject: firstEmailSubject(source) };
   }
   if (funnel === 'podcast') {
     return {
@@ -975,6 +967,11 @@ Deno.serve(async (req) => {
 
     // ── System health (best-effort; an unreadable check shows as "could not check") ──
     const systemChecks = evaluateSystemHealth(await fetchSystemHealthInput(digestDate, todayCt, nowUtc), digestDate, todayCt, nowUtc);
+
+    // ── List emails (2026-12-23): list-send alerts on its own, except when it never runs ──
+    const listSends = await sbFetch(`/rest/v1/list_sends?status=in.(scheduled,sending,held,sent)&updated_at=gte.${encodeURIComponent(new Date(nowUtc.getTime() - 60 * 86_400_000).toISOString())}&select=name,status,scheduled_at,held_reason,finished_at,list_send_batches(status)&list_send_batches.status=eq.unknown&or=(finished_at.is.null,finished_at.gte.${encodeURIComponent(new Date(nowUtc.getTime() - 2 * 86_400_000).toISOString())})&limit=100`)
+      .then(async (r) => (r.ok ? ((await r.json()) as ListSendRow[]) : null)).catch(() => null);
+    systemChecks.push(listSendCheck(listSends, nowUtc.getTime()));
 
     // ── Should not be zero (AUDIT CADENCE v2; best-effort, an unreadable number shows as "could not check") ──
     const zeroChecks = evaluateZeroAlarms(await fetchZeroReadings(todayCt), todayCt);

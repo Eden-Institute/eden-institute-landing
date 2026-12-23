@@ -27,6 +27,7 @@ interface World {
   unlocks?: Record<string, unknown>[];  // wired_unlocks rows
   renaissance?: boolean;                // the child's results row (em-1: the Renaissance line)
   pilotStatus?: string;                 // her wired_pilot_applications status (2026-11-22 tester skips)
+  kids?: Record<string, unknown>[];     // the family's children, oldest first (which one Survey 1 opens)
 }
 type Seen = { url: string; method: string; body?: unknown };
 
@@ -57,7 +58,7 @@ function install(w: World): Seen[] {
     }
     if (path.startsWith("wired_children?id=eq.") && path.includes("select=unlocked_via")) return j([{ unlocked_via: w.unlocked_via === undefined ? "free" : w.unlocked_via }]);
     if (path.startsWith("wired_children?id=in.")) return j([{ id: KID, nickname: "Lily", grade: 3, created_at: "2026-11-01T00:00:00Z" }]);
-    if (path.startsWith("wired_children?family_id=")) return j([{ id: KID, nickname: "Lily", grade: 3 }]);
+    if (path.startsWith("wired_children?family_id=")) return j(w.kids ?? [{ id: KID, nickname: "Lily", grade: 3 }]);
     if (path.startsWith("wired_pilot_applications?")) return j(w.pilotStatus ? [{ status: w.pilotStatus }] : []);
     if (path.startsWith("wired_family_prefs?")) return j(w.prefs ?? []);
     if (path.startsWith("wired_buyers?")) return j(w.buyers ?? []);
@@ -277,5 +278,21 @@ Deno.test("em-1 sends with the PDF's own headline; a Renaissance child gets the 
     const r = resendCall(seen)!.body as Record<string, unknown>;
     for (const part of [String(r.html), String(r.text)]) { assertStringIncludes(part, want); assert(!part.includes(not), not); }
     assert(Array.isArray(r.attachments));
+  }
+});
+
+// 2026-12-22: Survey 1 opens the family's OLDEST unlocked child, who may not be the child this email is about.
+Deno.test("em-1 to a tester names the child Survey 1 opens, not the child the email is about", async () => {
+  const seen = install({
+    row: row("drip", 1), pilotStatus: "selected",
+    kids: [{ id: "44444444-4444-4444-8444-444444444444", nickname: "Ada", grade: 5, unlocked_via: "free" }, { id: KID, nickname: "Lily", grade: 3, unlocked_via: "free" }],
+  });
+  const out = await drainEmailQueue(DB, OPTS) as Record<string, number>;
+  assertEquals(out.sent, 1);
+  const r = resendCall(seen)!.body as Record<string, unknown>;
+  assertStringIncludes(String(r.subject), "Lily");
+  for (const part of [String(r.html), String(r.text)]) {
+    assertStringIncludes(part, "unlocks Ada's Learner Blueprint");
+    assert(!part.includes("unlocks Lily's Learner Blueprint"));
   }
 });

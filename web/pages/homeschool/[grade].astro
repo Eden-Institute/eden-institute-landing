@@ -8,6 +8,7 @@
 // questions ship as FAQPage JSON-LD so Google and AI assistants can lift the
 // answer with its source.
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import ReadNextGuide from "../../components/ReadNextGuide.astro";
 import BandChooser from "../../components/BandChooser.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -210,6 +211,7 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.35)";
       <p class="font-body text-sm mt-4" style="color:hsl(var(--eden-bark))">
         Comparing Christian science programs for K-5? Read our <a href="/learn/best-christian-homeschool-science-curriculum-k-5" data-cta={cta("compare-guide")} class="underline underline-offset-4" style="color:hsl(var(--eden-forest))">side-by-side guide</a>.
       </p>
+      {g.slug === "kindergarten" && <ReadNextGuide slug="how-to-teach-kindergarten-science" cta={cta("read-next")} class="mt-4" />}
     </div>
   </section>
 </MarketingLayout>

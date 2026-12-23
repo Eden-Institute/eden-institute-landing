@@ -38,15 +38,23 @@ export function ConsentBannerView({ onChoice }: { onChoice: () => void }) {
   };
 
   return (
-    <div role="region" aria-label="Cookie consent" className="fixed bottom-0 inset-x-0 z-[60] px-4 pb-4">
+    <div role="region" aria-label="Cookie consent" className="fixed bottom-0 inset-x-0 z-[60] px-3 pb-3 sm:px-4 sm:pb-4">
       <div
-        className="max-w-3xl mx-auto rounded-lg shadow-lg p-5 sm:flex sm:items-center sm:gap-5"
+        className="max-w-3xl mx-auto rounded-lg shadow-lg p-3 sm:p-5 sm:flex sm:items-center sm:gap-5"
         style={{ backgroundColor: "hsl(var(--eden-bark))", color: "white" }}
       >
-        <p className="font-body text-sm leading-relaxed mb-4 sm:mb-0 sm:flex-1">
-          We use a few cookies to understand traffic and measure our ads. Google Analytics and
-          Pinterest are on unless you tap Decline. Our Meta ad pixel only turns on if you tap
-          Accept. Our own cookie-free page counts stay on either way. See our{" "}
+        {/* 2026-12-22 (Camila's tap "All five"): phones get the short wording, because the full one covered the prices
+            on a first visit. Same choices, same facts. */}
+        <p className="font-body text-sm leading-snug sm:leading-relaxed mb-2 sm:mb-0 sm:flex-1">
+          <span className="sm:hidden">
+            Google Analytics and Pinterest cookies are on unless you tap Decline. Our Meta ad pixel is off unless
+            you tap Accept. Our own cookie-free page counts stay on.{" "}
+          </span>
+          <span className="hidden sm:inline">
+            We use a few cookies to understand traffic and measure our ads. Google Analytics and
+            Pinterest are on unless you tap Decline. Our Meta ad pixel only turns on if you tap
+            Accept. Our own cookie-free page counts stay on either way. See our{" "}
+          </span>
           <a href={ASTRO_PAGES.COOKIES} className="underline" style={{ color: "hsl(var(--eden-gold))" }}>
             Cookie Policy
           </a>

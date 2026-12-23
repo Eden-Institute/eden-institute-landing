@@ -231,11 +231,34 @@ export async function nextStep(db: Db, familyId: string, childId: string, now: D
   return { next: "done", opens_at: null, retake_needed: false };
 }
 
+/**
+ * A tester's unlocked children, oldest-added first. The FIRST one is the child her surveys are about: Survey 1 on her
+ * tester page unlocks that child's Blueprint. One home for the rule, so an email never names a different child.
+ */
+export async function testerKids(db: Db, familyId: string, onlyChild?: string | null): Promise<{ id: string; nickname: string; grade: number }[]> {
+  return (await pg<{ id: string; nickname: string; grade: number }[]>(db,
+    `wired_children?family_id=eq.${familyId}&removed_at=is.null&unlocked_via=not.is.null${onlyChild ? `&id=eq.${onlyChild}` : ""}&select=id,nickname,grade&order=created_at.asc`)) ?? [];
+}
+
 export type SurveyOutcome =
   | { status: "ok"; step: number; unlocked: string | null; chapter?: "sent" | "pending" }
   | { status: "not_yet"; opens_at?: string | null; reason: string }
   | { status: "already" }
   | { status: "bad_request"; message: string };
+
+/**
+ * wired_pilot_grant, safe against two sends of the same survey landing together (12/22 test run, 10:53:06 CT: one
+ * got the Blueprint, the other a 500). Both pass the RPC's "already" check, one insert wins, the other gets 23505
+ * and rolls back. By then the winner has committed, so ONE more call answers "already". A 23505 that repeats is a
+ * real fault (the 11/20 index bug looked like this) and still throws, so the step stays open.
+ */
+async function pilotGrant(db: Db, familyId: string, childId: string, product: "pilot_blueprint" | "pilot_family_map", year: number): Promise<void> {
+  const call = () => pg(db, "rpc/wired_pilot_grant", { method: "POST", body: JSON.stringify({ p_family: familyId, p_child: childId, p_product: product, p_quiz_year: year }) });
+  try { await call(); } catch (err) {
+    if (!/\b23505\b/.test(err instanceof Error ? err.message : String(err))) throw err;
+    await call();
+  }
+}
 
 /** Record one survey and give its reward (one transaction per unlock, wired_pilot_grant). */
 export async function submitSurvey(db: Db, familyId: string, childId: string, kind: SurveyKind, answers: Record<string, unknown>, env: (k: string) => string | undefined = (k) => Deno.env.get(k), now: Date = new Date()): Promise<SurveyOutcome> {
@@ -265,7 +288,7 @@ export async function submitSurvey(db: Db, familyId: string, childId: string, ki
   // (it answers "already" if the first one did land). Stamping first stranded her: the ladder read her as past the
   // step and the reward never came (Lane 2b test pass 11/20, finding 1).
   if (kind === "ux") {
-    await pg(db, "rpc/wired_pilot_grant", { method: "POST", body: JSON.stringify({ p_family: familyId, p_child: childId, p_product: "pilot_blueprint", p_quiz_year: year }) });
+    await pilotGrant(db, familyId, childId, "pilot_blueprint", year);
     await pg(db, "wired_pilot_progress?on_conflict=family_id", {
       method: "POST", headers: { Prefer: "return=minimal,resolution=merge-duplicates" },
       body: JSON.stringify({ family_id: familyId, child_id: childId, step1_at: stamp }),
@@ -273,7 +296,7 @@ export async function submitSurvey(db: Db, familyId: string, childId: string, ki
     return { status: "ok", step: 1, unlocked: "blueprint" };
   }
   if (kind === "accuracy") {
-    await pg(db, "rpc/wired_pilot_grant", { method: "POST", body: JSON.stringify({ p_family: familyId, p_child: childId, p_product: "pilot_family_map", p_quiz_year: year }) });
+    await pilotGrant(db, familyId, childId, "pilot_family_map", year);
     await pg(db, `wired_pilot_progress?family_id=eq.${familyId}`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ step2_at: stamp }) });
     return { status: "ok", step: 2, unlocked: "family_map" };
   }

@@ -6,7 +6,7 @@
 // Copy: web/lib/wiredPilotCopy.ts (approved, word for word) + the quiz's approved approach list and bank text.
 // No child data reaches analytics: the page sends answers only to wired-pilot. client:only.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getBank, pilot, RESULTS_KEY, savedResultsToken, WiredDark, writeStore } from "../../lib/wiredApi";
 import { FAMILY_QUESTIONS } from "../../lib/wiredCopy";
 import { CHAPTERS_COPY, PICKED_COPY, PILOT, PILOT_CLOSED_COPY, PILOT_RESEND_COPY, pilotThanks, SURVEYS, type Q } from "../../lib/wiredPilotCopy";
@@ -151,6 +151,8 @@ function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SUR
   const s = SURVEYS[kind];
   const [a, setA] = useState<Record<string, unknown>>({});
   const [busy, setBusy] = useState(false);
+  // A second tap can land before the disabled button re-renders (12/22: two Survey 1 sends 4 ms apart). The ref blocks it at once.
+  const sending = useRef(false);
   const fill = (t: string, w?: string) => t.replace(/\[Nickname\]/g, nickname).replace(/\[Wiring\]/g, w ?? "");
   // A follow-up shows only after one of its trigger answers; if she changes that answer, its own answer is not sent.
   const shown = (q: Q, cur: Record<string, unknown>) => !("showIf" in q && q.showIf) || q.showIf.anyOf.includes(cur[q.showIf.key] as string);
@@ -183,7 +185,7 @@ function SurveyForm({ kind, nickname, top3, onSubmit }: { kind: keyof typeof SUR
           ))}
         </div>
       ))}
-      <button type="button" className={`${btn} mt-8`} style={forest} disabled={busy} onClick={async () => { setBusy(true); await onSubmit(visibleAnswers()); setBusy(false); }}>Send</button>
+      <button type="button" className={`${btn} mt-8`} style={forest} disabled={busy} onClick={async () => { if (sending.current) return; sending.current = true; setBusy(true); try { await onSubmit(visibleAnswers()); } finally { sending.current = false; setBusy(false); } }}>Send</button>
     </section>
   );
 }

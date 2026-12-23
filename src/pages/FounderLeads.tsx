@@ -31,6 +31,7 @@ import BroadcastTab from "@/components/founder/BroadcastTab";
 import PartnersTab from "@/components/founder/PartnersTab";
 import OutreachTab from "@/components/founder/OutreachTab";
 import SecurityTab from "@/components/founder/SecurityTab";
+import { friendly } from "../../supabase/functions/_shared/weekly-trends-report";
 
 // One entry per tab, in strip order. selfLoading: the tab component fetches its
 // own data, so the page-level load(), Refresh button and "Updated" stamp do not
@@ -120,7 +121,7 @@ function magnetLabel(funnel: string, source: string): string {
     if (source === "reserve") return "Homeschool · Founders Club (retired)";
     return "Homeschool · General CTA";
   }
-  if (funnel === "edens_table") return "Eden's Table · General Waitlist";
+  if (funnel === "edens_table") return friendly(funnel, source);
   if (funnel === "course_tier2") return "Tier 2 (Root) · Waitlist";
   if (funnel === "app_beta") return "Apothecary App · Beta Waitlist";
   if (funnel === "community") return "Community Waitlist";

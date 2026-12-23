@@ -27,7 +27,7 @@ const { Content } = await entry.render();
 // "Keep reading": up to 3 related articles named in frontmatter. A slug that is
 // missing or still a draft fails the build, so a dead link can never ship.
 const published = await getCollection("learn", ({ data }) => !data.draft);
-const related = entry.data.related.map((slug) => {
+const related = [...entry.data.related, ...(entry.data.alsoRead ? [entry.data.alsoRead] : [])].map((slug) => {
   const hit = published.find((a) => a.slug === slug);
   if (!hit) throw new Error(`/learn/${entry.slug}: related article "${slug}" is missing or still a draft`);
   return hit;
@@ -163,6 +163,11 @@ if (d.faq.length > 0) {
           ))}
         </p>
       </aside>
+      {/* Google's own favorites page, a plain link with no Google script (2026-12-22; tried: our site is the one result).
+          https://developers.google.com/search/docs/appearance/preferred-sources */}
+      <p class="mt-6 font-body text-sm text-muted-foreground">
+        <a href="https://www.google.com/preferences/favorites?q=edeninstitute.health" data-cta={`learn-${entry.slug}-google-favorites`} class="underline underline-offset-4" rel="noopener" target="_blank">Add us to your Google favorites</a>
+      </p>
     </div>
   {/* Wired quiz W11 card: renders nothing until WIRED_IS_PUBLIC. */}
   <WiredCta placement="blog_end" />

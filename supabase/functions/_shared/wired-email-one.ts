@@ -47,14 +47,14 @@ export interface EmailOne { subject: string; preview: string; html: string; text
 
 /**
  * `top3` = the child's top 3 wiring NAMES in order. Leaves {{UNSUB_URL}} for applyUnsub.
- * `pilotNextStep` (2026-11-30, approved 18:48 CT): the TESTER version for a selected tester whose next step is
+ * `surveyOneFor` (the nickname Survey 1 will unlock, which may be an older sibling; 2026-11-30, approved 18:48 CT): the TESTER version for a selected tester whose next step is
  * Survey 1: under the results button the approved line + a plain "Answer Survey 1" link to her tester page, and
  * the approved pilot footer sentence. Everything else is unchanged; paying families never get it.
  * `headline` (Camila 2026-12-12, review page card 1 A): the same approved v2 headline the results page and the
  * PDF carry ("Lily is a Maker, right now."), on its own bold line under the greeting. `renaissance` (card 2): that
  * child gets the first sentence of the approved Renaissance line instead. Neither = the email as it was.
  */
-export function buildEmailOne(o: { firstName: string | null; nickname: string; top3: string[]; resultsToken: string; pilotNextStep?: boolean; headline?: string | null; renaissance?: boolean; childId?: string | null }): EmailOne {
+export function buildEmailOne(o: { firstName: string | null; nickname: string; top3: string[]; resultsToken: string; surveyOneFor?: string | null; headline?: string | null; renaissance?: boolean; childId?: string | null }): EmailOne {
   const it = items();
   const v: Record<string, string> = { Nickname: o.nickname, "first name": o.firstName ?? "", A: o.top3[0] ?? "", B: o.top3[1] ?? "", C: o.top3[2] ?? "" };
   const subject = fill(field(it, "Subject:"), v);
@@ -69,11 +69,11 @@ export function buildEmailOne(o: { firstName: string | null; nickname: string; t
   // No first name: the approved observer invite's plain "Hi," (never invent a greeting).
   const greeting = o.firstName ? fill(it[start].s, v) : "Hi,";
   const paidFooter = field(it, "Footer:").split(" Unsubscribe from these emails")[0].trim();
-  const footerLine = o.pilotNextStep ? PILOT_NEXT_STEP.footerSentence : paidFooter;
+  const footerLine = o.surveyOneFor ? PILOT_NEXT_STEP.footerSentence : paidFooter;
   // tagEmailUrl leaves ?t= links alone, so this one carries its UTM by hand, like the results button.
-  const surveyUrl = o.pilotNextStep ? `${pilotPageUrl(o.resultsToken)}&${UTM_QUERY}` : null;
+  const surveyUrl = o.surveyOneFor ? `${pilotPageUrl(o.resultsToken)}&${UTM_QUERY}` : null;
   const headline = o.renaissance ? renaissanceLine(o.nickname) : o.headline || null;
-  const surveyLine = fillNickname(PILOT_NEXT_STEP.emailLine, o.nickname);
+  const surveyLine = fillNickname(PILOT_NEXT_STEP.emailLine, o.surveyOneFor ?? "");
 
   const p = (s: string) => `<p style="margin:0 0 16px 0;font-family:Georgia,serif;font-size:16px;line-height:1.6;color:${BRAND.text};">${esc(s)}</p>`;
   const button = `<p style="margin:8px 0 24px 0;text-align:center;"><a href="${esc(buttonUrl)}" style="display:inline-block;background:#2C3E2D;color:#FFFFFF;font-family:Georgia,serif;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 26px;border-radius:4px;">${esc(fill(btnLabel, v))}</a></p>`;

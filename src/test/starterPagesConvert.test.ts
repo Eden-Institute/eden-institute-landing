@@ -2,7 +2,7 @@
 //   - the five day names on the buy pages are the real Teacher's Guide page names measured from the
 //     Lulu print files (CorrectionReportForm WEEK_PAGES.tg), so the page can never drift from the book
 //   - each Starter page has ONE buy box (the top one); lower buttons only jump to it
-//   - Lynn's words are read from FAMILY_QUOTES, never retyped, and shown once per Starter page
+//   - family words are read from familyQuotes.ts, never retyped, and each person is quoted once per Starter page
 //   - the week block uses the existing Week1Pages pictures (no new image paths)
 //   - /books shows the week block too
 import { readFileSync } from "node:fs";
@@ -51,11 +51,10 @@ describe.each([
     expect(page).toContain('label: "Get the Starter Unit"');
   });
 
-  it("reads Lynn from FAMILY_QUOTES and leaves her out of the quote grid", () => {
-    expect(page).toContain('FAMILY_QUOTES.find((q) => q.who.startsWith("Lynn Benson"))');
-    expect(page).toContain("{LYNN.quote}");
-    expect(page).not.toContain("I didn’t have to know everything");
-    expect(page).toContain('<FamilyQuotes skip={["Lynn Benson"]} />');
+  it("shows Amanda's line by the button and leaves her out of the quote grid, where Lynn now is", () => {
+    expect(page).toContain('<HeroQuote from="amanda"');
+    expect(page).not.toMatch(/balance of faith|I didn’t have to know everything/);
+    expect(page).toContain('<FamilyQuotes skip={["Amanda"]} />');
   });
 
   it("shows the week block", () => {

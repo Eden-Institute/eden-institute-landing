@@ -29,7 +29,7 @@ import { claimSendDay, nextCentralMorning, releaseSendDay } from "./send-day-gua
 import { buildTxEmail, SITE as TX_SITE, type TxEmail } from "./wired-email-tx.ts";
 import { observerCode } from "./wired-raters.ts";
 import { quizYear } from "./wired-engine.ts";
-import { everPilot, nextStep, PILOT_TESTER_SKIPS, selectedPilot } from "./wired-pilot.ts";
+import { everPilot, nextStep, PILOT_TESTER_SKIPS, selectedPilot, testerKids } from "./wired-pilot.ts";
 import { notifyFounder } from "./lulu-fulfillment.ts";
 import { classifyResendResponse } from "./resend-idempotency.ts";
 import { PILOT_STEP_KINDS, sendPilotStep } from "./wired-pilot-step-email.ts";
@@ -123,8 +123,8 @@ export async function drainEmailQueue(db: Db, o: EmailDrainOptions): Promise<Rec
       const pdf = await renderJob(job, loaded);
       if (pdf.bytes.length > 3 * 1024 * 1024) throw new Error(`free PDF is ${pdf.bytes.length} bytes, over the 3 MB budget`);
       const token = await signWiredToken({ familyId: row.family_id, purpose: "results" });
-      const pilotNextStep = await pilotSurveyOneNext(db, row.email, row.family_id, row.child_id);
-      const mail = buildEmailOne({ childId: row.child_id, firstName: loaded.firstName, nickname: child.nickname, top3: child.top3.slice(0, 3).map(wiringName), resultsToken: token, pilotNextStep, headline: child.headline, renaissance: child.renaissance });
+      const surveyOneFor = await pilotSurveyOneChild(db, row.email, row.family_id);
+      const mail = buildEmailOne({ childId: row.child_id, firstName: loaded.firstName, nickname: child.nickname, top3: child.top3.slice(0, 3).map(wiringName), resultsToken: token, surveyOneFor, headline: child.headline, renaissance: child.renaissance });
       if (o.dryRun) {
         await putBack();
         out.details.push({ id: row.id, dry_run: true, subject: mail.subject, bytes: pdf.bytes.length, pages: pdf.pages, filename: pdf.filename });
@@ -183,15 +183,17 @@ const PRIORITY_WORDS: Record<string, (nick: string) => string> = {
 };
 /**
  * 2026-11-30 (approved 18:48 CT): em-1's tester version goes to a SELECTED tester whose next step is Survey 1.
- * A failed check sends the usual em-1 (what testers got before), never holds her results.
+ * Returns the nickname of the child Survey 1 will unlock, which for a second child's em-1 is NOT the child the email
+ * is about (2026-12-22); null = the usual em-1. A failed check sends the usual em-1, never holds her results.
  */
-export async function pilotSurveyOneNext(db: Db, email: string, familyId: string, childId: string): Promise<boolean> {
+export async function pilotSurveyOneChild(db: Db, email: string, familyId: string): Promise<string | null> {
   try {
-    if (!(await selectedPilot(db, email))) return false;
-    return (await nextStep(db, familyId, childId)).next === "ux";
+    if (!(await selectedPilot(db, email))) return null;
+    const first = (await testerKids(db, familyId))[0];
+    return first && (await nextStep(db, familyId, first.id)).next === "ux" ? first.nickname : null;
   } catch (err) {
     console.error("wired em-1: tester check failed, usual email sent", familyId, err instanceof Error ? err.message : String(err));
-    return false;
+    return null;
   }
 }
 
