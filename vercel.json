@@ -240,6 +240,10 @@
       "schedule": "30 8 * * *"
     },
     {
+      "path": "/api/cron/send-list-emails",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/cron/refresh-broadcasts",
       "schedule": "5 * * * *"
     },
