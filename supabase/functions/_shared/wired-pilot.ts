@@ -100,9 +100,22 @@ export function hasRoom(bands: string[], selected: { bands: string[] | null }[])
  * the address on file (Lane NP, 2026-12-12): `again` is her application, for resendSelectionEmail (wired-pilot-email.ts).
  * A picked mom who HAS finished one (`finished`) gets her step email again instead (wired-tester-link.ts, 2026-12-22).
  */
-export async function applyToPilot(db: Db, a: Application, attribution: Record<string, unknown> | null, now: Date = new Date()): Promise<{ picked: boolean; again?: string; finished?: true }> {
+/**
+ * Tester sign-ups close at the public launch (Camila's tap 2026-12-16 15:28 CT in the NP chat, "Close, use that
+ * line"): once the quiz is open to everyone (the WIRED_ENABLED secret is exactly "true", wired-gate.ts) a NEW
+ * address is not taken, and /wired/pilot shows PILOT_CLOSED_COPY. Picked testers keep every step (status, surveys,
+ * retake, chapters) and a picked mom who lost her email still gets it again. Keyed on the same secret that opens
+ * the quiz, so nothing changes before the launch flip, whenever this code is deployed.
+ */
+export function pilotApplicationsClosed(env: (k: string) => string | undefined = (k) => Deno.env.get(k)): boolean {
+  return env("WIRED_ENABLED") === "true";
+}
+
+export async function applyToPilot(db: Db, a: Application, attribution: Record<string, unknown> | null, now: Date = new Date(), opts: { closed?: boolean } = {}): Promise<{ picked: boolean; again?: string; finished?: true; closed?: true }> {
   const existing = (await pg<{ id: string; status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(a.email)}&select=id,status&limit=1`))?.[0];
   const row = { ...a, attribution, updated_at: now.toISOString() };
+  // Closed (launch): only a picked tester goes on (her lost-email re-send, below). Nobody else is written or picked.
+  if (opts.closed && existing?.status !== "selected") return { picked: false, closed: true };
   if (existing) {
     if (existing.status === "applied") {
       await pg(db, `wired_pilot_applications?id=eq.${existing.id}&status=eq.applied`, { method: "PATCH", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) });
@@ -124,6 +137,21 @@ export async function applyToPilot(db: Db, a: Application, attribution: Record<s
     body: JSON.stringify(picked ? { ...row, attribution: { ...(attribution ?? {}), ...AUTO_PICK }, status: "selected", decided_at: new Date(now.getTime() - SELECTION_UNDO_MINUTES * 60_000).toISOString() } : row),
   });
   return { picked };
+}
+
+/** A clean, lower-cased email, or null. The same check as the application form. */
+export function cleanPilotEmail(v: unknown): string | null {
+  const email = typeof v === "string" ? v.trim().toLowerCase() : "";
+  return EMAIL_RE.test(email) && email.length <= 254 ? email : null;
+}
+
+/**
+ * After sign-ups close (launch): the application id of a PICKED tester at this address who has not finished a quiz
+ * yet, so her "You're in" email can go again (the same rule as applyToPilot's `again`). Anyone else: null.
+ */
+export async function pickedForResend(db: Db, email: string): Promise<string | null> {
+  const row = (await pg<{ id: string; status: string }[]>(db, `wired_pilot_applications?email=eq.${encodeURIComponent(email)}&status=eq.selected&select=id,status&limit=1`))?.[0];
+  return row && !(await finishedAQuiz(db, email)) ? row.id : null;
 }
 
 /** Has this family finished a quiz? (A picked mom who has does not need her link again.) */

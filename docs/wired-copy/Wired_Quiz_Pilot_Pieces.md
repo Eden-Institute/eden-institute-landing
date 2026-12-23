@@ -376,3 +376,25 @@ Your free Family Map covers up to 5 children.
 
 ### A 6th child
 [Nickname]'s top wiring is [Wiring]. Your free Family Map covers 5 children, and all 5 are in.
+
+## 13. Tester sign-ups closed at launch (APPROVED by Camila: the closed line 2026-12-16 15:28 CT "Close, use that line"; the lost-link box 2026-12-18 ~18:00 CT "Use as written", both in the NP chat)
+
+Shown on /wired/pilot once the quiz is open to everyone (PR #961), to anyone who is not a picked tester.
+
+Tester spots are closed now that the quiz is open to everyone.
+
+Button: Take the quiz (to /wired)
+
+### Under it, for a picked tester who lost her link
+
+Already one of our testers and lost your link?
+
+Your email
+
+Button: Send my link again
+
+After she sends it (the same words whether or not the address is a tester): If you're one of our testers, your link is on its way to that email. Check your spam or promotions folder too.
+
+If the email is not a real address (APPROVED as written): Please check your email and try again.
+
+If the send fails (APPROVED as written): We could not send it. Please try again.

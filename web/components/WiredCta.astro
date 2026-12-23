@@ -9,9 +9,11 @@ export interface Props {
   placement: Exclude<WiredPlacement, "header" | "exit_popup">;
   /** /esa/[state]: the state's name for "[State]". */
   state?: string;
+  /** Show another placement's approved card words; the link and the click count keep `placement`. */
+  words?: Props["placement"];
 }
-const { placement, state } = Astro.props;
-const card = WIRED_CARDS[placement];
+const { placement, state, words } = Astro.props;
+const card = WIRED_CARDS[words ?? placement];
 const text = state ? card.text.replace("[State]", state) : card.text;
 const show = WIRED_IS_PUBLIC && !text.includes("[State]");
 ---

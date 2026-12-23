@@ -11,11 +11,11 @@ export { WIRED_IS_PUBLIC } from "../../supabase/functions/_shared/wired-launch";
 
 export type WiredPlacement =
   | "header" | "homeschool_inline" | "sample_inline" | "freebies_inline" | "esa_inline" | "home_inline"
-  | "bodypattern_results" | "blog_end" | "exit_popup";
+  | "bodypattern_results" | "blog_end" | "exit_popup" | "finder_inline";
 
 export interface WiredCard { headline?: string; text: string; button: string }
 
-export const WIRED_CARDS: Record<Exclude<WiredPlacement, "header" | "exit_popup">, WiredCard> = {
+export const WIRED_CARDS: Record<Exclude<WiredPlacement, "header" | "exit_popup" | "finder_inline">, WiredCard> = {
   homeschool_inline: {
     headline: "How is your child wired?",
     text: "A free, 8-minute quiz for homeschool moms: your child's strengths and interests right now, and curriculum that fits them and your real life.",
@@ -51,6 +51,13 @@ export const WIRED_CARDS: Record<Exclude<WiredPlacement, "header" | "exit_popup"
     button: "Take the quiz",
   },
 };
+
+/**
+ * /esa/[state] pages that show the homeschool card's words instead of the ESA card's (Camila, 2026-12-22, NP chat):
+ * only 2 (LA) and 3 (MO) programs on the finder are marked eligible there, too few to promise "narrow the matches".
+ * The placement stays esa_inline, so the clicks still count as ESA pages.
+ */
+export const ESA_PLAIN_CARD_SLUGS: readonly string[] = ["louisiana", "missouri"];
 
 /** Version B lines, held for the one-at-a-time tests after the pop-up test reads out. */
 export const WIRED_B = { header: "Free Kids' Quiz", homeschoolHeadline: "See how God wired your child" } as const;
