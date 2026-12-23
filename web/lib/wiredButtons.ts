@@ -11,11 +11,11 @@ export { WIRED_IS_PUBLIC } from "../../supabase/functions/_shared/wired-launch";
 
 export type WiredPlacement =
   | "header" | "homeschool_inline" | "sample_inline" | "freebies_inline" | "esa_inline" | "home_inline"
-  | "bodypattern_results" | "blog_end" | "exit_popup";
+  | "bodypattern_results" | "blog_end" | "exit_popup" | "finder_inline";
 
 export interface WiredCard { headline?: string; text: string; button: string }
 
-export const WIRED_CARDS: Record<Exclude<WiredPlacement, "header" | "exit_popup">, WiredCard> = {
+export const WIRED_CARDS: Record<Exclude<WiredPlacement, "header" | "exit_popup" | "finder_inline">, WiredCard> = {
   homeschool_inline: {
     headline: "How is your child wired?",
     text: "A free, 8-minute quiz for homeschool moms: your child's strengths and interests right now, and curriculum that fits them and your real life.",

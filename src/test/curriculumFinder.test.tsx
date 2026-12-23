@@ -163,9 +163,9 @@ describe("curriculum finder", () => {
     expect(screen.getByText("How do I choose a homeschool curriculum?")).toBeTruthy();
     expect(screen.getByText("ESA state guides").getAttribute("href")).toBe("/esa");
     // Launched (WIRED_IS_PUBLIC): the approved Q1 line links /wired, and the quiz box carries its button. Internal links: no UTM.
-    expect(screen.getByText(FINDER_FAQ_Q1_QUIZ).getAttribute("href")).toBe("/wired");
+    expect(screen.getByText(FINDER_FAQ_Q1_QUIZ).getAttribute("href")).toBe("/wired?p=finder_inline");
     expect(screen.getByText(FINDER_COPY.quizLine)).toBeTruthy();
-    expect(screen.getByText(FINDER_COPY.quizButton).getAttribute("href")).toBe("/wired");
+    expect(screen.getByText(FINDER_COPY.quizButton).getAttribute("href")).toBe("/wired?p=finder_inline");
     for (const a of document.querySelectorAll('a[href^="/wired"]')) expect(a.getAttribute("href")).not.toMatch(/utm_/);
   });
 
