@@ -34,7 +34,7 @@ Deno.test("survey checks: required answers only; never anything that depends on 
 });
 
 type P = Record<string, string | null> | null;
-function route(progress: P, opts: { firstQuiz?: string; retakeDone?: boolean; grantFails?: boolean; grantDupOnce?: boolean } = {}) {
+function route(progress: P, opts: { firstQuiz?: string; retakeDone?: boolean; grantFails?: boolean; grantDupOnce?: boolean; grantDenied?: boolean } = {}) {
   let grantCalls = 0;
   const seen: { url: string; method: string; body?: unknown; headers?: Record<string, string> }[] = [];
   globalThis.fetch = ((input: string | URL, init: RequestInit = {}) => {
@@ -42,6 +42,7 @@ function route(progress: P, opts: { firstQuiz?: string; retakeDone?: boolean; gr
     seen.push({ url, method, body: init.body ? JSON.parse(String(init.body)) : undefined, headers: init.headers as Record<string, string> });
     const p = url.split("/rest/v1/")[1] ?? "";
     if (p.startsWith("rpc/wired_pilot_grant")) grantCalls++;
+    if (opts.grantDenied && p.startsWith("rpc/wired_pilot_grant")) return Promise.resolve(new Response(JSON.stringify({ code: "42501", message: "permission denied" }), { status: 403 }));
     if (opts.grantDupOnce && p.startsWith("rpc/wired_pilot_grant") && grantCalls > 1) return Promise.resolve(new Response(JSON.stringify({ status: "already" }), { status: 200 }));
     if ((opts.grantFails || opts.grantDupOnce) && p.startsWith("rpc/wired_pilot_grant")) {
       return Promise.resolve(new Response(JSON.stringify({ code: "23505", message: "duplicate key value violates unique constraint" }), { status: 409 }));
@@ -115,6 +116,15 @@ Deno.test("a 23505 that repeats is a real fault: two grant calls, then it throws
   try { await submitSurvey(DB, "f", "c", "ux", { capabilities: 5, easy: 6 }, () => undefined, NOW); } catch { threw = true; }
   assert(threw);
   assertEquals(seen.filter(isGrant).length, 2);
+  assertEquals(at(seen, isStamp("step1_at")), -1);
+});
+
+Deno.test("any other grant error is NOT asked twice: one call, it throws, nothing is stamped", async () => {
+  const seen = route(null, { firstQuiz: "2026-12-01T00:00:00Z", grantDenied: true });
+  let threw = false;
+  try { await submitSurvey(DB, "f", "c", "ux", { capabilities: 5, easy: 6 }, () => undefined, NOW); } catch { threw = true; }
+  assert(threw);
+  assertEquals(seen.filter(isGrant).length, 1);
   assertEquals(at(seen, isStamp("step1_at")), -1);
 });
 
