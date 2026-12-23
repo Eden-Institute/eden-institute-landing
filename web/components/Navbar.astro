@@ -65,8 +65,8 @@ import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST } from "@/lib/navLinks";
     </button>
   </div>
   <nav class="hidden min-[1024px]:flex max-w-[1340px] mx-auto px-6">
-    {/* 12/23: with the Wired Quiz link the row needs ~1111 px at gap-6 + tracking-wide, so 1024-1135 px cut off the podcast button (NP 12/22). Tighter gap and letter spacing below 1136 px. */}
-    <div class="w-full flex items-center gap-3 min-[1136px]:gap-6 border-t border-[#EAE3D2] pt-2 pb-3">
+    {/* 12/23: with the Wired Quiz link the row needs ~1111 px at gap-6 + tracking-wide, so 1024-1135 px cut off the podcast button (NP 12/22). Tighter gap and letter spacing below 1160 px. */}
+    <div class="w-full flex items-center gap-3 min-[1160px]:gap-6 border-t border-[#EAE3D2] pt-2 pb-3">
       {NAV_LINKS.map((link) => (
         <a
           href={link.href}
@@ -74,13 +74,13 @@ import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST } from "@/lib/navLinks";
           data-cta-placement={link.ctaPlacement}
           target={link.external ? "_blank" : undefined}
           rel={link.external ? "noopener noreferrer" : undefined}
-          class="text-sm font-sans text-[#4A5C4E] hover:text-[#2E3D32] tracking-normal min-[1136px]:tracking-wide transition-colors duration-200 whitespace-nowrap"
+          class="text-sm font-sans text-[#4A5C4E] hover:text-[#2E3D32] tracking-normal min-[1160px]:tracking-wide transition-colors duration-200 whitespace-nowrap"
         >{link.label}</a>
       ))}
       <a
         href={NAV_PODCAST.href}
         data-cta={NAV_PODCAST.cta}
-        class="text-sm font-sans px-3 py-1 rounded-sm tracking-normal min-[1136px]:tracking-wide whitespace-nowrap transition-opacity duration-200 hover:opacity-80"
+        class="text-sm font-sans px-3 py-1 rounded-sm tracking-normal min-[1160px]:tracking-wide whitespace-nowrap transition-opacity duration-200 hover:opacity-80"
         style={`background-color:${NAV_PODCAST.background};color:${NAV_PODCAST.color}`}
       >{NAV_PODCAST.label}</a>
     </div>

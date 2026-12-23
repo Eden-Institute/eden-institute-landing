@@ -18,7 +18,7 @@ import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST, type SiteButton, type SiteLink } f
 // the logo ("/" is the static Astro homepage), is a full page load.
 
 const LINK_CLASS =
-  "text-sm font-sans text-[#4A5C4E] hover:text-[#2E3D32] tracking-normal min-[1136px]:tracking-wide transition-colors duration-200 whitespace-nowrap";
+  "text-sm font-sans text-[#4A5C4E] hover:text-[#2E3D32] tracking-normal min-[1160px]:tracking-wide transition-colors duration-200 whitespace-nowrap";
 
 function NavAnchor({
   link,
@@ -91,14 +91,14 @@ export default function Navbar() {
         </button>
       </div>
       <nav className="hidden min-[1024px]:flex max-w-[1340px] mx-auto px-6">
-        {/* 12/23: with the Wired Quiz link the row needs ~1111 px at gap-6 + tracking-wide, so 1024-1135 px cut off the podcast button (NP 12/22). Tighter gap and letter spacing below 1136 px. */}
-        <div className="w-full flex items-center gap-3 min-[1136px]:gap-6 border-t border-[#EAE3D2] pt-2 pb-3">
+        {/* 12/23: with the Wired Quiz link the row needs ~1111 px at gap-6 + tracking-wide, so 1024-1135 px cut off the podcast button (NP 12/22). Tighter gap and letter spacing below 1160 px. */}
+        <div className="w-full flex items-center gap-3 min-[1160px]:gap-6 border-t border-[#EAE3D2] pt-2 pb-3">
           {NAV_LINKS.map((link) => (
             <NavAnchor key={link.href} link={link} className={LINK_CLASS} />
           ))}
           <NavAnchor
             link={NAV_PODCAST}
-            className="text-sm font-sans px-3 py-1 rounded-sm tracking-normal min-[1136px]:tracking-wide whitespace-nowrap transition-opacity duration-200 hover:opacity-80"
+            className="text-sm font-sans px-3 py-1 rounded-sm tracking-normal min-[1160px]:tracking-wide whitespace-nowrap transition-opacity duration-200 hover:opacity-80"
             style={buttonStyle(NAV_PODCAST)}
           />
         </div>
