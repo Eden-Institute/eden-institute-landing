@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getBank, pilot, RESULTS_KEY, savedResultsToken, WiredDark, writeStore } from "../../lib/wiredApi";
-import { FAMILY_QUESTIONS } from "../../lib/wiredCopy";
+import { FAMILY_QUESTIONS, LINK_SCOPE } from "../../lib/wiredCopy";
 import { CHAPTERS_COPY, PICKED_COPY, PILOT, pilotThanks, SURVEYS, type Q } from "../../lib/wiredPilotCopy";
 import { WIRING_WRITEUPS } from "../../lib/wiredWriteups";
 import WiredNotOpen from "./WiredNotOpen";
@@ -25,7 +25,7 @@ const choice = "w-full text-left font-body text-base rounded-md border px-4 py-3
 const choiceStyle = (on: boolean) => ({ borderColor: "hsl(var(--eden-gold) / 0.6)", backgroundColor: on ? "hsl(var(--eden-cream))" : "transparent" });
 const APPROACH = FAMILY_QUESTIONS.find((q) => q.key === "approach")!;
 
-interface Status { selected: boolean; child?: { id: string; nickname: string; grade: number } | null; next?: string; opens_at?: string | null; retake_needed?: boolean; chapters?: (1 | 4)[] }
+interface Status { selected: boolean; child?: { id: string; nickname: string; grade: number } | null; next?: string; opens_at?: string | null; retake_needed?: boolean; chapters?: (1 | 4)[]; survey_on_family_link?: boolean }
 interface PublicBank { version: string; answering?: "most_least"; instructions: string; frequency_stem: string; scale: { labels: string[] }; scenarios: { id: string; prompt: string; options: { id: string; text: string }[] }[]; frequency: { id: string; text: string }[] }
 
 function Apply() {
@@ -274,6 +274,9 @@ export default function WiredPilot() {
   if (msg) return card(<>{gifts}<p className="text-lg">{msg}</p></>);
   if (status?.next === "done") return card(<>{gifts}<p className="text-lg">Thank you! You've finished every step.</p></>);
   if (opens) return card(<>{gifts}<p>Your next step opens on {opens}.</p></>);
+  // 2026-12-23: a one-child link for a child who is not the family's survey child. Survey 1 is on the family link
+  // (email 1), so no form here: a send would be refused. The approved one-child-link line (12/15) points her there.
+  if (status?.next === "ux" && status.survey_on_family_link) return card(<>{gifts}<p className="text-lg">{LINK_SCOPE.allChildrenByEmail}</p></>);
   const next = status!.next as keyof typeof SURVEYS;
   if (next === "retake" && status?.retake_needed) {
     return card(<>{gifts}<Retake grade={child.grade} nickname={child.nickname} onSubmit={async (bank, answers, startedAt) => {

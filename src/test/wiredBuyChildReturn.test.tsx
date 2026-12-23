@@ -52,3 +52,23 @@ describe("results page after a trip to Stripe", () => {
     expect(takeBuyChild()).toBeNull();
   });
 });
+
+// Wiring pins (review 12/23): the helpers above are only useful if the page and the function call them.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+const src = (p: string) => readFileSync(resolve(__dirname, "../..", p), "utf8");
+
+describe("12/23 wiring", () => {
+  it("buy() keeps the viewed child right before it leaves for Stripe", () => {
+    expect(src("web/components/islands/WiredResults.tsx")).toMatch(/keepBuyChild\(children\[sel\]\?\.child_id\);\s*window\.location\.assign\(data\.url\)/);
+  });
+  it("wired-pilot holds Survey 1 back in both the status reply and the survey send", () => {
+    const s = src("supabase/functions/wired-pilot/index.ts");
+    expect(s.match(/await surveyOneOnFamilyLink\(db, grant\.familyId, grant\.childId, /g)?.length).toBe(2);
+    expect(s).toContain("survey_on_family_link: true");
+    expect(s).toMatch(/kind === "ux" && await surveyOneOnFamilyLink[^\n]*wiredJson\(409/);
+  });
+  it("the tester page shows the approved emailed-link line instead of a Survey 1 form that would be refused", () => {
+    expect(src("web/components/islands/WiredPilot.tsx")).toMatch(/status\?\.next === "ux" && status\.survey_on_family_link\) return card\([^\n]*LINK_SCOPE\.allChildrenByEmail/);
+  });
+});
