@@ -104,6 +104,14 @@ export const NAV_PODCAST: SiteButton = {
   color: "#F5EDD6",
 };
 
+/**
+ * The free Facebook group, Biblically Rooted Nature Study (growth plan step 7, approved by Camila 2026-12-23).
+ * Always the NUMBER link: the group was renamed 12/19 and a name link can change again.
+ */
+export const NATURE_STUDY_GROUP_URL = "https://www.facebook.com/groups/1829109941797061";
+/** Her approved link words, the same on /freebies and in every footer. */
+export const NATURE_STUDY_GROUP_LABEL = "Join the free nature study group";
+
 /** Footer policy/utility links, in display order, separated by "|". */
 export const FOOTER_LINKS: readonly SiteLink[] = [
   { label: "Why Eden", href: "/why-eden" },
@@ -128,4 +136,6 @@ export const FOOTER_LINKS: readonly SiteLink[] = [
   // rest of the site reaches them. The homepage renders its own footer and
   // repeats this link there.
   { label: "ESA & Scholarship Programs", href: "/esa", cta: "footer-esa" },
+  // Off-site (Facebook), so it opens in a new tab; both footers honour `external`.
+  { label: NATURE_STUDY_GROUP_LABEL, href: NATURE_STUDY_GROUP_URL, external: true, cta: "footer-nature-study-group" },
 ];

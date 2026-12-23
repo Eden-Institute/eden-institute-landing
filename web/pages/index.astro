@@ -25,6 +25,7 @@ import GetInvolvedSection from "@/components/landing/GetInvolvedSection";
 import heroBotanical from "@/assets/hero-botanical.jpg";
 import HeroBackdrop from "../components/HeroBackdrop.astro";
 import { HERB_CATALOG_SIZE } from "@/lib/herbCatalog";
+import { NATURE_STUDY_GROUP_LABEL, NATURE_STUDY_GROUP_URL } from "@/lib/navLinks";
 import HostClipReel from "../components/HostClipReel.astro";
 import AsHeardOnStrip from "../components/AsHeardOnStrip.astro";
 import { PLACEMENTS, clipsFor, disclosureFor } from "../lib/hostClips";
@@ -313,6 +314,8 @@ const meta = {
             {/* Same /esa link as web/components/Footer.astro, repeated because this
                 page suppresses that footer via hideFooter. */}
             <li><a href="/esa" data-cta="home-footer-esa" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">ESA &amp; Scholarship Programs</a></li>
+            {/* The free Facebook group (12/23), repeated here for the same reason as /esa above. */}
+            <li><a href={NATURE_STUDY_GROUP_URL} data-cta="home-footer-nature-study-group" target="_blank" rel="noopener noreferrer" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">{NATURE_STUDY_GROUP_LABEL}</a></li>
           </ul>
 
           {/* Socials live in this column rather than a fifth one, because the grid
