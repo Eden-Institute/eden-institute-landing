@@ -238,7 +238,9 @@ export default function WiredQuiz({ retake = false }: { retake?: boolean } = {})
       const token = (data as { token?: string }).token;
       if ((status === 200 || status === 409) && token) {
         keepResultsToken(token); // never replaces a family-wide link saved on this device
-        window.location.assign("/wired/results");
+        // Open on the child just finished: with two or more children the page used to open on the oldest (2026-12-22).
+        const done = (data as { child_id?: string | null }).child_id;
+        window.location.assign(done ? `/wired/results#child=${done}` : "/wired/results");
         return;
       }
       // 2026-12-15 privacy fix: a repeat quiz sent without her own private link gets no link on screen; the server

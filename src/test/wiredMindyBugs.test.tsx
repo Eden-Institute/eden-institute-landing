@@ -191,6 +191,14 @@ describe("the other email buttons land on their own part of the page, for the ch
     expect(scrolled).toEqual(["family-map"]);
   });
 
+  it("straight from the quiz (#child= and no email) it opens on the child just finished, at the top", async () => {
+    at(`/wired/results#child=${BEN}`);
+    serve([kid(VIOLET, "Violet"), kid(BEN, "Ben")]);
+    render(<WiredResults />);
+    expect(await screen.findByText("How God wired Ben")).toBeTruthy();
+    expect(scrolled).toEqual([]);
+  });
+
   it("a plain results email picks the child and stays at the top; no email at all changes nothing", async () => {
     at(`/wired/results?utm_content=email_2#child=${BEN}`);
     serve([kid(VIOLET, "Violet"), kid(BEN, "Ben")]);

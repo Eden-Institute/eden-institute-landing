@@ -140,6 +140,12 @@ describe("round 2: the quiz save", () => {
     }
   });
 
+  it("opens the results page on the child just finished (2026-12-22)", async () => {
+    const id = "22222222-2222-4222-8222-222222222222";
+    const { assign } = await finish({ status: 200, body: { status: "ok", child_id: id, token: FAMILY_TOKEN } });
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(`/wired/results#child=${id}`));
+  });
+
   it("sends this tab's July retake link as x-wired-retake", async () => {
     sessionStorage.setItem(RETAKE_KEY, "RETAKE_TOKEN");
     const { f, assign } = await finish({ status: 200, body: { status: "ok", token: ONE_CHILD } });
