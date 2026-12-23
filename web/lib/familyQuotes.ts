@@ -28,6 +28,7 @@ export interface FamilyQuote {
 /**
  * One short line for a page's first screen, cut word for word from the longer quote above it in
  * FAMILY_QUOTES (src/test/firstScreens.test.ts holds that). Same person, same label, same permission.
+ * Whole sentences only, so no ellipsis is needed: never trim inside a sentence here.
  * A page that shows one of these leaves that person out of its quote grid, so nobody is quoted twice.
  */
 export const HERO_LINES = {
