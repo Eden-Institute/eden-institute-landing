@@ -6,7 +6,7 @@
 import { assert, assertEquals, assertRejects } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import { PGlite } from 'npm:@electric-sql/pglite@0.3.14';
 
-const MIGRATION = new URL('../migrations/20261223180000_list_send.sql', import.meta.url);
+const MIGRATION = new URL('../migrations/20261223175054_list_send.sql', import.meta.url);
 const FOUNDER = 'founder@family.org';
 const TOPIC = 'topic-1';
 
