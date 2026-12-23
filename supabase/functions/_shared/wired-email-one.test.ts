@@ -28,7 +28,7 @@ Deno.test("email 1 without a first name says a plain Hi,", () => {
 import { PILOT_NEXT_STEP } from "./wired-pilot-next-step.ts";
 
 Deno.test("em-1 tester version: the approved Survey 1 line + plain link under the button, and the pilot footer", () => {
-  const m = buildEmailOne({ firstName: "Miranda", nickname: "Lily", top3: ["Maker", "Designer", "Cultivator"], resultsToken: "tok.en", pilotNextStep: true });
+  const m = buildEmailOne({ firstName: "Miranda", nickname: "Lily", top3: ["Maker", "Designer", "Cultivator"], resultsToken: "tok.en", surveyOneFor: "Lily" });
   const line = "Your next step as a tester is Survey 1, about 2 minutes. Finishing it unlocks Lily&#39;s Learner Blueprint:";
   const lineRaw = "Your next step as a tester is Survey 1, about 2 minutes. Finishing it unlocks Lily's Learner Blueprint:";
   assert(m.html.includes(lineRaw) || m.html.includes(line), "the approved line, with her child's nickname");
@@ -83,7 +83,7 @@ Deno.test("em-1 without a headline is the email as it was", () => {
 });
 
 Deno.test("em-1: every edeninstitute.health link carries all four UTMs, in the HTML and the plain text, tester version too", () => {
-  const m = buildEmailOne({ ...BASE, headline: "Lily is a Maker, right now.", pilotNextStep: true });
+  const m = buildEmailOne({ ...BASE, headline: "Lily is a Maker, right now.", surveyOneFor: "Lily" });
   for (const [name, body] of [["html", m.html.replace(/&amp;/g, "&")], ["text", m.text]] as const) {
     const links = body.match(/https:\/\/(?:www\.)?edeninstitute\.health[^\s"'<>]*/g) ?? [];
     assert(links.some((l) => l.includes("/wired/results")) && links.some((l) => l.includes("/wired/pilot")) && links.some((l) => l.includes("/wired/delete")), name);
@@ -98,4 +98,13 @@ Deno.test("2026-12-12: 'See [Nickname]'s results' says which child, after the UT
   assertStringIncludes(m.html, `utm_content=email_1#child=${id}"`);
   assertEquals(m.html.replaceAll(`#child=${id}`, ""), buildEmailOne(o).html);
   assertEquals(m.text.replaceAll(`#child=${id}`, ""), buildEmailOne(o).text);
+});
+
+Deno.test("em-1 tester version for a SECOND child: the survey line names the child the survey unlocks, the rest names this child", () => {
+  const m = buildEmailOne({ firstName: "Miranda", nickname: "Ben", top3: ["Maker", "Designer", "Cultivator"], resultsToken: "tok.en", surveyOneFor: "Lily" });
+  assertEquals(m.subject, "Ben's Wired results are here");
+  for (const s of [m.html, m.text]) {
+    assert(s.includes("Finishing it unlocks Lily's Learner Blueprint:"), "Survey 1 unlocks Lily's");
+    assert(!s.includes("unlocks Ben's Learner Blueprint"), "never promises Ben's");
+  }
 });

@@ -11,7 +11,7 @@
 import { bumpRateBucket } from "./rate-bucket.ts";
 import { applyUnsub } from "./email-unsubscribe.ts";
 import { classifyResendResponse } from "./resend-idempotency.ts";
-import { selectedPilot } from "./wired-pilot.ts";
+import { selectedPilot, testerKids } from "./wired-pilot.ts";
 import { buildPilotStepEmail, decidePilotStep, type PilotStepKind } from "./wired-pilot-step-email.ts";
 import { type Db, pg } from "./wired-submit-flow.ts";
 import { signWiredToken } from "./wired-token.ts";
@@ -37,8 +37,7 @@ export async function resendTesterLink(db: Db, email: string, o: { resendKey: st
     const fam = (await pg<{ id: string; first_name: string | null }[]>(db, `wired_families?email=eq.${encodeURIComponent(to)}&select=id,first_name&limit=1`))?.[0];
     if (!fam) return "none";
     // Her children as the tester page lists them: the oldest unlocked one is the child her steps are about.
-    const kids = (await pg<{ id: string; nickname: string }[]>(db,
-      `wired_children?family_id=eq.${fam.id}&removed_at=is.null&unlocked_via=not.is.null&select=id,nickname&order=created_at.asc`)) ?? [];
+    const kids = await testerKids(db, fam.id);
     if (!kids.length) return "none";
     const done = await pg<{ id: string }[]>(db, `wired_sessions?family_id=eq.${fam.id}&completed_at=not.is.null&select=id&limit=1`);
     if (!done?.length) return "none";

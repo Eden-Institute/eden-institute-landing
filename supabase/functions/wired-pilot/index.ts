@@ -16,7 +16,7 @@
 // Tokens are her results token (family id). Only a SELECTED tester can take surveys or the retake.
 
 import { bumpRateBucket, clientIp } from "../_shared/rate-bucket.ts";
-import { applyToPilot, nextStep, parseApplication, selectedPilot, submitRetake, submitSurvey, SURVEY_ORDER, type SurveyKind } from "../_shared/wired-pilot.ts";
+import { applyToPilot, nextStep, parseApplication, selectedPilot, submitRetake, submitSurvey, SURVEY_ORDER, type SurveyKind, testerKids } from "../_shared/wired-pilot.ts";
 import { cleanAnswers, cleanAttribution, cleanStartedAt } from "../_shared/wired-submit-core.ts";
 import { type Db, pg } from "../_shared/wired-submit-flow.ts";
 import { availableChapters, signChapter, type ChapterNo } from "../_shared/wired-pilot-chapters.ts";
@@ -90,8 +90,7 @@ Deno.serve(async (req) => {
     if (body.action === "status") {
       if (!selected) return wiredJson(200, { selected: false });
       // 2026-12-15: a one-child link sees its own child only (_shared/wired-link-scope.ts).
-      const kids = (await pg<{ id: string; nickname: string; grade: number }[]>(db,
-        `wired_children?family_id=eq.${grant.familyId}&removed_at=is.null&unlocked_via=not.is.null${grant.childId ? `&id=eq.${grant.childId}` : ""}&select=id,nickname,grade&order=created_at.asc`)) ?? [];
+      const kids = await testerKids(db, grant.familyId, grant.childId);
       const first = kids[0];
       const chapters = await availableChapters(db, grant.familyId);
       return wiredJson(200, { selected: true, child: first ?? null, chapters, ...(first ? await nextStep(db, grant.familyId, first.id) : { next: "quiz" }) });
