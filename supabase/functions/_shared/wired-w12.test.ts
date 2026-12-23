@@ -34,13 +34,16 @@ Deno.test("survey checks: required answers only; never anything that depends on 
 });
 
 type P = Record<string, string | null> | null;
-function route(progress: P, opts: { firstQuiz?: string; retakeDone?: boolean; grantFails?: boolean } = {}) {
+function route(progress: P, opts: { firstQuiz?: string; retakeDone?: boolean; grantFails?: boolean; grantDupOnce?: boolean } = {}) {
+  let grantCalls = 0;
   const seen: { url: string; method: string; body?: unknown; headers?: Record<string, string> }[] = [];
   globalThis.fetch = ((input: string | URL, init: RequestInit = {}) => {
     const url = String(input); const method = init.method ?? "GET";
     seen.push({ url, method, body: init.body ? JSON.parse(String(init.body)) : undefined, headers: init.headers as Record<string, string> });
     const p = url.split("/rest/v1/")[1] ?? "";
-    if (opts.grantFails && p.startsWith("rpc/wired_pilot_grant")) {
+    if (p.startsWith("rpc/wired_pilot_grant")) grantCalls++;
+    if (opts.grantDupOnce && p.startsWith("rpc/wired_pilot_grant") && grantCalls > 1) return Promise.resolve(new Response(JSON.stringify({ status: "already" }), { status: 200 }));
+    if ((opts.grantFails || opts.grantDupOnce) && p.startsWith("rpc/wired_pilot_grant")) {
       return Promise.resolve(new Response(JSON.stringify({ code: "23505", message: "duplicate key value violates unique constraint" }), { status: 409 }));
     }
     let v: unknown = [];
@@ -95,6 +98,24 @@ Deno.test("pilot fix: a failed Family Map grant leaves Survey 2 open (no step2_a
   seen = route({ step1_at: "2026-12-02T00:00:00Z" }, { firstQuiz: "2026-12-01T00:00:00Z" });
   assertEquals((await submitSurvey(DB, "f", "c", "accuracy", { overall: "Mostly" }, () => undefined, NOW)).status, "ok");
   assert(at(seen, isGrant) >= 0 && at(seen, isGrant) < at(seen, isStamp("step2_at")));
+});
+
+Deno.test("two sends at once: the one that loses the insert race (23505) asks once more, hears 'already', and answers ok, not 500", async () => {
+  for (const [kind, answers, progress, stamp] of [["ux", { capabilities: 5, easy: 6 }, null, "step1_at"], ["accuracy", { overall: "Mostly" }, { step1_at: "2026-12-02T00:00:00Z" }, "step2_at"]] as const) {
+    const seen = route(progress, { firstQuiz: "2026-12-01T00:00:00Z", grantDupOnce: true });
+    assertEquals((await submitSurvey(DB, "f", "c", kind, answers, () => undefined, NOW)).status, "ok");
+    assertEquals(seen.filter(isGrant).length, 2, "one retry, no more");
+    assert(at(seen, isStamp(stamp)) > at(seen, isGrant), "the step is stamped after the grant is known to have landed");
+  }
+});
+
+Deno.test("a 23505 that repeats is a real fault: two grant calls, then it throws and stamps nothing", async () => {
+  const seen = route(null, { firstQuiz: "2026-12-01T00:00:00Z", grantFails: true });
+  let threw = false;
+  try { await submitSurvey(DB, "f", "c", "ux", { capabilities: 5, easy: 6 }, () => undefined, NOW); } catch { threw = true; }
+  assert(threw);
+  assertEquals(seen.filter(isGrant).length, 2);
+  assertEquals(at(seen, isStamp("step1_at")), -1);
 });
 
 Deno.test("pilot fix: the survey save is retry-safe (unique per family + kind: ignore the duplicate, keep her first answers)", async () => {
