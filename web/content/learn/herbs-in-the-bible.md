@@ -6,6 +6,7 @@ published: "2026-10-04"
 draft: false
 freeWeekOffer: true
 bookOffer: true
+alsoRead: best-christian-homeschool-science-curriculum-k-5
 related:
   - is-herbalism-biblical
   - is-herbalism-witchcraft

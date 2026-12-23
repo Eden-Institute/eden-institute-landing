@@ -4,6 +4,7 @@ seoTitle: "Charlotte Mason Nature Study: What a Real Week Looks Like"
 description: "Charlotte Mason nature study is a real plant in your child's hand, a nature notebook, telling back and time outdoors. Here is one real week, Monday to Friday."
 published: "2026-11-16"
 draft: false
+alsoRead: christian-nature-study-curriculum
 related:
   - free-nature-study-week
   - inside-edens-table-flip-through

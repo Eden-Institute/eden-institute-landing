@@ -1,0 +1,19 @@
+---
+// One plain "Read next" link to a /learn guide (2026-12-23, SEO 80/20 crawl: guides few pages linked to).
+// The link text is the guide's own title, read from the guide, so it is never retyped. A slug that is
+// missing or still a draft fails the build, so a dead link can never ship.
+import { getEntry } from "astro:content";
+
+interface Props {
+  slug: string;
+  cta: string;
+  class?: string;
+}
+const { slug, cta, class: cls = "" } = Astro.props;
+const guide = await getEntry("learn", slug);
+if (!guide || guide.data.draft) throw new Error(`ReadNextGuide: guide "${slug}" is missing or still a draft`);
+---
+
+<p class:list={["font-body text-base max-w-2xl mx-auto text-center", cls]} style="color:hsl(var(--eden-bark))">
+  Read next: <a href={`/learn/${slug}`} data-cta={cta} class="font-semibold underline underline-offset-4">{guide.data.title}</a>
+</p>

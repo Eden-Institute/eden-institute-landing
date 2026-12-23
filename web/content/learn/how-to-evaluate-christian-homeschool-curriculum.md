@@ -4,6 +4,7 @@ seoTitle: "How to Evaluate Christian Homeschool Curriculum"
 description: "Ten questions to ask before you buy a Christian homeschool curriculum: does the faith go past the cover, will it fit your days, and can you try a week first?"
 published: "2026-10-13"
 draft: false
+alsoRead: when-to-buy-homeschool-curriculum
 related:
   - how-to-start-homeschooling
   - homeschool-science-this-year

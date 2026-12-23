@@ -26,6 +26,9 @@ const learn = defineCollection({
     /** Up to 3 other article slugs shown as "Keep reading" at the foot of the article.
         The build fails if one is missing or still a draft, so this never ships a dead link. */
     related: z.array(z.string()).max(3).default([]),
+    /** One more "Keep reading" link, after the related three (2026-12-23, SEO 80/20 crawl), for a guide
+        few pages link to. Same build check as related. */
+    alsoRead: z.string().optional(),
     /** The free-week sign-up after the first section and again at the foot of the
         article (2026-10-28, web/lib/freeWeekOffer.ts). ON for every article since
         2026-11-16 (Lane SEO funnel fix: 85 article landers, 1 sign-up in 30 days with

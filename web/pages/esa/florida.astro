@@ -5,6 +5,7 @@
 // "approved". It shows the route that works today: our store, a paid receipt, reimbursement.
 // Same plain header and footer as /esa/<state> (hideNav + hideFooter), and indexed like them.
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import ReadNextGuide from "../../components/ReadNextGuide.astro";
 import EsaReceiptForm from "../../components/islands/EsaReceiptForm.tsx";
 import {
   ESA_STATES,
@@ -217,6 +218,7 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
       <p class="font-body text-sm text-muted-foreground mt-6">
         Eden's Table in other states: {ESA_STATES.map((o, i) => (<>{i > 0 && ", "}<a href={`/esa/${o.slug}`} class="underline">{o.state}</a></>))}.
       </p>
+      <ReadNextGuide slug="esa-science-curriculum" cta="esa-florida-read-next" class="mt-6" />
     </div>
   </section>
 

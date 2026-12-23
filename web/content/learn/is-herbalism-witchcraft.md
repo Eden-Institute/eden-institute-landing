@@ -6,6 +6,7 @@ published: "2026-09-28"
 draft: false
 freeWeekOffer: true
 bookOffer: true
+alsoRead: best-christian-homeschool-science-curriculum-k-5
 related:
   - herbs-in-the-bible
   - is-herbalism-biblical
