@@ -27,6 +27,7 @@ describe("WiredPilotNextStep", () => {
     ["a paying family (not a tester)", { status: 200, data: { selected: false } }],
     ["a tester past Survey 1", { status: 200, data: { selected: true, next: "accuracy", child: { id: "c1", nickname: "Lily" } } }],
     ["the pilot switch off", { status: 404, data: { error: "pilot_closed" } }],
+    ["a one-child link for a child who is not the survey child (12/23)", { status: 200, data: { selected: true, next: "ux", survey_on_family_link: true, child: { id: "c2", nickname: "Ben" } } }],
   ] as const) {
     it(`${label}: no box`, async () => {
       pilot.mockResolvedValue(res);
