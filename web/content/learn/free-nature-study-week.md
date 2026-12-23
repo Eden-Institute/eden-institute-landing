@@ -4,6 +4,7 @@ seoTitle: "Free Christian Nature Study Week, K-5"
 description: "One full week of Eden's Table, free: five lessons on one plant with the Teacher's Guide, Student Notebook and a read-aloud. Print it and teach it this week."
 published: "2026-09-25"
 draft: false
+alsoRead: christian-nature-study-curriculum
 related:
   - inside-edens-table-flip-through
   - how-to-teach-kids-about-herbs

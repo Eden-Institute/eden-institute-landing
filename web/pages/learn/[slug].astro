@@ -27,7 +27,7 @@ const { Content } = await entry.render();
 // "Keep reading": up to 3 related articles named in frontmatter. A slug that is
 // missing or still a draft fails the build, so a dead link can never ship.
 const published = await getCollection("learn", ({ data }) => !data.draft);
-const related = entry.data.related.map((slug) => {
+const related = [...entry.data.related, ...(entry.data.alsoRead ? [entry.data.alsoRead] : [])].map((slug) => {
   const hit = published.find((a) => a.slug === slug);
   if (!hit) throw new Error(`/learn/${entry.slug}: related article "${slug}" is missing or still a draft`);
   return hit;

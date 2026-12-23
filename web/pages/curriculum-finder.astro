@@ -5,6 +5,7 @@
 // curriculum is in the HTML. NOT /curriculum, which is the noindex page for ESA reviewers.
 // PUBLIC since 2026-11-19 (founder: "Make it public and make sure it ranks"); copy approved with that go.
 import MarketingLayout from "../layouts/MarketingLayout.astro";
+import ReadNextGuide from "../components/ReadNextGuide.astro";
 import CurriculumFinder, { finderSlug } from "../components/islands/CurriculumFinder";
 import { FINDER_COPY, FINDER_FAQ, fetchFinderRows, finderCount } from "../lib/curriculumFinder";
 
@@ -33,5 +34,6 @@ const faqPage = {
   <script type="application/ld+json" set:html={JSON.stringify(faqPage)} />
   <main>
     <CurriculumFinder client:load rows={rows} />
+    <ReadNextGuide slug="when-to-buy-homeschool-curriculum" cta="curriculum-finder-read-next" class="px-6 pb-12" />
   </main>
 </MarketingLayout>

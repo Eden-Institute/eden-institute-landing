@@ -8,6 +8,7 @@
 // free-week and "tell me when" modals.
 import WiredCta from "../components/WiredCta.astro";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
+import ReadNextGuide from "../components/ReadNextGuide.astro";
 // Hero watermark: public domain botanical plate from Koehler's Medizinal-Pflanzen
 // (1887), desaturated to a sage wash and feathered at the edges, matching the
 // watermark treatment in the Sprouts Student Notebook. Rendered at 95% opacity
@@ -713,6 +714,7 @@ const PRINT_SET = {
     <p class="font-body text-base max-w-2xl mx-auto" style="color:hsl(var(--eden-bark))">
       Comparing curricula? <a href="/curriculum-finder" data-cta="homeschool-curriculum-finder" class="font-semibold underline underline-offset-4">Use our free curriculum finder</a>: {FINDER_COPY.homeschoolLink(finderCurricula)}
     </p>
+    <ReadNextGuide slug="best-christian-homeschool-science-curriculum-k-5" cta="homeschool-read-next" class="mt-4" />
   </section>
 
   {/* §9.6 Testimonials (copy doc Section 3) */}
