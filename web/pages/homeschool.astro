@@ -17,6 +17,7 @@ import MarketingLayout from "../layouts/MarketingLayout.astro";
 // portrait plate, it will crop to a band across the middle of the plant.
 import heroHomeschool from "@/assets/hero-homeschool.jpg";
 import HeroBackdrop from "../components/HeroBackdrop.astro";
+import HeroQuote from "../components/HeroQuote.astro";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ONLINE_YEAR_ON_SALE } from "../lib/onlineYearLaunch";
@@ -286,26 +287,27 @@ const PRINT_SET = {
       explains why both buttons exist started below the fold. Every md: prefix
       below preserves the desktop look while buying that line back on mobile.
       If you edit this hero, re-measure it.
+      2026-12-22: outer padding cut (md:py-28 to md:py-12) so the new quote does not push the buttons down.
       2026-10-28 (analytics and search developer prompt, task 19): on a phone the
       two doors now come straight after the headline (order-*), ahead of the
       description, so "Get the printed year" sits above the cookie banner on a
       first visit: measured on 375x812 the banner starts at y=590 and the button
       used to sit at 661-765, under it. md: and up keep the original order. */}
-  <section class="relative overflow-hidden py-12 md:py-28 px-6" style="background-color:hsl(var(--eden-cream))">
+  <section class="relative overflow-hidden py-8 md:py-12 px-6" style="background-color:hsl(var(--eden-cream))">
     <HeroBackdrop src={heroHomeschool} opacity={0.95} />
     <div class="relative z-10 max-w-4xl mx-auto text-center rounded-lg flex flex-col md:block" style="background-color:hsl(0 0% 100% / 0.92);border:1px solid hsl(var(--eden-gold) / 0.35);padding:clamp(26px, 3.5vw, 52px);box-shadow:0 2px 18px -10px rgba(30,62,46,0.28)">
       <h1 class="font-accent text-sm tracking-[0.3em] uppercase mb-4 md:mb-6" style="color:hsl(var(--eden-gold-ink))">Eden's Table: Christian Homeschool Herbalism Curriculum, K-5</h1>
-      <p class="font-serif text-4xl md:text-5xl lg:text-6xl font-bold leading-tight mb-4 md:mb-6" style="color:hsl(var(--eden-bark))">
-        Herbalism for the<br /><span class="italic">Whole Family Table.</span>
+      <p class="font-serif text-3xl md:text-5xl font-bold leading-tight mb-4 md:mb-6" style="color:hsl(var(--eden-bark))">
+        Open-and-go science, <span class="italic">even if you're not a science person.</span>
       </p>
       {/* Phones only, 2026-12-22 (Camila's tap "All five"): say what it is before the buttons. The longer sentence sits
           below them on phones (order-4), a full screen down. */}
       <p class="md:hidden font-body text-base leading-snug mb-5" data-phone-what-it-is style="color:hsl(var(--eden-bark))">
         A Bible-based curriculum for K-5. One plant a week, with every lesson written out for you.
       </p>
-      <div class="hidden md:block w-16 h-px mx-auto my-5 md:my-8" style="background-color:hsl(var(--eden-gold-ink))"></div>
+      <div class="hidden md:block w-16 h-px mx-auto my-5" style="background-color:hsl(var(--eden-gold-ink))"></div>
       <p class="order-4 md:order-none mt-6 md:mt-0 font-body text-base md:text-lg text-muted-foreground max-w-2xl mx-auto mb-4 md:mb-6 leading-relaxed" style="color:hsl(var(--eden-bark))">
-        A Biblical herbalism curriculum for K-5 homeschool families, with grades 6 to 12 to follow. Open-and-go lesson plans, memory songs, kitchen labs, garden activities, and a recurring family story, all rooted in Scripture and creation stewardship.
+        A Bible-based herbalism curriculum for K-5 homeschool families. One plant a week, with every lesson written out for you: kitchen labs, memory songs, garden activities, and a recurring family story, all rooted in Scripture.
       </p>
       <p class="order-5 md:order-none font-accent text-sm tracking-wider uppercase mb-5 md:mb-8" style="color:hsl(var(--eden-sage-ink))">
         Sprouts (K-2) and Seedlings (3-5) · Two complete 36-week years, in print or 9 weeks at a time
@@ -344,6 +346,8 @@ const PRINT_SET = {
             ))}
           </div>
         </div>
+        {/* 2026-12-22: one family's words by the buttons. Lynn's: this line is printed nowhere else on the page (her host clips further down say other things). */}
+        <HeroQuote from="lynn" class="mb-1" />
         <div class="grid gap-3 sm:grid-cols-2 sm:gap-4 w-full max-w-xl">
           <a href="/books" data-cta="homeschool-hero-books" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center w-full h-auto flex-col whitespace-normal text-sm sm:text-base leading-snug min-h-[48px] py-3 px-4 max-md:bg-transparent max-md:text-eden-forest max-md:border-2 max-md:border-eden-forest max-md:hover:bg-eden-forest max-md:hover:text-eden-parchment")}>
             <span class="block">Get the printed year now</span>
