@@ -36,7 +36,9 @@ import { confirmPageUrl } from './unsubscribe-request.ts';
 // so leaving one show keeps the other, and the /unsubscribe page names the show the email came from. 'podcast' stays
 // for the links already sent (welcomes before this change): it still removes BOTH shows, and its name says so.
 // Senders skip an address that opted out of 'podcast' OR the show's own list (podcastOptOutLists).
-export type EmailList = 'constitution' | 'homeschool' | 'postpurchase' | 'podcast' | 'podcast_ttt' | 'podcast_ccp' | 'cart' | 'learner';
+// herb_activity (2026-12-23, Camila: "Herb activity only"): the weekly herb activity email, a list of its own. Leaving
+// it never touches the Friday list ('homeschool') or any other, and leaving those never touches it.
+export type EmailList = 'constitution' | 'homeschool' | 'postpurchase' | 'podcast' | 'podcast_ttt' | 'podcast_ccp' | 'cart' | 'learner' | 'herb_activity';
 
 // Human-readable list names shown on the confirmation page.
 export const EMAIL_LISTS: Record<EmailList, string> = {
@@ -48,6 +50,7 @@ export const EMAIL_LISTS: Record<EmailList, string> = {
   podcast_ccp: 'the Crunchy Christian Podcast emails',
   cart: 'checkout reminder emails',
   learner: 'the Fearfully & Wonderfully Wired quiz emails',
+  herb_activity: 'the weekly herb activity emails',
 };
 
 /** The list each show's emails are signed with (2026-12-15). */
@@ -61,6 +64,11 @@ export function podcastOptOutLists(show: 'ttt' | 'ccp'): EmailList[] {
 /** A podcast list (the old both-shows one or a show's own). Its footer link tells /unsubscribe which, so the page names the show. */
 export function isPodcastList(list: EmailList): boolean {
   return list === 'podcast' || list === PODCAST_SHOW_LIST.ttt || list === PODCAST_SHOW_LIST.ccp;
+}
+
+/** Lists the /unsubscribe page names (web/pages/unsubscribe.astro). Their footer link carries the list to the page. */
+export function isNamedOnPage(list: EmailList): boolean {
+  return isPodcastList(list) || list === 'herb_activity';
 }
 
 export function isEmailList(value: unknown): value is EmailList {
@@ -194,7 +202,8 @@ export async function applyUnsub(
   return {
     // 2026-12-15 (review of #949): the footer link goes straight to /unsubscribe, so a podcast list rides along in
     // it too, or the most common click would still read "Eden Institute emails". Other lists keep today's URL.
-    html: html.split('{{UNSUB_URL}}').join(confirmPageUrl(token, isPodcastList(list) ? list : undefined)),
+    // 2026-12-23: the herb activity list rides along the same way, so its page says what is being left.
+    html: html.split('{{UNSUB_URL}}').join(confirmPageUrl(token, isNamedOnPage(list) ? list : undefined)),
     headers: {
       'List-Unsubscribe': `<${oneClick}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',

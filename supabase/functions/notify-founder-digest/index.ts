@@ -39,6 +39,7 @@
 // deno-lint-ignore-file no-explicit-any
 
 import { firstEmailSubject, friendly } from '../_shared/weekly-trends-report.ts';
+import { HERB_WELCOME } from '../_shared/herb-activity.ts';
 import { isServiceRoleRequest, serviceRoleRequired } from '../_shared/require-service-role.ts';
 import { pgrstFetch, pgrstReadFetch } from '../_shared/pgrst-retry.ts';
 import { addDays, centralToday, claimDigestRun, digestWindow, isRealYmd } from '../_shared/digest-run-claim.ts';
@@ -548,6 +549,13 @@ function magnetLabel(funnel: string, source: string): {
   if (funnel === 'edens_table') {
     // Every live Eden's Table sign-up lands here, so name what she asked for, in the Friday trends email's words.
     return { magnet: friendly(funnel, source), welcomeSubject: firstEmailSubject(source) };
+  }
+  if (funnel === 'herb_activity') {
+    // 2026-12-23: the weekly herb activity email (its own list; never the Friday list).
+    return {
+      magnet: 'Weekly herb activity · Email sign-up',
+      welcomeSubject: HERB_WELCOME.subject,
+    };
   }
   if (funnel === 'podcast') {
     return {

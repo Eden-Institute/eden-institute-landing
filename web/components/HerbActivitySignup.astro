@@ -1,0 +1,124 @@
+---
+// The weekly herb activity sign-up box (growth plan step 2 for the Biblically Rooted Nature Study group; Camila's go
+// 2026-12-23, Lane 2). On /freebies, on /herb-activity and under each weekly page.
+//
+// WORDS: hers, "Use as written" (2026-12-23 16:22), kept in supabase/functions/_shared/herb-activity.ts and read
+// from there, never retyped. The two field labels and the short status lines are the /podcasts form's.
+//
+// HIDDEN UNTIL Mon 2026-12-28 8:00 AM Central (her tap "Turn on Mon 12/28"): the line after sign-up promises the
+// first activity "Monday morning", and week 1 goes out Mon 2027-01-04, so a sign-up before 12/28 would be promised a
+// Monday that has no email. The box shows itself from that minute. ?herb_preview=1 shows it early for checking.
+//
+// It posts to resend-waitlist on the 'herb_activity' funnel: a list of its own. A sign-up here is NOT added to the
+// Friday list, to Resend's contacts or to any other sequence (her tap "Herb activity only"); she gets one "You're in"
+// note and then the Monday email from list-send. Copy rule: no em dashes.
+import { HERB_BOX, HERB_FUNNEL, HERB_SIGNUP_OPENS_AT, HERB_SOURCE } from "../../supabase/functions/_shared/herb-activity";
+
+interface Props {
+  /** Where the box sits, for the click and sign-up tags: freebies | page | week. */
+  placement: "freebies" | "page" | "week";
+}
+const { placement } = Astro.props;
+---
+
+<div
+  data-herb-signup
+  data-opens-at={HERB_SIGNUP_OPENS_AT}
+  data-funnel={HERB_FUNNEL}
+  data-source={HERB_SOURCE}
+  data-placement={placement}
+  hidden
+  class="max-w-xl mx-auto rounded-lg bg-white p-6 md:p-8 text-left"
+  style="border:1px solid hsl(var(--eden-gold) / 0.5)"
+>
+  <h2 class="font-serif text-2xl md:text-3xl font-bold leading-tight" style="color:hsl(var(--eden-bark))">{HERB_BOX.headline}</h2>
+  <p class="font-body text-base leading-relaxed mt-3 text-muted-foreground">{HERB_BOX.line}</p>
+  <form data-herb-form class="mt-5 space-y-4" method="post" novalidate>
+    <label class="block">
+      <span class="font-body text-sm" style="color:hsl(var(--eden-bark))">First name</span>
+      <input type="text" name="firstName" autocomplete="given-name" maxlength="100" class="mt-1 w-full rounded-md px-3 py-3 text-base border" style="color:hsl(var(--eden-bark));border-color:hsl(var(--eden-gold) / 0.5);background:hsl(var(--eden-cream))" />
+    </label>
+    <label class="block">
+      <span class="font-body text-sm" style="color:hsl(var(--eden-bark))">Email</span>
+      <input type="email" name="email" autocomplete="email" required maxlength="254" class="mt-1 w-full rounded-md px-3 py-3 text-base border" style="color:hsl(var(--eden-bark));border-color:hsl(var(--eden-gold) / 0.5);background:hsl(var(--eden-cream))" />
+    </label>
+    <button
+      type="submit"
+      data-cta={`herb-activity-signup-${placement}`}
+      class="inline-flex items-center justify-center w-full min-h-[44px] font-accent text-sm tracking-[0.15em] uppercase font-bold px-5 py-3 rounded-md transition-opacity hover:opacity-90"
+      style="background:hsl(var(--eden-forest));color:hsl(var(--eden-cream))"
+    >{HERB_BOX.button}</button>
+  </form>
+  <p data-herb-status data-done={HERB_BOX.done} class="font-body text-base mt-4" style="color:hsl(var(--eden-bark))" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+  import { trackEmailSubmit } from "@/lib/emailSubmit";
+
+  // The key is Supabase's public publishable key, already shipped in the site (the /podcasts form uses the same one).
+  const ENDPOINT = "https://noeqztssupewjidpvhar.supabase.co/functions/v1/resend-waitlist";
+  const PUBLISHABLE_KEY = "sb_publishable_svo3MUI6VhdrYnbBqCAFVA_Xik2_yU9";
+
+  const params = new URLSearchParams(location.search);
+
+  document.querySelectorAll<HTMLElement>("[data-herb-signup]").forEach((box) => {
+    const opensAt = Date.parse(box.dataset.opensAt || "");
+    // A date that cannot be read keeps the box hidden: never promise a Monday by accident.
+    const open = (Number.isFinite(opensAt) && Date.now() >= opensAt) || params.get("herb_preview") === "1";
+    if (!open) return;
+    box.hidden = false;
+
+    const form = box.querySelector<HTMLFormElement>("[data-herb-form]");
+    const status = box.querySelector<HTMLElement>("[data-herb-status]");
+    const say = (text: string) => {
+      if (status) status.textContent = text;
+    };
+
+    form?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = new FormData(form);
+      const email = String(data.get("email") || "").trim();
+      const firstName = String(data.get("firstName") || "").trim();
+      if (!email || !email.includes("@")) {
+        say("Please enter your email address.");
+        return;
+      }
+      const button = form.querySelector("button");
+      if (button) button.disabled = true;
+      say("Adding you to the list...");
+
+      try {
+        const res = await fetch(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: PUBLISHABLE_KEY },
+          body: JSON.stringify({
+            email,
+            firstName,
+            entry_funnel: box.dataset.funnel,
+            source: box.dataset.source,
+            source_url: location.href,
+            referrer: document.referrer || undefined,
+            utm_source: params.get("utm_source") || undefined,
+            utm_medium: params.get("utm_medium") || undefined,
+            utm_campaign: params.get("utm_campaign") || undefined,
+            utm_term: params.get("utm_term") || undefined,
+            utm_content: params.get("utm_content") || undefined,
+          }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          say(body.error || "Something went wrong. Please try again in a moment.");
+          if (button) button.disabled = false;
+          return;
+        }
+        trackEmailSubmit(`herb_activity_${box.dataset.placement}`);
+        form.reset();
+        form.hidden = true;
+        say(status?.dataset.done || "");
+      } catch {
+        say("Something went wrong. Please try again in a moment.");
+        if (button) button.disabled = false;
+      }
+    });
+  });
+</script>
