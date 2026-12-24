@@ -1,16 +1,24 @@
 // deno test --no-lock --node-modules-dir=none --allow-env --allow-net --allow-read supabase/tests/
 //
 // The weekly herb activity list (2026-12-23, Camila: "Herb activity only"). Runs the real list_send migration and
-// then the real herb_activity migration in an in-memory Postgres (PGlite). broadcast_audience and email_send_blocked
-// are stand-ins that behave like production where it matters here: email_send_blocked asks about ONE list and an
-// opt-out older than the given time does not count.
+// then the real herb_activity migration in an in-memory Postgres (PGlite). public.email_send_blocked is the REAL one,
+// cut out of 20261117152119_returning_families_get_their_series.sql, so hard bounces, complaints and global
+// unsubscribes are tested as production decides them. Only broadcast_audience is a stand-in.
 
 import { assert, assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.ts';
 import { PGlite } from 'npm:@electric-sql/pglite@0.3.14';
 
 const BASE = new URL('../migrations/20261223175054_list_send.sql', import.meta.url);
 const HERB = new URL('../migrations/20261224033100_list_send_herb_activity.sql', import.meta.url);
+const BLOCKED = new URL('../migrations/20261117152119_returning_families_get_their_series.sql', import.meta.url);
 const FOUNDER = 'founder@family.org';
+
+async function realEmailSendBlocked(): Promise<string> {
+  const sql = await Deno.readTextFile(BLOCKED);
+  const m = sql.match(/create or replace function public\.email_send_blocked[\s\S]*?\$fn\$;/);
+  if (!m) throw new Error('email_send_blocked not found in its migration');
+  return m[0];
+}
 
 async function fresh() {
   const pg = new PGlite();
@@ -20,16 +28,15 @@ async function fresh() {
     insert into app_settings values ('${FOUNDER}');
     create table email_topic_preferences (email text, topic_id text, subscription text);
     create table internal_testers (email text);
-    create table waitlist_signups (email text, first_name text, entry_funnel text, created_at timestamptz default now() - interval '10 days');
+    create table waitlist_signups (email text, first_name text, entry_funnel text, created_at timestamptz default now() - interval '10 days',
+      unsubscribed_at timestamptz, metadata jsonb);
     create table signup_events (email text, entry_funnel text, created_at timestamptz default now());
-    create table list_unsubs (email text, list text, unsubscribed_at timestamptz default now());
+    create table email_list_unsubscribes (email text, list text, unsubscribed_at timestamptz default now());
     create table friday_people (email text, first_name text);
     create function broadcast_audience(p_audience text, p_as_of timestamptz) returns table(email text, first_name text, band text)
       language sql stable as $$ select email, first_name, null::text from friday_people where p_audience = 'everyone' $$;
-    create function email_send_blocked(p_email text, p_list text, p_at timestamptz) returns boolean
-      language sql stable as $$ select exists (select 1 from list_unsubs u where u.email = p_email and u.list = p_list
-        and (p_at is null or u.unsubscribed_at >= p_at)) $$;
   `);
+  await pg.exec(await realEmailSendBlocked());
   await pg.exec(await Deno.readTextFile(BASE));
   await pg.exec(await Deno.readTextFile(HERB));
   return pg;
@@ -78,7 +85,7 @@ t('leaving the herb list takes her off it only; leaving Fridays or a podcast cha
   await pg.exec(`
     insert into waitlist_signups (email, first_name, entry_funnel) values
       ('left-herb@family.org', 'A', 'herb_activity'), ('left-friday@family.org', 'B', 'herb_activity'), ('left-pod@family.org', 'C', 'herb_activity');
-    insert into list_unsubs (email, list) values ('left-herb@family.org', 'herb_activity'), ('left-friday@family.org', 'homeschool'), ('left-pod@family.org', 'podcast_ttt');
+    insert into email_list_unsubscribes (email, list) values ('left-herb@family.org', 'herb_activity'), ('left-friday@family.org', 'homeschool'), ('left-pod@family.org', 'podcast_ttt');
   `);
   assertEquals((await herbList(pg)).map((p) => p.email), [FOUNDER, 'left-friday@family.org', 'left-pod@family.org']);
   await pg.close();
@@ -89,7 +96,7 @@ t('a family who left the herb list and signs up again is back; the first sign-up
   await pg.exec(`
     insert into waitlist_signups (email, first_name, entry_funnel, created_at) values ('back@family.org', 'B', 'herb_activity', now() - interval '30 days');
     insert into signup_events (email, entry_funnel, created_at) values ('back@family.org', 'herb_activity', now() - interval '30 days');
-    insert into list_unsubs (email, list, unsubscribed_at) values ('back@family.org', 'herb_activity', now() - interval '5 days');
+    insert into email_list_unsubscribes (email, list, unsubscribed_at) values ('back@family.org', 'herb_activity', now() - interval '5 days');
   `);
   assertEquals((await herbList(pg)).map((p) => p.email), [FOUNDER]);
   // A sign-up for something else does not count as asking for the herb email again.
@@ -97,6 +104,26 @@ t('a family who left the herb list and signs up again is back; the first sign-up
   assertEquals((await herbList(pg)).map((p) => p.email), [FOUNDER]);
   await pg.exec("insert into signup_events (email, entry_funnel, created_at) values ('back@family.org', 'herb_activity', now() - interval '1 day')");
   assertEquals((await herbList(pg)).map((p) => p.email), ['back@family.org', FOUNDER]);
+  await pg.close();
+});
+
+t('a hard bounce, a complaint or a global unsubscribe keeps her off; an old Resend unsubscribe does not once she signs up again', async () => {
+  const pg = await fresh();
+  await pg.exec(`
+    insert into waitlist_signups (email, first_name, entry_funnel, created_at, unsubscribed_at, metadata) values
+      ('bounced@family.org', 'A', 'herb_activity', now() - interval '3 days', now() - interval '1 day', '{"bounce_type":"Permanent"}'),
+      ('complained@family.org', 'B', 'herb_activity', now() - interval '3 days', null, '{"complaint_received":true}'),
+      ('ok@family.org', 'C', 'herb_activity', now() - interval '3 days', null, null),
+      -- her OTHER row carries a global unsubscribe made by hand (not a Resend one): it blocks every list
+      ('global@family.org', 'D', 'herb_activity', now() - interval '3 days', null, null),
+      ('global@family.org', 'D', 'edens_table', now() - interval '90 days', now() - interval '30 days', '{"resend_action":"manual"}'),
+      -- a Resend unsubscribe from before she asked for the herb email: she is let back in for it
+      ('came-back@family.org', 'E', 'herb_activity', now() - interval '3 days', null, null),
+      ('came-back@family.org', 'E', 'edens_table', now() - interval '90 days', now() - interval '30 days', '{"resend_action":"contact.unsubscribed"}'),
+      -- a Resend unsubscribe AFTER her herb sign-up still blocks
+      ('left-after@family.org', 'F', 'herb_activity', now() - interval '3 days', now() - interval '1 day', '{"resend_action":"contact.unsubscribed"}');
+  `);
+  assertEquals((await herbList(pg)).map((p) => p.email), ['came-back@family.org', FOUNDER, 'ok@family.org']);
   await pg.close();
 });
 
@@ -122,7 +149,7 @@ t('at send time: a herb opt-out is skipped, a Friday opt-out still gets the herb
     ('a@family.org', 'A', 'herb_activity'), ('b@family.org', 'B', 'herb_activity'), ('c@family.org', 'C', 'herb_activity')`);
   const id = await add(pg, 'herb_activity', 4);
   await start(pg, id);
-  await pg.exec("insert into list_unsubs (email, list) values ('a@family.org', 'herb_activity'), ('b@family.org', 'homeschool'), ('founder@family.org', 'herb_activity')");
+  await pg.exec("insert into email_list_unsubscribes (email, list) values ('a@family.org', 'herb_activity'), ('b@family.org', 'homeschool'), ('founder@family.org', 'herb_activity')");
   const people = (await claim(pg, id)).map((p) => p.email);
   // The founder's own copy does not depend on her opt-out rows in production (the audience adds her back); here the
   // stand-in audience does the same.
@@ -136,7 +163,7 @@ t('at send time a Friday email still asks about the Friday list, never the herb 
   await pg.exec("insert into friday_people values ('a@family.org', 'A'), ('b@family.org', 'B')");
   const id = await add(pg, 'everyone', 2);
   await start(pg, id);
-  await pg.exec("insert into list_unsubs (email, list) values ('a@family.org', 'herb_activity'), ('b@family.org', 'homeschool')");
+  await pg.exec("insert into email_list_unsubscribes (email, list) values ('a@family.org', 'herb_activity'), ('b@family.org', 'homeschool')");
   assertEquals((await claim(pg, id)).map((p) => p.email), ['a@family.org']);
   await pg.close();
 });

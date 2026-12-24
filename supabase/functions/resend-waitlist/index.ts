@@ -417,13 +417,20 @@ Deno.serve(async (req) => {
             `First name: ${firstNameSafe || '(none)'}`,
             `Funnel: ${entry_funnel}, source: ${source ?? 'none'}`,
             '',
-            'Their welcome email still goes out, but they are not on the list for the Friday emails or the morning digest.',
+            entry_funnel === 'herb_activity'
+              ? 'They were shown an error and asked to try again, and no welcome email went out: for the herb activity the saved sign-up IS the list.'
+              : 'Their welcome email still goes out, but they are not on the list for the Friday emails or the morning digest.',
             'To fix it: ask Claude to add this sign-up to waitlist_signups.',
             '',
             '(Sent by resend-waitlist.)',
           ].join('\n'),
           'resend-waitlist',
         );
+        // 2026-12-23 (review of #1004): the herb activity list is read straight from this row, so a sign-up that was
+        // not saved must not be told "You're in". Every other funnel carries on as before.
+        if (entry_funnel === 'herb_activity') {
+          return json(503, { error: 'Something went wrong. Please try again in a moment.' });
+        }
       }
     }
 
@@ -453,7 +460,7 @@ Deno.serve(async (req) => {
     // (Seedlings after Sprouts, Advent, Back to Eden Ch1) and the channel that brought them back were lost.
     // One append-only signup_events row per accepted sign-up keeps them (_shared/signup-events.ts).
     // Best effort: a failure is logged and the sign-up carries on.
-    await recordSignupEvent(
+    const signupEventSaved = await recordSignupEvent(
       buildSignupEventRow({
         email: normalizedEmail,
         entryFunnel: entry_funnel,
@@ -474,6 +481,26 @@ Deno.serve(async (req) => {
       }),
       { supabaseUrl: SUPABASE_URL!, serviceKey: SUPABASE_SERVICE_ROLE_KEY! },
     );
+    // 2026-12-23 (review of #1004): for a family ALREADY on the herb activity list this event is the only record that
+    // she signed up again, and it is what brings her back if she had left the list (public.list_send_audience compares
+    // her latest sign-up with her opt-out). If it was not saved she could be told "You're in" and get nothing, so the
+    // founder hears about it.
+    if (entry_funnel === 'herb_activity' && newSignup === false && !signupEventSaved) {
+      await alertFounder(
+        'Herb activity sign-up: check this family is on the list',
+        [
+          'A family who was already on the herb activity list signed up again, but the record of this sign-up could not be saved.',
+          '',
+          `Email: ${normalizedEmail}`,
+          '',
+          'If she had unsubscribed from the herb activity emails before, she is still off the list and will not get Monday\'s email.',
+          'To fix it: ask Claude to check this address on the herb activity list.',
+          '',
+          '(Sent by resend-waitlist.)',
+        ].join('\n'),
+        'resend-waitlist',
+      );
+    }
 
     // ── Step 1b: band waitlist row ──
     // One row per (email, band), written on EVERY band-waitlist signup, including

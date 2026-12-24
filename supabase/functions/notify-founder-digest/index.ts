@@ -39,6 +39,7 @@
 // deno-lint-ignore-file no-explicit-any
 
 import { firstEmailSubject, friendly } from '../_shared/weekly-trends-report.ts';
+import { HERB_WELCOME } from '../_shared/herb-activity.ts';
 import { isServiceRoleRequest, serviceRoleRequired } from '../_shared/require-service-role.ts';
 import { pgrstFetch, pgrstReadFetch } from '../_shared/pgrst-retry.ts';
 import { addDays, centralToday, claimDigestRun, digestWindow, isRealYmd } from '../_shared/digest-run-claim.ts';
@@ -553,7 +554,7 @@ function magnetLabel(funnel: string, source: string): {
     // 2026-12-23: the weekly herb activity email (its own list; never the Friday list).
     return {
       magnet: 'Weekly herb activity · Email sign-up',
-      welcomeSubject: "You're in: your herb activity comes Monday",
+      welcomeSubject: HERB_WELCOME.subject,
     };
   }
   if (funnel === 'podcast') {

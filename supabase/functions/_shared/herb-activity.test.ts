@@ -98,6 +98,10 @@ Deno.test('the wiring: list-send signs the email\'s own list, and a herb sign-up
   assert(signup.includes("if (!resendContactId && entry_funnel !== 'herb_activity') {"));
   assert(signup.includes("entry_funnel === 'herb_activity' ? 'herb_activity' : 'homeschool'"));
   assert(signup.includes("welcomeKey = 'herb_activity';"));
+  // A herb sign-up that could not be saved is an error, never "You're in"; a returning family whose sign-up record
+  // was lost reaches the founder.
+  assert(/if \(entry_funnel === 'herb_activity'\) \{\s+return json\(503,/.test(signup));
+  assert(signup.includes("if (entry_funnel === 'herb_activity' && newSignup === false && !signupEventSaved) {"));
   assertEquals(HERB_FUNNEL, 'herb_activity');
   // public.broadcast_audience builds every Friday audience from these two funnels only.
   const sql = await Deno.readTextFile(new URL('../../migrations/20261224033100_list_send_herb_activity.sql', import.meta.url));
