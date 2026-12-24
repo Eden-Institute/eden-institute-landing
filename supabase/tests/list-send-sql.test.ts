@@ -9,7 +9,7 @@ import { PGlite } from 'npm:@electric-sql/pglite@0.3.14';
 const MIGRATION = new URL('../migrations/20261223175054_list_send.sql', import.meta.url);
 // 2026-12-23: the herb activity migration replaces three of these functions, so every test below runs against the
 // functions as production has them now (its own tests: list-send-herb-sql.test.ts).
-const HERB_MIGRATION = new URL('../migrations/20261224033100_list_send_herb_activity.sql', import.meta.url);
+const HERB_MIGRATION = new URL('../migrations/20261224062100_list_send_herb_activity.sql', import.meta.url);
 const FOUNDER = 'founder@family.org';
 const TOPIC = 'topic-1';
 

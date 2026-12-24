@@ -9,7 +9,7 @@ import { assert, assertEquals } from 'https://deno.land/std@0.224.0/assert/mod.t
 import { PGlite } from 'npm:@electric-sql/pglite@0.3.14';
 
 const BASE = new URL('../migrations/20261223175054_list_send.sql', import.meta.url);
-const HERB = new URL('../migrations/20261224033100_list_send_herb_activity.sql', import.meta.url);
+const HERB = new URL('../migrations/20261224062100_list_send_herb_activity.sql', import.meta.url);
 const BLOCKED = new URL('../migrations/20261117152119_returning_families_get_their_series.sql', import.meta.url);
 const FOUNDER = 'founder@family.org';
 

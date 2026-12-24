@@ -104,7 +104,7 @@ Deno.test('the wiring: list-send signs the email\'s own list, and a herb sign-up
   assert(signup.includes("if (entry_funnel === 'herb_activity' && newSignup === false && !signupEventSaved) {"));
   assertEquals(HERB_FUNNEL, 'herb_activity');
   // public.broadcast_audience builds every Friday audience from these two funnels only.
-  const sql = await Deno.readTextFile(new URL('../../migrations/20261224033100_list_send_herb_activity.sql', import.meta.url));
+  const sql = await Deno.readTextFile(new URL('../../migrations/20261224062100_list_send_herb_activity.sql', import.meta.url));
   assert(sql.includes("w.entry_funnel::text = 'herb_activity'") && sql.includes("email_send_blocked(h.email, 'herb_activity', h.last_signup)"));
   assert(!/create or replace function public\.broadcast_audience/.test(sql));
   const stage = await Deno.readTextFile(new URL('./broadcast-stage-plan.ts', import.meta.url));
