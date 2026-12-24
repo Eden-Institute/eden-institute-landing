@@ -1,0 +1,82 @@
+---
+// /herb-activity/<plant>: one page per weekly herb activity, where the Monday email's button lands
+// (growth plan step 2 for the Biblically Rooted Nature Study group; Camila's go 2026-12-23).
+//
+// WHY A PAGE AND NOT THE PDF: some phone mail apps open links in their own little browser, which cannot show a PDF
+// and leaves a blank white screen (a Starter buyer, 2026-09-05). So the email links here, and this page offers
+// "open" and "or save it to your device", the free-week pattern (web/components/FreeWeekDownloads.astro; the
+// blank-screen note below is that component's, word for word).
+//
+// Words: the two paragraphs are that Monday's group post, approved by Camila 12/23 (supabase/functions/_shared/
+// herb-activity.ts). The files are email-tagged COPIES made by the NS lane (the approved Canva designs are untouched):
+// their button and QR go to /freebies with utm_source=email. noindex and unlinked: reached from the email.
+import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import HerbActivitySignup from "../../components/HerbActivitySignup.astro";
+import { HERB_OPEN_BUTTON, HERB_WEEKS, herbFilePath, herbSaveAs, herbSubject, type HerbWeek } from "../../../supabase/functions/_shared/herb-activity";
+import { NATURE_STUDY_GROUP_LABEL, NATURE_STUDY_GROUP_URL } from "@/lib/navLinks";
+
+export function getStaticPaths() {
+  return HERB_WEEKS.map((w) => ({ params: { plant: w.slug }, props: { w } }));
+}
+
+interface Props {
+  w: HerbWeek;
+}
+const { w } = Astro.props;
+const meta = {
+  title: `${herbSubject(w)} | The Eden Institute`,
+  description: w.need,
+  canonical: `https://edeninstitute.health/herb-activity/${w.slug}`,
+};
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={true}>
+  <main id="main">
+    <section class="pt-12 pb-8 md:pt-20 md:pb-10 px-6" style="background-color:hsl(var(--eden-cream))">
+      <div class="max-w-2xl mx-auto text-center">
+        <p class="font-accent text-sm tracking-[0.3em] uppercase mb-4" style="color:hsl(var(--eden-gold-ink))">Herb Activity</p>
+        <h1 class="font-serif text-4xl md:text-5xl font-bold leading-tight mb-6" style="color:hsl(var(--eden-bark))">{w.plant}</h1>
+        <div class="w-16 h-px mx-auto my-6" style="background-color:hsl(var(--eden-gold))"></div>
+        <p class="font-body text-lg text-muted-foreground leading-relaxed">{w.pages}</p>
+        <p class="font-body text-lg text-muted-foreground leading-relaxed mt-4">{w.need}</p>
+      </div>
+    </section>
+
+    <section class="py-10 px-6 bg-background">
+      <div class="max-w-xl mx-auto space-y-4">
+        <div class="p-5 rounded-sm border text-center" style="border-color:hsl(var(--eden-gold)/0.35);background-color:hsl(var(--eden-cream)/0.4)">
+          <a
+            href={herbFilePath(w)}
+            data-cta={`herb-activity-${w.slug}-open`}
+            class="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-sm font-body text-sm tracking-wide"
+            style="background-color:#2E3D32;color:#FAF8F3"
+          >{HERB_OPEN_BUTTON}</a>
+          <a
+            href={herbFilePath(w)}
+            download={herbSaveAs(w)}
+            data-cta={`herb-activity-${w.slug}-save`}
+            class="block mt-3 font-body text-sm underline underline-offset-4"
+            style="color:hsl(var(--eden-sage-ink))"
+          >or save it to your device</a>
+        </div>
+
+        <div class="p-5 rounded-sm" style="background-color:hsl(var(--eden-cream));border:1px solid hsl(var(--eden-gold))">
+          <p class="font-body text-sm leading-relaxed" style="color:hsl(var(--eden-bark))">
+            <strong>Seeing a blank white screen?</strong> That is your email app, not your files.
+            Some apps open links in a small built in browser that cannot display a PDF. Press and
+            hold the link instead of tapping it, choose Open in Safari or Open in Chrome, and it
+            will open properly.
+          </p>
+        </div>
+
+        <p class="font-body text-sm text-center pt-2">
+          <a href={NATURE_STUDY_GROUP_URL} data-cta={`herb-activity-${w.slug}-nature-study-group`} target="_blank" rel="noopener noreferrer" class="underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))">{NATURE_STUDY_GROUP_LABEL}</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="pb-14 px-6 bg-background">
+      <HerbActivitySignup placement="week" />
+    </section>
+  </main>
+</MarketingLayout>

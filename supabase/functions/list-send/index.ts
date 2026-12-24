@@ -8,6 +8,8 @@
 //   - The list is read the minute the email starts, so there is no segment to stage or refresh.
 //   - The unsubscribe link and the inbox one-click button are ours (list 'homeschool'), so leaving is
 //     saved in Postgres at once. Choices already made on Resend's topic page are still honored.
+//   - 2026-12-23: the weekly herb activity (audience + topic 'herb_activity') is a list of its own: read from its
+//     own sign-ups, signed with its own unsubscribe list, never a Friday audience (_shared/list-send-plan.ts).
 //   - Opens and clicks land in public.email_events under the email's campaign tag.
 //
 // Modes (POST JSON, service role only; verify_jwt pinned true in supabase/config.toml):
@@ -29,7 +31,8 @@ import { applyUnsub } from '../_shared/email-unsubscribe.ts';
 import { tagEmailHtml } from '../_shared/email-utm.ts';
 import { resolveFounderEmail } from '../_shared/founder-identity.ts';
 import {
-  batchKey, batchOutcome, broadcastClash, checkSendAt, fillName, isListAudience, isListTopic, leftoverProblem, sendTags, TOPIC_IDS, useOwnUnsubscribe,
+  audienceTopicProblem, batchKey, batchOutcome, broadcastClash, checkSendAt, fillName, HERB_AUDIENCE, isListAudience, isListTopic, leftoverProblem, listForAudience, sendTags, TOPIC_IDS,
+  useOwnUnsubscribe,
 } from '../_shared/list-send-plan.ts';
 import { isServiceRoleRequest, serviceRoleRequired } from '../_shared/require-service-role.ts';
 
@@ -86,7 +89,8 @@ const fingerprint = (subject: string, audience: string, topic: string, html: str
 /** One person's finished email. Throws rather than let a leftover placeholder reach a family. */
 async function render(s: ListSend, p: Person): Promise<Row> {
   const subject = fillName(s.subject, p.first_name, false);
-  const { html, headers } = await applyUnsub(useOwnUnsubscribe(fillName(s.html, p.first_name, true)), p.email, 'homeschool');
+  // 2026-12-23: signed with the email's OWN list (herb activity or homeschool), so its unsubscribe leaves only that one.
+  const { html, headers } = await applyUnsub(useOwnUnsubscribe(fillName(s.html, p.first_name, true)), p.email, listForAudience(s.audience));
   const problem = leftoverProblem(subject, html);
   if (problem) throw new Error(problem);
   return { from: FROM, to: [p.email], reply_to: REPLY_TO, subject, html, headers, tags: sendTags(s.campaign, s.content) };
@@ -279,8 +283,10 @@ Deno.serve(async (req: Request) => {
       const name = text('name', 120), subject = text('subject', 300), campaign = text('campaign', 120), content = text('content', 120);
       if (!name || !subject || !campaign || !content) return json({ error: 'name, subject, campaign and content required' }, 400);
       if (/—/.test(subject)) return json({ error: 'subject contains an em dash' }, 400);
-      if (!isListAudience(body.audience)) return json({ error: `audience must be one of ${BROADCAST_AUDIENCES.filter(isListAudience).join(', ')}` }, 400);
+      if (!isListAudience(body.audience)) return json({ error: `audience must be one of ${[...BROADCAST_AUDIENCES.filter(isListAudience), HERB_AUDIENCE].join(', ')}` }, 400);
       if (!isListTopic(body.topic)) return json({ error: `topic must be one of ${Object.keys(TOPIC_IDS).join(', ')}` }, 400);
+      const pairing = audienceTopicProblem(body.audience, body.topic);
+      if (pairing) return json({ error: pairing }, 400);
       const problem = checkBroadcastHtml(body.html);
       if (problem) return json({ error: problem }, 400);
       const html = tagEmailHtml(String(body.html), { medium: 'newsletter', content, campaign });

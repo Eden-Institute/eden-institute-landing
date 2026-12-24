@@ -15,6 +15,7 @@
 // pointing to the other band, and the retired card-deck sentence came out.
 
 import { BRAND, brandButton, emailShell, goldDivider, heading, p } from './nurture-email-templates.ts';
+import { HERB_GROUP_URL, HERB_OPEN_BUTTON, HERB_WELCOME, type HerbWeek, herbPageUrl, herbSubject } from './herb-activity.ts';
 
 const POSTAL_ROW = `<tr><td style="font-family:Georgia,serif;font-size:11px;color:${BRAND.footerOnForest};text-align:center;padding-top:6px;">Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043</td></tr>`;
 const UNSUB_ROW = `<tr><td style="text-align:center;padding-top:8px;"><a href="{{UNSUB_URL}}" style="font-family:Georgia,serif;font-size:11px;color:${BRAND.footerOnForest};text-decoration:underline;">Unsubscribe</a></td></tr>`;
@@ -199,4 +200,36 @@ ${brandButton('See where to start', 'https://edeninstitute.health/homeschool#cho
 ${p(`${link('Week 1 of both is free', FREEBIES_URL)}, if you would like to try before anything else.`)}
 ${closingBlock()}`;
   return { subject: `You are on the ${c.name} list`, html: magnetWrapper(body) };
+}
+
+// The weekly herb activity "You're in" note (2026-12-23, growth plan step 2 for the Biblically Rooted Nature Study
+// group). Words: Camila, Lane 2 tap 16:22, "Use as written" (_shared/herb-activity.ts holds them). Its own list:
+// resend-waitlist signs it with 'herb_activity', so its unsubscribe leaves only the Monday herb emails. The group
+// link is Facebook's, so it carries no UTM tags. No button: the first activity comes in Monday's email.
+export function buildHerbActivityWelcomeEmail(firstName: string): { subject: string; html: string } {
+  const body = `
+${p(`Hi ${firstName},`)}
+${p(HERB_WELCOME.thanks)}
+${p(`${HERB_WELCOME.groupLead} ${link(HERB_WELCOME.groupLink, HERB_GROUP_URL)}`)}
+<p style="font-family:Georgia,serif;font-size:16px;line-height:1.6;color:${BRAND.text};margin:24px 0 4px 0;">${HERB_WELCOME.closing}</p>
+<p style="font-family:Georgia,serif;font-size:16px;color:${BRAND.text};font-weight:bold;margin:0;">${HERB_WELCOME.name}</p>`;
+  return { subject: HERB_WELCOME.subject, html: magnetWrapper(body) };
+}
+
+// Each Monday's herb activity email, sent by list-send to audience 'herb_activity' (2026-12-23). Subject and layout
+// approved by Camila ("Use as written"): the opening and middle of that Monday's group post, word for word (the
+// post's "tell us in the comments" line left out), the button, then the group link. The button opens the week's PAGE,
+// never the file: some mail apps cannot show a PDF. This is a list email, so it carries list-send's unsubscribe
+// placeholder, which list-send signs for the 'herb_activity' list. Rendered into row files by
+// scripts/email_proofs/2026-12-23_herb_activity/render_herb_rows.ts (Biblical Herbalism folder).
+export function buildHerbActivityWeekEmail(w: HerbWeek): { subject: string; html: string } {
+  const body = `
+${p(w.opening)}
+${p(w.pages)}
+${p(w.need)}
+${brandButton(HERB_OPEN_BUTTON, herbPageUrl(w))}
+${p(`${HERB_WELCOME.groupLead} ${link(HERB_WELCOME.groupLink, HERB_GROUP_URL)}`)}
+<p style="font-family:Georgia,serif;font-size:16px;line-height:1.6;color:${BRAND.text};margin:24px 0 4px 0;">${HERB_WELCOME.closing}</p>
+<p style="font-family:Georgia,serif;font-size:16px;color:${BRAND.text};font-weight:bold;margin:0;">${HERB_WELCOME.name}</p>`;
+  return { subject: herbSubject(w), html: magnetWrapper(body).split('{{UNSUB_URL}}').join('{{{RESEND_UNSUBSCRIBE_URL}}}') };
 }

@@ -59,6 +59,8 @@ const NEEDS_BUILD_DATA = [
   "homeschool/[grade].astro",
   "learn/[slug].astro",
   "curriculum-finder/[slug].astro",
+  // 2026-12-23: takes its week from getStaticPaths (the twelve weekly herb activity pages).
+  "herb-activity/[plant].astro",
 ];
 
 /** Anything that would load or configure a third-party tag. */

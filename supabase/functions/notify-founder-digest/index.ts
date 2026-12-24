@@ -549,6 +549,13 @@ function magnetLabel(funnel: string, source: string): {
     // Every live Eden's Table sign-up lands here, so name what she asked for, in the Friday trends email's words.
     return { magnet: friendly(funnel, source), welcomeSubject: firstEmailSubject(source) };
   }
+  if (funnel === 'herb_activity') {
+    // 2026-12-23: the weekly herb activity email (its own list; never the Friday list).
+    return {
+      magnet: 'Weekly herb activity · Email sign-up',
+      welcomeSubject: "You're in: your herb activity comes Monday",
+    };
+  }
   if (funnel === 'podcast') {
     return {
       magnet: 'Tales & Table Talk · Podcast Waitlist',

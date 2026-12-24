@@ -27,6 +27,8 @@
  *                           is reached by signing up on /freebies, not by search
  *   /podcast              - the one address podcast hosts say on air (listener code), for listeners
  *                           not search, like the per-show pages in web/lib/podcastLinks.ts
+ *   /herb-activity, /herb-activity/<plant> - the weekly herb activity email sign-up and its twelve weekly
+ *                           pages (2026-12-23), link-only for now: reached from the group, /freebies and the email
  *   /404                  - the not-found page (dist/404.html), served with HTTP 404
  */
 import { WIRED_IS_PUBLIC } from "../../supabase/functions/_shared/wired-launch";

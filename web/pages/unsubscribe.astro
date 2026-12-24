@@ -113,7 +113,9 @@ const UNSUBSCRIBE_ENDPOINT = "https://noeqztssupewjidpvhar.supabase.co/functions
       var NAMES = {
         podcast_ttt: ["Tales & Table Talk", "Tales & Table Talk", "Tales & Table Talk"],
         podcast_ccp: ["Crunchy Christian Podcast", "Crunchy Christian Podcast", "Crunchy Christian Podcast"],
-        podcast: ["Camila's podcasts", "Tales & Table Talk and Crunchy Christian Podcast", "Tales & Table Talk or Crunchy Christian Podcast"]
+        podcast: ["Camila's podcasts", "Tales & Table Talk and Crunchy Christian Podcast", "Tales & Table Talk or Crunchy Christian Podcast"],
+        // 2026-12-23: the weekly herb activity list. Leaving it leaves only the Monday herb emails.
+        herb_activity: ["The Eden Institute", "weekly herb activity", "weekly herb activity"]
       };
       var names = Object.prototype.hasOwnProperty.call(NAMES, params.get("list")) ? NAMES[params.get("list")] : null;
       if (names) {

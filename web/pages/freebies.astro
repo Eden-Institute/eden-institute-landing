@@ -22,6 +22,7 @@
 import WiredCta from "../components/WiredCta.astro";
 import { FAMILY_QUOTES } from "../lib/familyQuotes";
 import { NATURE_STUDY_GROUP_LABEL, NATURE_STUDY_GROUP_URL } from "@/lib/navLinks";
+import HerbActivitySignup from "../components/HerbActivitySignup.astro";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 // Hero watermark: public domain botanical plate from Koehler's Medizinal-Pflanzen
 // (1887), desaturated to a sage wash and feathered at the edges, matching the
@@ -362,6 +363,11 @@ const freeDisclosure = disclosureFor(freeClips);
       <p class="font-body text-sm text-muted-foreground mt-3">
         <a href={NATURE_STUDY_GROUP_URL} data-cta="freebies-nature-study-group" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))">{NATURE_STUDY_GROUP_LABEL}</a>
       </p>
+      {/* 2026-12-23, growth plan step 2 (Camila: "/freebies + its own page"): the weekly herb activity email box.
+          Hidden until Mon 12/28 8 AM Central; see the component. A list of its own, never the Friday list. */}
+      <div class="mt-10">
+        <HerbActivitySignup placement="freebies" />
+      </div>
     </div>
   </section>
 
