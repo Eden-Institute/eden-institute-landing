@@ -95,7 +95,9 @@ import {
   buildFreeWeekLessonForPosition,
   FREE_WEEK_BAND_SPACED_POSITIONS,
   type FreeWeekPs,
+  buildFreeWeekOpenWeek1Email,
   buildFreeWeekPlanEmail,
+  freeWeekOpenWeek1EmailKey,
   buildFreeWeekStartWeekEmail,
   FREE_WEEK_START_WEEK_POSITION,
   FRESHSTART_2027,
@@ -1679,8 +1681,16 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
           continue;
         }
         // 2026-12-12: one plan email for everyone, replacing both arms of the 12/5 A/B (each arm near zero clicks).
-        built = buildFreeWeekPlanEmail(row.first_name, band, Date.now());
-        emailKey = `magnet_starter_v3_${band}`;
+        // 2026-12-28: a family with no email click to this band's Week 1 page gets its link instead of the $39 button.
+        // If the click record cannot be read, the usual plan email goes: a missing stat must not hold or fail a send.
+        const openedWeek1 = await clickedWeek1(email, band).catch((e) => {
+          console.error('drainMagnetQueue: Week 1 click check failed, sending the plan email', String(e));
+          return true;
+        });
+        built = openedWeek1
+          ? buildFreeWeekPlanEmail(row.first_name, band, Date.now())
+          : buildFreeWeekOpenWeek1Email(row.first_name, band, Date.now());
+        emailKey = openedWeek1 ? `magnet_starter_v3_${band}` : freeWeekOpenWeek1EmailKey(band);
       } else if (pos === FREE_WEEK_START_WEEK_POSITION) {
         // 2026-12-16 (Lane 1, founder "Build it + test-send"): the Day 30 "start week" note (position 16). 6 of the 7
         // purchases free-week families ever made came 36 to 118 days after sign-up, so one note meets them at a natural
@@ -1839,6 +1849,19 @@ async function ownsBandOrOnlineYear(email: string, band: 'sprouts' | 'seedlings'
     'online year license check',
   );
   return lic.length > 0;
+}
+
+// 2026-12-28 (Day 10 note): has this address ever clicked through to the band's Week 1 page from one of our emails?
+// Visits that start on the website carry no address, so "no" means "no email click", not "never saw it".
+async function clickedWeek1(email: string, band: 'sprouts' | 'seedlings'): Promise<boolean> {
+  const rows = rowsOrThrow(
+    await supabaseQuery(
+      `email_events?recipient=ilike.${encodeURIComponent(escapeLikePattern(email))}&event_type=eq.clicked` +
+        `&clicked_url=ilike.*/freebies/${band}-week-1*&select=id&limit=1`,
+    ),
+    `Week 1 click check (${band})`,
+  );
+  return rows.length > 0;
 }
 
 // 2026-12-16 (Day 30 note): any paid order of anything, our own test orders left out (orders.is_internal, one rule
