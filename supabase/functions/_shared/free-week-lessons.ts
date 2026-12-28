@@ -610,6 +610,58 @@ ${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;
   return { subject: 'Pick your Monday', html };
 }
 
+/** Engagement email_key of the Day 10 note for a family with no Week 1 click (dashboard label in EmailEngagementTab). */
+export function freeWeekOpenWeek1EmailKey(band: FreeWeekBand): string {
+  return `magnet_day10_week1_${band}`;
+}
+
+const WEEK1_PAGES: Record<FreeWeekBand, string> = {
+  sprouts: "the lavender story to read aloud, the Teacher's Guide and the notebook pages",
+  seedlings: "the elderberry Teacher's Guide, the notebook pages and a story to read aloud",
+};
+
+/**
+ * Day 10 (position 8) for a family who never clicked through to Week 1 from an email, 2026-12-28 (Lane 1, founder tap
+ * "Build it, send proof"). In the 60 days before, 213 families got the Day 10 Starter note and 128 of them (60%) had never
+ * clicked to Week 1, so it was asking them to buy week 2 of something they had not opened. One button, to Week 1; the
+ * Starter stays as one line, because a family can open Week 1 straight from the website, which no email click shows.
+ * For the same reason the note never says "you haven't opened it".
+ */
+export function buildFreeWeekOpenWeek1Email(rawFirstName: string | null, band: FreeWeekBand, nowMs: number): { subject: string; html: string } {
+  const name = BAND_NAME[band];
+  const week1 = `${SITE}/freebies/${band}-week-1?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=day_10_week1`;
+  const starter = withStarterPromo(`${SITE}${band === 'sprouts' ? '/starter' : '/starter/seedlings'}?utm_source=email&utm_medium=nurture&utm_campaign=free_week_1&utm_content=day_10_week1_ps`, nowMs);
+  const para = (t: string) =>
+    `<p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;margin:0 0 14px 0;">${t}</p>`;
+  const small = (t: string) =>
+    `<p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.5;color:#888888;margin:0 0 4px 0;">${t}</p>`;
+  const html = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="margin:0;padding:16px;background-color:#ffffff;">
+<div style="display:none;max-height:0;overflow:hidden;">Everything for your first week is on one page.</div>
+<div style="max-width:560px;">
+${para(freeWeekLessonGreeting(rawFirstName))}
+${para(escapeText(`If your free week of ${name} is still sitting in your inbox, that's okay. Here's the link again so you don't have to dig for it.`))}
+${para(escapeText(`Week 1 is ${WEEK1_PLANT[band]}. It's all on one page: ${WEEK1_PAGES[band]}. Open it on your phone or print it at home.`))}
+${para(escapeText("You don't have to plan the whole week. Pick a day and just do Monday's page. Every word you need is written out for you."))}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px 0;">
+<tr><td align="center" style="background-color:${BRAND.forest};border-radius:8px;">
+<a href="${week1.replace(/&/g, '&amp;')}" target="_blank" style="display:inline-block;background-color:${BRAND.forest};color:${BRAND.gold};font-family:Georgia,serif;font-size:16px;font-weight:bold;text-decoration:none;text-align:center;padding:14px 40px;border-radius:8px;line-height:24px;mso-line-height-rule:exactly;">Open Week 1</a>
+</td></tr>
+</table>
+${para('If something is getting in the way, hit reply and tell me. I read every one.')}
+${para('Camila')}
+${para(`P.S. Already did ${WEEK1_PLANT[band]} week? Next is ${WEEK2_PLANT[band]}. <a href="${starter.replace(/&/g, '&amp;')}" target="_blank" style="color:${BRAND.forest};text-decoration:underline;">Weeks 1 to 9 are a $39 download</a>.`)}
+<div style="border-top:1px solid #eeeeee;margin:28px 0 12px 0;"></div>
+${small(FREE_WEEK_AFFILIATE_FOOTER)}
+${small('You&rsquo;re receiving this because you requested a free week of Eden&rsquo;s Table from The Eden Institute.')}
+${small('Rooted in Faith Ventures LLC &middot; 303 Holly Cir, Unit 3262, Clarksville, TN 37043')}
+${small('<a href="{{UNSUB_URL}}" style="color:#888888;text-decoration:underline;">Unsubscribe</a>')}
+</div>
+</body></html>`;
+  return { subject: "Here's your free week again", html };
+}
+
 /** Engagement email_key of the Day 30 note (Resend tag; dashboard label in EmailEngagementTab). */
 export function freeWeekStartWeekEmailKey(band: FreeWeekBand): string {
   return `magnet_startweek_${band}`;

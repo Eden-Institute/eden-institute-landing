@@ -22,7 +22,9 @@ import {
   MAGNET_DRAIN_ORDER,
   freeWeekLessonPsUrl,
   esaWindowOpen,
+  buildFreeWeekOpenWeek1Email,
   buildFreeWeekPlanEmail,
+  freeWeekOpenWeek1EmailKey,
   finishFridayLabel,
   freeWeekLessonPs,
   freeWeekLesson5Next,
@@ -237,6 +239,27 @@ Deno.test('Day 10 plan: start Monday, both finish Fridays, one button, no dash',
     const nov = buildFreeWeekPlanEmail('Camila', band, at(2027, 11, 3)).html;
     assert(!nov.includes('finish on'), 'no finish date through Christmas');
   }
+});
+
+Deno.test('Day 10 without a Week 1 click: the button opens Week 1, the Starter is one P.S. line', () => {
+  for (const band of BANDS) {
+    const { subject, html } = buildFreeWeekOpenWeek1Email('Friend', band, at(2027, 1, 20));
+    assertEquals(subject, "Here's your free week again");
+    assertStringIncludes(html, 'Hi there,');
+    const links = [...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    assertEquals(links.length, 4); // button, P.S., affiliate footer line, unsubscribe
+    assertStringIncludes(links[0], `/freebies/${band}-week-1?`);
+    assertStringIncludes(links[0], 'utm_content=day_10_week1');
+    assertStringIncludes(links[1], band === 'sprouts' ? '/starter?' : '/starter/seedlings?');
+    assert(!links[1].includes('promo='), 'no code after Dec 31');
+    assert(!/—|&mdash;|–|undefined|\$\{/.test(html));
+    assert(!/haven.t opened|didn.t open/i.test(html), 'never claims she did not open it');
+  }
+  assertEquals(freeWeekOpenWeek1EmailKey('sprouts'), 'magnet_day10_week1_sprouts');
+  const drain = Deno.readTextFileSync(new URL('../nurture-emails/index.ts', import.meta.url));
+  const pos8 = drain.slice(drain.indexOf('} else if (pos === 8) {'), drain.indexOf('} else if (pos === FREE_WEEK_START_WEEK_POSITION) {'));
+  assert(pos8.indexOf('ownsBandOrOnlineYear(') < pos8.indexOf('clickedWeek1('), 'owners are skipped first');
+  assertStringIncludes(pos8, 'return true;');
 });
 
 Deno.test('no em dash (U+2014) anywhere, in any band, lesson or fallback greeting', () => {
