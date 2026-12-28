@@ -90,6 +90,8 @@ export const BOOK_RECEIPT_NAMES: Record<string, string> = {
   bte_paperback_digital: 'Back to Eden: A Biblical Foundation for Herbal Healing, digital edition (PDF)',
   bte_study_journal_digital: 'Back to Eden: Study & Journal Edition, digital (PDF)',
   bte_study_guide_digital: 'Back to Eden: Study Guide, digital (PDF)',
+  ubd_paperback_print: 'Unschooled by Design: How to Build an Education Around the Child God Gave You, paperback (printed to order)',
+  ubd_paperback_digital: 'Unschooled by Design: How to Build an Education Around the Child God Gave You, digital edition (PDF)',
 };
 
 /** The label stored on orders.product_label for a Starter Unit purchase. */

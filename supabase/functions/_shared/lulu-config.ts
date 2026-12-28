@@ -37,8 +37,11 @@ export const LULU_BOOK_KEYS: readonly LuluBookKey[] = ['tg', 'nb', 'ra', 'pb', '
 // 'bte' is Camila's book Back to Eden (2026-09-25). Not a curriculum band: it has
 // its own customer wording everywhere a band name would appear (see isBookBand).
 // Kept short and lower-case so it fits the external_id pattern below.
-export type LuluBand = 'sprouts' | 'seedlings' | 'bte';
-export const LULU_BANDS: readonly LuluBand[] = ['sprouts', 'seedlings', 'bte'];
+// 'ubd' is her second book, Unschooled by Design (2026-12-28). A band of its own, not
+// a new key under 'bte': printableProblems checks every book of a band, so a 'bte' row
+// with no print files yet would stop all Back to Eden print sales.
+export type LuluBand = 'sprouts' | 'seedlings' | 'bte' | 'ubd';
+export const LULU_BANDS: readonly LuluBand[] = ['sprouts', 'seedlings', 'bte', 'ubd'];
 export const DEFAULT_LULU_BAND: LuluBand = 'sprouts';
 
 /** Customer-facing band facts, used by emails, receipts and the storefront. */
@@ -46,16 +49,17 @@ export const LULU_BAND_INFO: Record<LuluBand, { bandName: string; grades: string
   sprouts: { bandName: 'Sprouts', grades: 'K-2' },
   seedlings: { bandName: 'Seedlings', grades: '3-5' },
   bte: { bandName: 'Back to Eden', grades: '' },
+  ubd: { bandName: 'Unschooled by Design', grades: '' },
 };
 
 /** Read a stored or requested band. Anything unknown, null or absent is Sprouts. */
 export function normalizeLuluBand(raw: unknown): LuluBand {
-  return raw === 'seedlings' ? 'seedlings' : raw === 'bte' ? 'bte' : 'sprouts';
+  return raw === 'seedlings' ? 'seedlings' : raw === 'bte' ? 'bte' : raw === 'ubd' ? 'ubd' : 'sprouts';
 }
 
-/** True for the Back to Eden book, whose messages, receipts and pages are not curriculum wording. */
+/** True for Camila's own books, whose messages, receipts and pages are not curriculum wording. */
 export function isBookBand(band: LuluBand): boolean {
-  return band === 'bte';
+  return band === 'bte' || band === 'ubd';
 }
 
 export interface LuluBook {
@@ -105,6 +109,10 @@ const PACKAGE_A5_PERFECT_BOUND = '0583X0827.FC.STD.PB.080CW444.MXX';
 //   0850X1100.FC.STD.CO.060UW444.MXX   $6.95 + $0.0562/page  384 pp = $28.53, 266 pp = $21.90
 const PACKAGE_BTE_PAPERBACK = '0600X0900.BW.STD.PB.060UW444.MXX';
 const PACKAGE_BTE_COIL = '0850X1100.FC.STD.CO.060UW444.MXX';
+// Unschooled by Design: same specs as the Back to Eden paperback (6x9, black and white, 60#
+// white uncoated, perfect bound, matte), so the same package. INFERRED from the specs on
+// 2026-12-28; Lulu's file validation has to confirm it before the book goes on sale.
+const PACKAGE_UBD_PAPERBACK = PACKAGE_BTE_PAPERBACK;
 
 // ─── SEEDLINGS PAGE COUNTS: the ONE place to change them ─────────────────────
 // Founder decision 2026-09-23: the Seedlings set prints on the SAME packages as
@@ -186,6 +194,14 @@ export const LULU_BOOKS: LuluBook[] = [
     title: 'Back to Eden: Study Guide',
     podPackageId: PACKAGE_BTE_COIL,
     pageCount: 266,
+  },
+  // Unschooled by Design. 274 pages, the 2026-12-21 print interior.
+  {
+    band: 'ubd',
+    key: 'pb',
+    title: 'Unschooled by Design: How to Build an Education Around the Child God Gave You',
+    podPackageId: PACKAGE_UBD_PAPERBACK,
+    pageCount: 274,
   },
 ];
 
@@ -304,6 +320,14 @@ export const LULU_PRODUCTS: LuluProduct[] = [
     books: ['sg'],
     maxQtyPerOrder: 10,
   },
+  // Unschooled by Design (2026-12-28): its own order, its own switch (UBD_SHOP_LIVE).
+  {
+    sku: 'ubd_paperback_print',
+    band: 'ubd',
+    name: 'Unschooled by Design, Paperback',
+    books: ['pb'],
+    maxQtyPerOrder: 10,
+  },
 ];
 
 export function luluProductBySku(sku: string): LuluProduct | undefined {
@@ -354,7 +378,9 @@ export function checkCartBands(skus: string[], opts: { requireSetForAddOns?: boo
       return {
         ok: false,
         code: 'PRINT_MIXED_BANDS',
-        error: 'The Sprouts and Seedlings sets check out separately, or together as the both-years bundle.',
+        error: bands.includes('ubd')
+          ? 'Unschooled by Design checks out on its own. Please order it separately.'
+          : 'The Sprouts and Seedlings sets check out separately, or together as the both-years bundle.',
       };
     }
   }

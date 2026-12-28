@@ -3,6 +3,7 @@
 // _shared/nurture-email-templates.ts; that duplicate has been removed so
 // _shared is the single source of truth for these templates.
 import { buildQuizEmail1 } from '../_shared/lead-track-templates.ts';
+import { ubdShopLive } from '../_shared/book-shop.ts';
 import { buildBackToEdenChapter1Email, buildBandWaitlistEmail, buildHerbActivityWelcomeEmail, buildUnschooledIntroEmail, buildHomeschoolEmail, buildSeedlingsMagnetEmail, buildSproutsMagnetEmail } from '../_shared/welcome-email-templates.ts';
 import { ADVENT_SOURCE, buildAdventConfirmEmail } from '../_shared/advent-email.ts';
 import { bandFromSource, buildBandWaitlistRow } from '../_shared/band-waitlist.ts';
@@ -933,7 +934,7 @@ Deno.serve(async (req) => {
       } else if (source === 'unschooled_intro') {
         // 2026-11-28: free Introduction of Unschooled by Design from /unschooled-by-design. The source
         // is also the book's launch-day list. No follow-up track (fewer, better email).
-        emailContent = buildUnschooledIntroEmail(firstNameHtml);
+        emailContent = buildUnschooledIntroEmail(firstNameHtml, { onSale: ubdShopLive() });
         welcomeKey = 'unschooled_intro';
       } else if (waitlistBand) {
         // 'cultivators_waitlist' / 'practitioners_waitlist' (2026-09-24). These used

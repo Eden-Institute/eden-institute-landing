@@ -154,15 +154,18 @@ ${closingBlock()}`;
 // shows a blank screen in mail-app browsers). The same sign-up is the book's launch-day list, so the
 // email promises only that: one email the day the book is ready. Not on sale yet: no price, no date
 // beyond 2027. The notebook lines are the approved Introduction's own.
-export function buildUnschooledIntroEmail(firstName: string): { subject: string; html: string } {
+/** `onSale` (UBD_SHOP_LIVE, 2026-12-28): from launch day the last section says the book is ready. */
+export function buildUnschooledIntroEmail(firstName: string, opts: { onSale?: boolean } = {}): { subject: string; html: string } {
   const body = `
 ${preheader('Your child was not made to fit a curriculum. Here is where the book begins.')}
 ${p(`Hi ${firstName},`)}
 ${p('Thank you for asking for this. The Introduction to <em>Unschooled by Design</em> is ready for you: Starting With the Child. It walks through the four steps the whole book is built on, so grab a notebook. You are going to want to write some things down about your kids.')}
 ${brandButton('READ THE INTRODUCTION', 'https://edeninstitute.health/unschooled-by-design/introduction')}
 ${goldDivider()}
-${heading('WHEN THE BOOK IS READY')}
-${p(`The whole book comes out in 2027, as a paperback and as a PDF, sold only on our site. You are on the list now, so I will email you the day it is ready. Until then, ${link('here is what is inside', 'https://edeninstitute.health/unschooled-by-design')}.`)}
+${heading(opts.onSale ? 'THE BOOK IS READY' : 'WHEN THE BOOK IS READY')}
+${opts.onSale
+    ? p(`The whole book is ready, as a paperback and as a PDF, sold only on our site. ${link('Here is what is inside', 'https://edeninstitute.health/unschooled-by-design')}.`)
+    : p(`The whole book comes out in 2027, as a paperback and as a PDF, sold only on our site. You are on the list now, so I will email you the day it is ready. Until then, ${link('here is what is inside', 'https://edeninstitute.health/unschooled-by-design')}.`)}
 ${closingBlock()}`;
   return { subject: 'Your free Introduction to Unschooled by Design', html: magnetWrapper(body) };
 }

@@ -109,6 +109,13 @@ function printBandName(order: OrderRow): string {
 function isBookOrder(order: OrderRow): boolean {
   return isBookBand(printBandForOrder(order));
 }
+/** Which of her books: 'Back to Eden' or, since 2026-12-28, 'Unschooled by Design'. */
+function bookTitle(order: OrderRow): string {
+  return printBandNameForOrder(order);
+}
+function isBackToEden(order: OrderRow): boolean {
+  return printBandForOrder(order) === 'bte';
+}
 
 /**
  * (2026-11-18) A box holding only extra Student Notebooks, with no Teacher's Guide in it. lookup_key is the
@@ -135,11 +142,11 @@ export function partOfOrderNote(order: OrderRow): string {
 // Same facts as the curriculum emails (48-hour pause, tracking on ship, about two
 // to three weeks), none of the curriculum words. Founder to review the voice.
 function buildBookOrderConfirmationEmail(order: OrderRow, receipt: Receipt | null): { subject: string; html: string } {
-  const item = order.product_label ? escapeHtml(order.product_label) : 'your copy of Back to Eden';
+  const item = order.product_label ? escapeHtml(order.product_label) : `your copy of ${bookTitle(order)}`;
   const amount = money(order.amount_total_cents);
   const body =
     p(`Hi ${firstName(order)},`) +
-    p(`Thank you so much!! Your order is in, and your copy of <em>Back to Eden</em> is about to be printed just for you.`) +
+    p(`Thank you so much!! Your order is in, and your copy of <em>${bookTitle(order)}</em> is about to be printed just for you.`) +
     heading('Your order') +
     (order.order_number
       ? p(`Order number: <strong>${order.order_number}</strong><br>`
@@ -152,13 +159,13 @@ function buildBookOrderConfirmationEmail(order: OrderRow, receipt: Receipt | nul
       + `fix it or refund you in full. Once printing starts it cannot be changed.`) +
     p(`After that your book prints, gets packed and goes in the mail, and you will get an email from me with tracking `
       + `the day it ships. Plan on about two to three weeks from today to your door.`) +
-    p(`This book is where everything I teach began. I am so glad it is coming to you.`) +
+    p(`${isBackToEden(order) ? 'This book is where everything I teach began. ' : ''}I am so glad it is coming to you.`) +
     signature();
-  return { subject: `Your copy of Back to Eden is ordered${order.order_number ? ` (${order.order_number})` : ''}`, html: emailWrapperTransactional(body, 'order') };
+  return { subject: `Your copy of ${bookTitle(order)} is ordered${order.order_number ? ` (${order.order_number})` : ''}`, html: emailWrapperTransactional(body, 'order') };
 }
 
 function buildBookShippedEmail(order: OrderRow): { subject: string; html: string } {
-  const item = order.product_label ? order.product_label : 'Back to Eden';
+  const item = order.product_label ? order.product_label : bookTitle(order);
   const { carrier, code, link } = trackingBits(order);
   const body =
     p(`Hi ${firstName(order)},`) +
@@ -172,11 +179,11 @@ function buildBookShippedEmail(order: OrderRow): { subject: string; html: string
     p(`Mail usually takes a week or two.`) +
     (order.order_number ? p(`Order number: ${order.order_number}`) : '') +
     signature();
-  return { subject: `Your copy of Back to Eden shipped`, html: emailWrapperTransactional(body, 'order') };
+  return { subject: `Your copy of ${bookTitle(order)} shipped`, html: emailWrapperTransactional(body, 'order') };
 }
 
 function buildBookDeliveredEmail(order: OrderRow): { subject: string; html: string } {
-  const item = order.product_label ? order.product_label : 'Back to Eden';
+  const item = order.product_label ? order.product_label : bookTitle(order);
   const body =
     p(`Hi ${firstName(order)},`) +
     p(`Your <strong>${escapeHtml(item)}</strong> was delivered today!`) +
@@ -184,9 +191,9 @@ function buildBookDeliveredEmail(order: OrderRow): { subject: string; html: stri
       + `and anywhere else the mail carrier likes to hide things. Still nothing? Reply to this email and we `
       + `will sort it out together.`) +
     p(`If it arrived bent, misprinted or damaged, send me a photo today and I will replace it, no charge.`) +
-    p(`Grab a cup of tea and start with the Introduction. I hope it changes the way you see.`) +
+    p(`Grab a cup of tea and start with the Introduction.${isBackToEden(order) ? ' I hope it changes the way you see.' : ''}`) +
     signature();
-  return { subject: `Your copy of Back to Eden is here`, html: emailWrapperTransactional(body, 'order') };
+  return { subject: `Your copy of ${bookTitle(order)} is here`, html: emailWrapperTransactional(body, 'order') };
 }
 
 // ── Print-on-demand order emails ─────────────────────────────────────────────
@@ -425,11 +432,11 @@ export function orderSmsText(templateKey: string, order: OrderRow): string {
   if (isBookOrder(order)) {
     switch (templateKey) {
       case 'order_received_sms':
-        return `Thank you for your Back to Eden order from The Eden Institute!${ref} Your payment went through today. Your book prints in ${PRINT_CANCEL_HOURS} hours; reply to your confirmation email before then to change anything. I will text you when it ships. Reply STOP to opt out.`;
+        return `Thank you for your ${bookTitle(order)} order from The Eden Institute!${ref} Your payment went through today. Your book prints in ${PRINT_CANCEL_HOURS} hours; reply to your confirmation email before then to change anything. I will text you when it ships. Reply STOP to opt out.`;
       case 'shipped_sms':
-        return `Your copy of Back to Eden from The Eden Institute shipped today${carrier !== 'the carrier' ? ` with ${carrier}` : ''}!${link ? ` Track it: ${link}` : ''}${code ? ` (tracking ${code})` : ''} Reply STOP to opt out.`;
+        return `Your copy of ${bookTitle(order)} from The Eden Institute shipped today${carrier !== 'the carrier' ? ` with ${carrier}` : ''}!${link ? ` Track it: ${link}` : ''}${code ? ` (tracking ${code})` : ''} Reply STOP to opt out.`;
       case 'delivered_sms':
-        return `Your copy of Back to Eden from The Eden Institute was delivered today! Anything wrong with it, reply to your confirmation email and I will make it right. Reply STOP to opt out.`;
+        return `Your copy of ${bookTitle(order)} from The Eden Institute was delivered today! Anything wrong with it, reply to your confirmation email and I will make it right. Reply STOP to opt out.`;
     }
   }
   switch (templateKey) {

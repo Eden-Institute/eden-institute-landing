@@ -55,10 +55,15 @@ const ACTIONS: Record<string, Req> = {
   "paperback-digital": { kind: "digital", sku: "bte_paperback_digital", value: 14.99 },
   "study-journal-digital": { kind: "digital", sku: "bte_study_journal_digital", value: 29 },
   "study-guide-digital": { kind: "digital", sku: "bte_study_guide_digital", value: 19 },
+  // Unschooled by Design (/unschooled-by-design, 2026-12-28). The print value is the price alone
+  // until its shipping is set (print-pricing.ts).
+  "ubd-paperback-print": { kind: "print", items: [{ sku: "ubd_paperback_print", qty: 1 }], value: 24.99 },
+  "ubd-paperback-digital": { kind: "digital", sku: "ubd_paperback_digital", value: 14.99 },
 };
 
 const FRIENDLY: Record<string, string> = {
   BOOK_SHOP_NOT_LIVE: "Back to Eden is not quite open for orders yet. Please check back very soon.",
+  UBD_SHOP_NOT_LIVE: "Unschooled by Design is not quite open for orders yet. Please check back very soon.",
   PRINT_SHOP_NOT_LIVE: "Printed orders are paused for a moment. Please email hello@edeninstitute.health and I will get your order in.",
   PRINT_SHOP_NOT_CONFIGURED: "This edition is not quite ready to order. Please check back soon, or choose another format.",
   BOOK_NOT_CONFIGURED: "This edition is not quite ready to order. Please check back soon, or choose another format.",

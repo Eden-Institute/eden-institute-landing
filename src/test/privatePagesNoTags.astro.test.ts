@@ -36,6 +36,7 @@ const PRIVATE_PAGES = [
   "unsubscribe.astro",
   "preorder-response.astro",
   "back-to-eden/download.astro",
+  "unschooled-by-design/download.astro",
   "answer.astro",
   "wired/results.astro",
   "wired/teen.astro",
@@ -241,7 +242,7 @@ describe("the store badge is only on public pages", () => {
   });
 
   it("is off on every thank-you page and on the shop pages", () => {
-    for (const page of ["starter/thank-you.astro", "starter/seedlings/thank-you.astro", "books/thank-you.astro", "back-to-eden/thank-you.astro"]) {
+    for (const page of ["starter/thank-you.astro", "starter/seedlings/thank-you.astro", "books/thank-you.astro", "back-to-eden/thank-you.astro", "unschooled-by-design/thank-you.astro"]) {
       expect(siteAnalyticsProps(rendered.get(page) as string), page).toContain('"storeBadge":[0,false]');
     }
     for (const page of ["books.astro", "back-to-eden.astro", "index.astro"]) {

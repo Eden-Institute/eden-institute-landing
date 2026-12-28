@@ -98,7 +98,7 @@ Deno.test('curriculum messages are unchanged by the book branch', () => {
 });
 
 Deno.test('digital catalogue, receipts and tokens', () => {
-  assertEquals(Object.keys(BOOK_DIGITAL).length, 3);
+  assertEquals(Object.values(BOOK_DIGITAL).filter((b) => b.line === 'bte').length, 3);
   for (const b of Object.values(BOOK_DIGITAL)) {
     assertEquals(b.lookupKey, b.sku);
     assert(BOOK_RECEIPT_NAMES[b.sku], `receipt name for ${b.sku}`);

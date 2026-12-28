@@ -93,6 +93,8 @@ Deno.test('excluded: files, unsubscribe, thank-you, session_id, t= token, legal,
     'https://edeninstitute.health/terms',
     'https://edeninstitute.health/starter/downloads?t=tok',
     'https://edeninstitute.health/back-to-eden/download?t=tok',
+    'https://edeninstitute.health/unschooled-by-design/download?t=tok',
+    'https://edeninstitute.health/unschooled-by-design/download',
     'https://edeninstitute.health/guide/frozen-knot?access=a.b',
   ];
   for (const u of untouched) assertEquals(tagEmailUrl(u, TAG), u, u);

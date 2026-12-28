@@ -68,7 +68,11 @@ function longDate(iso: string): string {
   return new Date(iso).toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/Chicago" });
 }
 
-export default function BookThankYou({ mode }: { mode: "session" | "token" }) {
+/** Which of Camila's books this page belongs to (Unschooled by Design added 2026-12-28). */
+const TITLES = { bte: "Back to Eden", ubd: "Unschooled by Design" } as const;
+
+export default function BookThankYou({ mode, book = "bte" }: { mode: "session" | "token"; book?: keyof typeof TITLES }) {
+  const eyebrow = TITLES[book];
   const [state, setState] = useState<State>({ kind: "loading" });
   const [kind, setKind] = useState<"print" | "digital">("digital");
 
@@ -166,7 +170,7 @@ export default function BookThankYou({ mode }: { mode: "session" | "token" }) {
   if (state.kind === "loading") {
     return (
       <>
-        <Header eyebrow="Back to Eden" title="Thank you!" sub={kind === "print" ? "Finding your order..." : "Getting your book ready..."} />
+        <Header eyebrow={eyebrow} title="Thank you!" sub={kind === "print" ? "Finding your order..." : "Getting your book ready..."} />
         <p className="text-center font-body text-muted-foreground" role="status">One moment.</p>
       </>
     );
@@ -175,7 +179,7 @@ export default function BookThankYou({ mode }: { mode: "session" | "token" }) {
   if (state.kind === "error") {
     return (
       <>
-        <Header eyebrow="Back to Eden" title={mode === "token" ? "Your download" : "Thank you!"} sub="" />
+        <Header eyebrow={eyebrow} title={mode === "token" ? "Your download" : "Thank you!"} sub="" />
         <Card><p className="font-body" style={BARK} role="alert">{state.message}</p></Card>
       </>
     );
@@ -185,14 +189,14 @@ export default function BookThankYou({ mode }: { mode: "session" | "token" }) {
     const d = state.data;
     return (
       <>
-        <Header eyebrow="Back to Eden" title={mode === "token" ? "Your download" : "Thank you!"} sub={`${d.title}. ${d.pages} pages, yours to keep.`} />
+        <Header eyebrow={eyebrow} title={mode === "token" ? "Your download" : "Thank you!"} sub={`${d.title}. ${d.pages} pages, yours to keep.`} />
         <Card>
           <a
             href={d.url}
             rel="noreferrer"
             onClick={(e) => e.stopPropagation()}
             onAuxClick={(e) => e.stopPropagation()}
-            data-cta="bte-download"
+            data-cta={`${book}-download`}
             className="flex items-center justify-center w-full font-accent text-sm tracking-[0.2em] uppercase font-bold px-6 py-4 rounded-md border-2"
             style={{ borderColor: FOREST, color: FOREST }}
           >
@@ -216,7 +220,7 @@ export default function BookThankYou({ mode }: { mode: "session" | "token" }) {
   return (
     <>
       <Header
-        eyebrow="Back to Eden"
+        eyebrow={eyebrow}
         title={cancelled ? "This order was cancelled" : "Thank you, your order is in!"}
         sub={cancelled ? "If that is a surprise, email hello@edeninstitute.health and I will sort it out." : "Your copy is printed just for you and mailed with tracking."}
       />

@@ -113,6 +113,8 @@ describe("BookCheckoutController (Back to Eden)", () => {
   it.each([
     ["paperback-print", { print_shop: true, items: [{ sku: "bte_paperback_print", qty: 1 }] }],
     ["paperback-digital", { book_digital: true, sku: "bte_paperback_digital" }],
+    ["ubd-paperback-print", { print_shop: true, items: [{ sku: "ubd_paperback_print", qty: 1 }] }],
+    ["ubd-paperback-digital", { book_digital: true, sku: "ubd_paperback_digital" }],
   ])("%s opens our email step first, and sends the email once it is given", async (buy, expected) => {
     mountPage(buy);
     fireEvent.click(document.querySelector(`[data-book-buy="${buy}"]`)!);

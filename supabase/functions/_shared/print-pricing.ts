@@ -165,6 +165,9 @@ export const SHIPPING_RULES: Record<string, ShippingRule> = {
   bte_paperback_print: { baseCents: 800, perExtraCents: 125, rank: 1 },
   bte_study_guide_print: { baseCents: 1000, perExtraCents: 250, rank: 1 },
   bte_study_journal_print: { baseCents: 1000, perExtraCents: 250, rank: 1 },
+  // ubd_paperback_print (Unschooled by Design) is left out ON PURPOSE: Camila has not set
+  // its shipping yet (2026-12-28). With no rule printShippingCents returns null and
+  // create-checkout refuses the sale. Add the rule here once she decides.
 };
 
 /** Added when a curriculum parcel is too heavy for MAIL (it ships GROUND_HD). */
@@ -237,6 +240,7 @@ export const BOOK_PAGE_EQUIV: Record<string, number> = {
   bte_paperback_print: 186 * ((6 * 9) / (8.5 * 11)),
   bte_study_guide_print: 266,
   bte_study_journal_print: 384,
+  ubd_paperback_print: 274 * ((6 * 9) / (8.5 * 11)),
 };
 export const BOOK_MAIL_PAGE_LIMIT = 2000;
 
