@@ -70,8 +70,7 @@ describe("once it is on", () => {
     expect(JSON.stringify(UBD_SHOP)).not.toContain("—");
   });
 
-  it("cannot be switched on before the shipping is decided", () => {
-    if (UBD_BUY_LIVE) expect(ubdShippingLine()).toMatch(/^\+ \$\d/);
-    else expect(ubdShippingLine()).toBeNull();
+  it("shows the shipping that checkout charges", () => {
+    expect(ubdShippingLine()).toBe("+ $8 shipping");
   });
 });

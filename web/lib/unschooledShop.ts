@@ -63,7 +63,7 @@ export const UBD_INTRO_ATTRS_LIVE = {
   "data-waitlist-success-subtitle": "The Introduction is on its way now.",
 } as const;
 
-/** "+ $X shipping", as Back to Eden shows it. Null until the book has a shipping rule (print-pricing.ts). */
+/** "+ $X shipping", as Back to Eden shows it. Null only if its shipping rule (print-pricing.ts) is gone. */
 export function ubdShippingLine(): string | null {
   const cents = printShippingCents([{ sku: "ubd_paperback_print", qty: 1 }]);
   return cents == null ? null : `+ $${(cents / 100).toFixed(2).replace(/\.00$/, "")} shipping`;

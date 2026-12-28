@@ -33,14 +33,14 @@ async function fresh(line = LIVE_LINE) {
 }
 const t = (name: string, fn: () => Promise<void>) => Deno.test({ name, fn, sanitizeOps: false, sanitizeResources: false });
 
-t('adds the book switched off, with no shipping and no files, and leaves Back to Eden as it was', async () => {
+t('adds the book switched off, with $8 shipping and no files, and leaves Back to Eden as it was', async () => {
   const pg = await fresh();
   const bte = () => pg.query("select * from products where sku like 'bte%' order by sku").then((r) => r.rows);
   const before = await bte();
   await pg.exec(await Deno.readTextFile(UBD));
   assertEquals(await bte(), before);
   const p = (await pg.query("select * from products where sku = 'ubd_paperback_print'")).rows[0] as Record<string, unknown>;
-  assertEquals([p.active, p.shipping_tier_cents, p.retail_price_cents, p.is_preorder, p.stripe_lookup_key], [false, null, 2499, false, 'ubd_paperback_print']);
+  assertEquals([p.active, p.shipping_tier_cents, p.retail_price_cents, p.is_preorder, p.stripe_retail_price_id, p.stripe_lookup_key], [false, 800, 2499, false, null, 'ubd_paperback_print']);
   const l = (await pg.query("select * from lulu_printables where band = 'ubd'")).rows as Record<string, unknown>[];
   assertEquals(l.map((r) => [r.book_key, r.page_count, r.interior_url, r.cover_url]), [['pb', 274, null, null]]);
 });

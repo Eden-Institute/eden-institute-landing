@@ -41,9 +41,8 @@ Deno.test('with no print files it is refused, and Back to Eden still prints', ()
   assertEquals(printableProblems('ubd', bteRows), ['ubd/pb: no lulu_printables row']);
 });
 
-Deno.test('no shipping is set, so there is no shipping amount to charge (checkout refuses)', () => {
-  // When Camila sets it, add the rule to SHIPPING_RULES and put her figure here.
-  assertEquals(printShippingCents([{ sku: SKU, qty: 1 }]), null);
+Deno.test('shipping is $8, then $1.25 for each extra copy, and Back to Eden is unchanged', () => {
+  assertEquals([1, 2, 5, 10].map((qty) => printShippingCents([{ sku: SKU, qty }])), [800, 925, 1300, 1925]);
   assertFalse(likelyNeedsGround([{ sku: SKU, qty: 10 }]));
   assertEquals(printShippingCents([{ sku: 'bte_paperback_print', qty: 1 }]), 800);
   assertEquals(printShippingCents([{ sku: 'bte_paperback_print', qty: 3 }]), 1050);

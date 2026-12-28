@@ -165,9 +165,10 @@ export const SHIPPING_RULES: Record<string, ShippingRule> = {
   bte_paperback_print: { baseCents: 800, perExtraCents: 125, rank: 1 },
   bte_study_guide_print: { baseCents: 1000, perExtraCents: 250, rank: 1 },
   bte_study_journal_print: { baseCents: 1000, perExtraCents: 250, rank: 1 },
-  // ubd_paperback_print (Unschooled by Design) is left out ON PURPOSE: Camila has not set
-  // its shipping yet (2026-12-28). With no rule printShippingCents returns null and
-  // create-checkout refuses the sale. Add the rule here once she decides.
+  // Unschooled by Design: the Back to Eden paperback's shipping (Camila's tap, 2026-12-28).
+  // Not in the 837 quoted carts: INFERRED to cost the same (every Back to Eden title quoted
+  // $5.69 for one copy, the 384-page one included). Get Lulu's quote before it goes on sale.
+  ubd_paperback_print: { baseCents: 800, perExtraCents: 125, rank: 1 },
 };
 
 /** Added when a curriculum parcel is too heavy for MAIL (it ships GROUND_HD). */

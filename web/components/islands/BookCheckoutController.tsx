@@ -55,9 +55,8 @@ const ACTIONS: Record<string, Req> = {
   "paperback-digital": { kind: "digital", sku: "bte_paperback_digital", value: 14.99 },
   "study-journal-digital": { kind: "digital", sku: "bte_study_journal_digital", value: 29 },
   "study-guide-digital": { kind: "digital", sku: "bte_study_guide_digital", value: 19 },
-  // Unschooled by Design (/unschooled-by-design, 2026-12-28). The print value is the price alone
-  // until its shipping is set (print-pricing.ts).
-  "ubd-paperback-print": { kind: "print", items: [{ sku: "ubd_paperback_print", qty: 1 }], value: 24.99 },
+  // Unschooled by Design (/unschooled-by-design, 2026-12-28).
+  "ubd-paperback-print": { kind: "print", items: [{ sku: "ubd_paperback_print", qty: 1 }], value: 32.99 },
   "ubd-paperback-digital": { kind: "digital", sku: "ubd_paperback_digital", value: 14.99 },
 };
 
