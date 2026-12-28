@@ -129,6 +129,19 @@ const editions = [
   },
 ];
 
+// Name and price by SKU for the order summary in the buy step, read from `editions` above
+// so the step can never show a different price from the button.
+const catalog = Object.fromEntries(
+  editions.flatMap((e) => {
+    const sku = `bte_${e.id.replace("-", "_")}`;
+    const name = `Back to Eden, ${e.name}`;
+    return [
+      [`${sku}_print`, { name, cents: Math.round(e.print * 100) }],
+      [`${sku}_digital`, { name, cents: Math.round(e.digital * 100) }],
+    ];
+  }),
+);
+
 const lookInside = [
   ["/books/bte-look-chapter-page.webp", "A photo page opens every chapter"],
   ["/books/bte-look-study-guide.webp", "A study guide before every chapter"],
@@ -498,6 +511,8 @@ const bteClips = clipsFor(PLACEMENTS.backToEden);
       <div class="mx-auto mb-12 max-w-2xl text-center">
         <h2 class="font-serif text-3xl font-bold" style="color:hsl(var(--eden-bark))">Choose your edition</h2>
         <p class="mt-3 font-body text-muted-foreground">Every edition comes in print, printed to order and mailed to you, or as an instant download you can print at home.</p>
+        {/* Shown by BookCheckoutController when a buyer comes back from Stripe unpaid. */}
+        <p data-book-cancelled role="status" class="hidden mt-4 rounded-md border px-4 py-3 font-body text-sm" style="border-color:hsl(var(--eden-gold) / 0.5);color:hsl(var(--eden-bark))">No payment was taken. Your book is still here.</p>
       </div>
 
       {/* Two ways to study: all in one, or the paperback and the Study Guide side by side */}
@@ -721,5 +736,5 @@ const bteClips = clipsFor(PLACEMENTS.backToEden);
   <div class="h-20 md:hidden"></div>
 
   <WaitlistController client:only="react" />
-  <BookCheckoutController client:only="react" live={BUY_LIVE} />
+  <BookCheckoutController client:only="react" live={BUY_LIVE} catalog={catalog} />
 </MarketingLayout>
