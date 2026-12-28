@@ -616,8 +616,8 @@ export function freeWeekOpenWeek1EmailKey(band: FreeWeekBand): string {
 }
 
 const WEEK1_PAGES: Record<FreeWeekBand, string> = {
-  sprouts: "the lavender story to read aloud, the Teacher's Guide and the notebook pages",
-  seedlings: "the elderberry Teacher's Guide, the notebook pages and a story to read aloud",
+  sprouts: "a read-aloud called Meet the Family, the Teacher's Guide and the notebook pages",
+  seedlings: "the Teacher's Guide, the notebook pages and a bonus read-aloud called Be Still",
 };
 
 /**
