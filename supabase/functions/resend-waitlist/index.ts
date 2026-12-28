@@ -3,7 +3,7 @@
 // _shared/nurture-email-templates.ts; that duplicate has been removed so
 // _shared is the single source of truth for these templates.
 import { buildQuizEmail1 } from '../_shared/lead-track-templates.ts';
-import { buildBackToEdenChapter1Email, buildBandWaitlistEmail, buildUnschooledIntroEmail, buildHomeschoolEmail, buildSeedlingsMagnetEmail, buildSproutsMagnetEmail } from '../_shared/welcome-email-templates.ts';
+import { buildBackToEdenChapter1Email, buildBandWaitlistEmail, buildHerbActivityWelcomeEmail, buildUnschooledIntroEmail, buildHomeschoolEmail, buildSeedlingsMagnetEmail, buildSproutsMagnetEmail } from '../_shared/welcome-email-templates.ts';
 import { ADVENT_SOURCE, buildAdventConfirmEmail } from '../_shared/advent-email.ts';
 import { bandFromSource, buildBandWaitlistRow } from '../_shared/band-waitlist.ts';
 import { buildCcpWelcomeEmail, buildPodcastWelcomeEmail } from '../_shared/podcast-email-templates.ts';
@@ -48,12 +48,16 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 // naming one now gets the same "could not resolve" 400 as any unknown funnel.
 type EntryFunnel =
   | 'edens_table'
+  | 'herb_activity'
   | 'homeschool'
   | 'podcast'
   | 'quiz_funnel';
 
+// herb_activity (2026-12-23, Camila: "Herb activity only"): the weekly herb activity email. A list of its own: no
+// Resend contact, no Friday list, no other sequence; one welcome, then list-send's Monday email.
 const VALID_FUNNELS = new Set<EntryFunnel>([
   'edens_table',
+  'herb_activity',
   'homeschool',
   'podcast',
   'quiz_funnel',
@@ -413,13 +417,20 @@ Deno.serve(async (req) => {
             `First name: ${firstNameSafe || '(none)'}`,
             `Funnel: ${entry_funnel}, source: ${source ?? 'none'}`,
             '',
-            'Their welcome email still goes out, but they are not on the list for the Friday emails or the morning digest.',
+            entry_funnel === 'herb_activity'
+              ? 'They were shown an error and asked to try again, and no welcome email went out: for the herb activity the saved sign-up IS the list.'
+              : 'Their welcome email still goes out, but they are not on the list for the Friday emails or the morning digest.',
             'To fix it: ask Claude to add this sign-up to waitlist_signups.',
             '',
             '(Sent by resend-waitlist.)',
           ].join('\n'),
           'resend-waitlist',
         );
+        // 2026-12-23 (review of #1004): the herb activity list is read straight from this row, so a sign-up that was
+        // not saved must not be told "You're in". Every other funnel carries on as before.
+        if (entry_funnel === 'herb_activity') {
+          return json(503, { error: 'Something went wrong. Please try again in a moment.' });
+        }
       }
     }
 
@@ -449,7 +460,7 @@ Deno.serve(async (req) => {
     // (Seedlings after Sprouts, Advent, Back to Eden Ch1) and the channel that brought them back were lost.
     // One append-only signup_events row per accepted sign-up keeps them (_shared/signup-events.ts).
     // Best effort: a failure is logged and the sign-up carries on.
-    await recordSignupEvent(
+    const signupEventSaved = await recordSignupEvent(
       buildSignupEventRow({
         email: normalizedEmail,
         entryFunnel: entry_funnel,
@@ -470,6 +481,26 @@ Deno.serve(async (req) => {
       }),
       { supabaseUrl: SUPABASE_URL!, serviceKey: SUPABASE_SERVICE_ROLE_KEY! },
     );
+    // 2026-12-23 (review of #1004): for a family ALREADY on the herb activity list this event is the only record that
+    // she signed up again, and it is what brings her back if she had left the list (public.list_send_audience compares
+    // her latest sign-up with her opt-out). If it was not saved she could be told "You're in" and get nothing, so the
+    // founder hears about it.
+    if (entry_funnel === 'herb_activity' && newSignup === false && !signupEventSaved) {
+      await alertFounder(
+        'Herb activity sign-up: check this family is on the list',
+        [
+          'A family who was already on the herb activity list signed up again, but the record of this sign-up could not be saved.',
+          '',
+          `Email: ${normalizedEmail}`,
+          '',
+          'If she had unsubscribed from the herb activity emails before, she is still off the list and will not get Monday\'s email.',
+          'To fix it: ask Claude to check this address on the herb activity list.',
+          '',
+          '(Sent by resend-waitlist.)',
+        ].join('\n'),
+        'resend-waitlist',
+      );
+    }
 
     // ── Step 1b: band waitlist row ──
     // One row per (email, band), written on EVERY band-waitlist signup, including
@@ -570,7 +601,10 @@ Deno.serve(async (req) => {
     // resend_contact_id from a prior sync.
     let resendContactId: string | null = existingResendContactId;
     let createdContactNow = false;
-    if (!resendContactId) {
+    // 2026-12-23: a herb activity sign-up is NOT written to Resend's contact list. She asked for the Monday herb
+    // email only, and that list lives in Postgres (public.list_send_audience 'herb_activity'). With no contact
+    // there is also nothing for Resend to report back to resend-webhook about her.
+    if (!resendContactId && entry_funnel !== 'herb_activity') {
       try {
         const contactRes = await fetch(
           `https://api.resend.com/audiences/${RESEND_MASTER_AUDIENCE_ID}/contacts`,
@@ -916,6 +950,10 @@ Deno.serve(async (req) => {
         // signups that hit this EF without a source we recognize).
         emailContent = buildHomeschoolEmail(firstNameHtml);
       }
+    } else if (entry_funnel === 'herb_activity') {
+      // 2026-12-23: the weekly herb activity "You're in" note (words approved by Camila, "Use as written").
+      emailContent = buildHerbActivityWelcomeEmail(firstNameHtml);
+      welcomeKey = 'herb_activity';
     } else if (entry_funnel === 'podcast' && sendsTttWelcome(podcastShows)) {
       // Tales & Table Talk (edeninstitute.health/podcasts, and the older TTT forms). Its own list, so it never
       // picks up the edens_table launch trigger or list-announce broadcasts. 2026-12-10: only for sign-ups that
@@ -965,9 +1003,10 @@ Deno.serve(async (req) => {
         // unsubscribe never touches Eden's Table mail and vice versa.
         // 2026-12-15: each podcast welcome signs its OWN show's list, so its unsubscribe link leaves that show only
         // (a both-shows sign-up gets the Tales & Table Talk welcome; leaving it keeps the Crunchy Christian emails).
+        // 2026-12-23: the herb activity welcome signs the herb list, so its unsubscribe leaves only the Monday herb emails.
         const welcomeList: EmailList = entry_funnel === 'podcast'
           ? (welcomeKey === 'podcast_ccp' ? PODCAST_SHOW_LIST.ccp : PODCAST_SHOW_LIST.ttt)
-          : 'homeschool';
+          : entry_funnel === 'herb_activity' ? 'herb_activity' : 'homeschool';
         const sent = await sendEmail(normalizedEmail, emailContent.subject, emailContent.html, welcomeList, { medium: 'welcome', campaign: welcomeKey, content: 'welcome' },
           welcomeKey === 'podcast_ccp' ? CCP_SENDER : undefined);
         welcomeSent = sent.ok;
@@ -984,6 +1023,8 @@ Deno.serve(async (req) => {
           ? `Their next-morning note (it has the Week 1 download link) is still queued for ${centralMorningLabel(nextMorningMs)}, then a lesson email each morning on Days 2 to 6, the Day-7 check-in and the Day-10 note. The free-week sign-up form shows an "Open Week 1" button when this happens.`
           : welcomeKey === 'back_to_eden_ch1'
           ? 'Their Chapter 1 follow-up notes were NOT queued, because those notes assume the chapter arrived.'
+          : welcomeKey === 'herb_activity'
+          ? 'They are on the herb activity list all the same, so the next Monday herb email still reaches them.'
           : 'Nothing else is queued from this sign-up.';
         await alertFounder(
           `Welcome email NOT sent (${welcomeKey})`,

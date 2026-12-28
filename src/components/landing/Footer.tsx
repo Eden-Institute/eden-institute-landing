@@ -68,7 +68,7 @@ const Footer = () => {
                       {link.label}
                     </Link>
                   ) : (
-                    <a href={link.href} data-cta={link.cta} className={LINK_CLASS} style={LINK_STYLE}>
+                    <a href={link.href} data-cta={link.cta} target={link.external ? "_blank" : undefined} rel={link.external ? "noopener noreferrer" : undefined} className={LINK_CLASS} style={LINK_STYLE}>
                       {link.label}
                     </a>
                   )}

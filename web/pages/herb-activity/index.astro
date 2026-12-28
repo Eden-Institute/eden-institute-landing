@@ -1,0 +1,34 @@
+---
+// /herb-activity: the sign-up page for the weekly herb activity email (growth plan step 2 for the Biblically Rooted
+// Nature Study group; Camila's taps 2026-12-23: "/freebies + its own page", "Turn on Mon 12/28"). One address the
+// group posts, a bio or a friend can share. The box and its words live in web/components/HerbActivitySignup.astro.
+//
+// Until the box opens (Mon 2026-12-28 8:00 AM Central) this page has nothing true to offer, so a visitor is sent on
+// to /freebies. ?herb_preview=1 shows it early for checking. noindex for now (link-only), like /podcast.
+import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import HerbActivitySignup from "../../components/HerbActivitySignup.astro";
+import { HERB_BOX, HERB_SIGNUP_OPENS_AT } from "../../../supabase/functions/_shared/herb-activity";
+import { NATURE_STUDY_GROUP_LABEL, NATURE_STUDY_GROUP_URL } from "@/lib/navLinks";
+
+const meta = {
+  title: `${HERB_BOX.headline} | The Eden Institute`,
+  description: HERB_BOX.line,
+  canonical: "https://edeninstitute.health/herb-activity",
+};
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={true}>
+  <script is:inline define:vars={{ opensAt: HERB_SIGNUP_OPENS_AT }}>
+    (function () {
+      var t = Date.parse(opensAt);
+      var preview = new URLSearchParams(window.location.search).get("herb_preview") === "1";
+      if (!preview && !(isFinite(t) && Date.now() >= t)) window.location.replace("/freebies");
+    })();
+  </script>
+  <main id="main" class="px-6 py-14 md:py-20" style="background-color:hsl(var(--eden-cream))">
+    <HerbActivitySignup placement="page" />
+    <p class="font-body text-sm text-center mt-8">
+      <a href={NATURE_STUDY_GROUP_URL} data-cta="herb-activity-page-nature-study-group" target="_blank" rel="noopener noreferrer" class="underline underline-offset-4" style="color:hsl(var(--eden-sage-ink))">{NATURE_STUDY_GROUP_LABEL}</a>
+    </p>
+  </main>
+</MarketingLayout>

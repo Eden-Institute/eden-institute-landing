@@ -11,6 +11,9 @@ export const TOPIC_IDS = {
   fridays: '87d4ef59-432a-474d-aaf7-666df45ffb73',
   news: 'dad588c3-ed9b-4340-a6b1-cab63133a7a4',
   partners: 'd495f37c-62ab-44a0-9652-3d4344821464',
+  // 2026-12-23: the weekly herb activity. Not a Resend topic (it was never offered on Resend's page); the id only
+  // fills list_sends.topic_id. Leaving this email is the 'herb_activity' unsubscribe list.
+  herb_activity: 'herb_activity',
 } as const;
 export type ListTopic = keyof typeof TOPIC_IDS;
 export const isListTopic = (v: unknown): v is ListTopic => typeof v === 'string' && Object.hasOwn(TOPIC_IDS, v);
@@ -63,8 +66,24 @@ export function batchOutcome(status: number, errorName: string): BatchOutcome {
   return 'hold';
 }
 
+/** The weekly herb activity list (2026-12-23, Camila: "Herb activity only"). public.list_send_audience reads it straight
+ *  from its own sign-ups; public.broadcast_audience and broadcast-stage never learn the name, so no Friday audience can
+ *  hold these families and no Broadcast can be staged for them. */
+export const HERB_AUDIENCE = 'herb_activity';
+
 /** The audiences list-send can mail. Advent has its own opt-in and topic, which this sender does not check. */
-export const isListAudience = (v: unknown): v is BroadcastAudience => isBroadcastAudience(v) && v !== 'advent_2026';
+export const isListAudience = (v: unknown): v is BroadcastAudience | typeof HERB_AUDIENCE =>
+  v === HERB_AUDIENCE || (isBroadcastAudience(v) && v !== 'advent_2026');
+
+/** The unsubscribe list an email is signed with: its link and the inbox one-click button leave THIS list only. */
+export const listForAudience = (audience: string): 'herb_activity' | 'homeschool' => (audience === HERB_AUDIENCE ? 'herb_activity' : 'homeschool');
+
+/** The herb list and the herb topic only go together: a Friday email can never be signed with the herb list's
+ *  unsubscribe, and a herb email can never go to a Friday audience. Returns the problem, or null. */
+export function audienceTopicProblem(audience: string, topic: string): string | null {
+  if ((audience === HERB_AUDIENCE) === (topic === 'herb_activity')) return null;
+  return audience === HERB_AUDIENCE ? 'the herb_activity audience needs topic herb_activity' : 'topic herb_activity is only for the herb_activity audience';
+}
 
 /** A Resend Broadcast that could give families this email twice: the same name, or due within a day of it. */
 export function broadcastClash(rows: Array<Record<string, unknown>>, name: string, at: number): string | null {

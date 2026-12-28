@@ -42,7 +42,7 @@ const year = new Date().getFullYear();
           {FOOTER_LINKS.map((link, i) => (
             <>
               {i > 0 && <span>|</span>}
-              <a href={link.href} data-cta={link.cta} class="inline-flex items-center min-h-[44px] px-0.5 hover:opacity-70 transition-colors" style="color:hsl(var(--eden-parchment) / 0.5)">{link.label}</a>
+              <a href={link.href} data-cta={link.cta} target={link.external ? "_blank" : undefined} rel={link.external ? "noopener noreferrer" : undefined} class="inline-flex items-center min-h-[44px] px-0.5 hover:opacity-70 transition-colors" style="color:hsl(var(--eden-parchment) / 0.5)">{link.label}</a>
             </>
           ))}
         </div>

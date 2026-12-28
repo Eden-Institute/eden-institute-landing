@@ -7,6 +7,9 @@ import { assert, assertEquals, assertRejects } from 'https://deno.land/std@0.224
 import { PGlite } from 'npm:@electric-sql/pglite@0.3.14';
 
 const MIGRATION = new URL('../migrations/20261223175054_list_send.sql', import.meta.url);
+// 2026-12-23: the herb activity migration replaces three of these functions, so every test below runs against the
+// functions as production has them now (its own tests: list-send-herb-sql.test.ts).
+const HERB_MIGRATION = new URL('../migrations/20261224062100_list_send_herb_activity.sql', import.meta.url);
 const FOUNDER = 'founder@family.org';
 const TOPIC = 'topic-1';
 
@@ -26,6 +29,7 @@ async function fresh(people: number) {
     insert into list_people select 'p' || lpad(g::text, 4, '0') || '@family.org', 'N' || g from generate_series(1, ${people}) g;
   `);
   await pg.exec(await Deno.readTextFile(MIGRATION));
+  await pg.exec(await Deno.readTextFile(HERB_MIGRATION));
   return pg;
 }
 // deno-lint-ignore no-explicit-any
