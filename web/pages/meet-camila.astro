@@ -2,10 +2,13 @@
 // /meet-camila (2026-12-29, one of Camila's five menu links): who is behind this, both podcasts, and the partner form.
 // The story is the homepage's own "From the founder" text, moved here word for word. It names no number of teaching
 // years on purpose: her two approved bios differ, so that waits for her.
+import HeroBackdrop from "../components/HeroBackdrop.astro";
+import heroBotanical from "@/assets/hero-botanical.jpg";
+import { TEXT_PANEL } from "@/lib/textPanel";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import AsHeardOnStrip from "../components/AsHeardOnStrip.astro";
 import GetInvolvedSection from "@/components/landing/GetInvolvedSection";
-import { BTN_CLASS, CARD, EYEBROW, H1, H2, H3, LINE_BTN, LINK_CLASS, PAD, SOFT, TEXT_LINK } from "../lib/doorStyles";
+import { BTN_CLASS, CARD, EYEBROW, GOLD_BTN, H1, H2, H3, LINE_BTN, LINK_CLASS, PAD, SOFT, TEXT_LINK } from "../lib/doorStyles";
 
 const meta = {
   title: "Meet Camila Johnson | The Eden Institute",
@@ -20,8 +23,9 @@ const shows = [
 ---
 
 <MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
-  <section aria-label="Camila's story" class="px-6" style={`background-color:hsl(var(--cream));${PAD}`}>
-    <div class="max-w-[820px] mx-auto text-center">
+  <section aria-label="Camila's story" class="relative overflow-hidden px-6" style={`background-color:hsl(var(--cream));${PAD}`}>
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} top />
+    <div class="relative z-10 max-w-[820px] mx-auto text-center" style={TEXT_PANEL}>
       <p class="uppercase mb-4" style={EYEBROW}>Meet Camila</p>
       <h1 class="italic mb-8 text-balance" style={`${H1};font-weight:400;font-size:clamp(32px, 4vw, 48px)`}>"I built this because I couldn't find it. And I needed it to exist."</h1>
       <div class="text-left mx-auto" style="max-width:720px">
@@ -34,7 +38,8 @@ const shows = [
         <p style="font-family:'Caveat', cursive;font-size:36px;color:hsl(var(--green-deep));line-height:1.2">– Camila</p>
         <p class="uppercase mt-2" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:14px;letter-spacing:0.1em;color:hsl(var(--ink-soft))">Master's in Education · Credentialed Teacher · Founder, Eden Institute</p>
       </div>
-      <a href="/why-eden" data-cta="meet-why-eden" class={`${LINK_CLASS} mt-6`} style={TEXT_LINK}>Read why Eden is different</a>
+      <div class="mt-8"><a href="/where-to-start" data-cta="meet-where-to-start" class={BTN_CLASS} style={GOLD_BTN}>Help me find where to start</a></div>
+      <a href="/why-eden" data-cta="meet-why-eden" class={`${LINK_CLASS} mt-2`} style={TEXT_LINK}>Read why Eden is different</a>
     </div>
   </section>
 

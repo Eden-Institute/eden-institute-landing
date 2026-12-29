@@ -38,8 +38,10 @@ const look = [
 const tools = [
   { title: "Look up an herb", body: `Eden Apothecary is our herb reference app, with ${HERB_CATALOG_SIZE} herbs in your pocket.`, cta: "Open the herb app", href: "/apothecary", id: "app" },
   { title: "Read about one plant", body: "Free herb profiles you can read right now, one page for each plant.", cta: "Browse the herb library", href: "/herbs", id: "herbs" },
-  { title: "Get good herbs", body: "Every herb your family studies, with a trusted source for each one.", cta: "Shop quality herbs", href: "/homeschool/herbs", id: "shop" },
+  { title: "Get good herbs", body: "72 herbs, with a trusted source for each one.", cta: "Shop quality herbs", href: "/homeschool/herbs", id: "shop" },
 ];
+// The paperback's price, the same number as /back-to-eden's edition card.
+const BTE_PAPERBACK = 24.99;
 ---
 
 <MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
@@ -53,6 +55,7 @@ const tools = [
         <div class="mt-7 flex flex-col items-center min-[900px]:items-start">
           <a href="/back-to-eden#editions" data-cta="health-hero-book" class={BTN_CLASS} style={GOLD_BTN}>Get the book, from $14.99</a>
           <button type="button" data-cta="health-hero-ch1" data-waitlist-form-name="family_health_bte_ch1" {...BACK_TO_EDEN_CH1_ATTRS} class={`${LINK_CLASS} mt-2`} style={TEXT_LINK}>Read Chapter 1 free</button>
+          <p class="mt-1" style={SOFT}>$14.99 as a download, or ${BTE_PAPERBACK} plus shipping for the paperback.</p>
         </div>
       </div>
       <img src="/books/back-to-eden-paperback.webp" width="640" height="960" alt="Back to Eden by Camila Johnson, book cover" class="w-40 min-[900px]:w-64 h-auto mx-auto rounded-sm shadow-xl" />
@@ -136,7 +139,7 @@ const tools = [
             <h3 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:26px;line-height:1.2;color:hsl(var(--green-deep));margin-bottom:6px">The Deep Dive Guide</h3>
             <p class="italic mb-4" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:16px;color:hsl(var(--green-mid))">$4.99</p>
             <p class="flex-1" style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.65;color:hsl(var(--ink-soft));margin-bottom:24px">Your personalized guide: 10 herbs matched to your pattern, plus nutrition, lifestyle, and Scripture written for you.</p>
-            <a href="/assessment" data-cta="home-step2-guide" class="self-start inline-flex items-center justify-center transition-colors duration-200 min-h-[44px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;letter-spacing:0.06em;padding:10px 20px;border-radius:2px;background-color:transparent;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep))">Take the quiz to unlock →</a>
+            <a href="/assessment" data-cta="home-step2-guide" class="self-start inline-flex items-center justify-center transition-colors duration-200 min-h-[44px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;letter-spacing:0.06em;padding:10px 20px;border-radius:2px;background-color:transparent;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep))">Take the quiz first</a>
           </article>
           <div class="three-steps-arrow hidden min-[880px]:flex items-center justify-center" aria-hidden="true" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:32px;color:hsl(var(--honey-ink));line-height:1">→</div>
           {/* Step 3 — no-Pattern default; personalized by HomeJourneyPersonalizer */}
@@ -145,7 +148,7 @@ const tools = [
             <h3 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:26px;line-height:1.2;color:hsl(var(--green-deep));margin-bottom:6px">Shop Your Bundle</h3>
             <p class="italic mb-4" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:16px;color:hsl(var(--green-mid))">Curated</p>
             <p class="flex-1" style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.65;color:hsl(var(--ink-soft));margin-bottom:24px">Source the herbs your body is asking for. Curated Amazon bundles, organized by pattern, ready to deliver.</p>
-            <a href="/assessment" data-cta="home-step3-bundle" class="self-start inline-flex items-center justify-center transition-colors duration-200 min-h-[44px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;letter-spacing:0.06em;padding:10px 20px;border-radius:2px;background-color:transparent;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep))">Take the quiz to unlock →</a>
+            <a href="/assessment" data-cta="home-step3-bundle" class="self-start inline-flex items-center justify-center transition-colors duration-200 min-h-[44px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;letter-spacing:0.06em;padding:10px 20px;border-radius:2px;background-color:transparent;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep))">Take the quiz first</a>
           </article>
         </div>
       </div>

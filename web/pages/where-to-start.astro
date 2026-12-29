@@ -1,6 +1,9 @@
 ---
 // /where-to-start (2026-12-29): the guide behind "Help me find where to start". Rules and every word: web/lib/startGuide.ts.
 // All steps are in the page already; the script only shows the right two. No email, no storage, no requests.
+import HeroBackdrop from "../components/HeroBackdrop.astro";
+import heroBotanical from "@/assets/hero-botanical.jpg";
+import { TEXT_PANEL } from "@/lib/textPanel";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import WaitlistController from "../components/islands/WaitlistController.tsx";
 import { GUIDE_QUESTIONS, guideSteps } from "../lib/startGuide";
@@ -17,8 +20,9 @@ const meta = {
 ---
 
 <MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
-  <section aria-label="Find where to start" class="px-6" style="background-color:hsl(var(--cream));padding-top:clamp(32px, 5vw, 72px);padding-bottom:clamp(48px, 6vw, 96px);min-height:70vh">
-    <div class="max-w-[720px] mx-auto">
+  <section aria-label="Find where to start" class="relative overflow-hidden px-6" style="background-color:hsl(var(--cream));padding-top:clamp(32px, 5vw, 72px);padding-bottom:clamp(48px, 6vw, 96px);min-height:70vh">
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} top />
+    <div class="relative z-10 max-w-[720px] mx-auto" style={TEXT_PANEL}>
       <div id="guide-intro" class="text-center mb-8">
         <h1 class="text-balance" style={H1}>Where do I start?</h1>
         <p class="mt-4" style={LEAD}>Four quick questions, one clear first step. No email needed.</p>

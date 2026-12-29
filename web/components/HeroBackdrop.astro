@@ -28,9 +28,12 @@ export interface Props {
   opacity: number;
   /** AVIF quality. Default 60; see the note above. */
   avifQuality?: number;
+  /** For a tall section: keep the plate at the top at its natural size, fading out, so the plants stay in view
+   *  beside the text box. Stretched over a tall section, only the middle shows, and the box covers it. */
+  top?: boolean;
 }
 
-const { src, opacity, avifQuality = 60 } = Astro.props;
+const { src, opacity, avifQuality = 60, top = false } = Astro.props;
 
 const avif = await getImage({ src, format: "avif", quality: avifQuality, width: src.width });
 ---
@@ -44,7 +47,7 @@ const avif = await getImage({ src, format: "avif", quality: avifQuality, width: 
     alt=""
     aria-hidden="true"
     fetchpriority="high"
-    class="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
-    style={`opacity:${opacity};mix-blend-mode:multiply`}
+    class:list={["absolute pointer-events-none select-none object-cover", top ? "inset-x-0 top-0 w-full h-[560px] md:h-[640px]" : "inset-0 w-full h-full"]}
+    style={`opacity:${opacity};mix-blend-mode:multiply${top ? ";-webkit-mask-image:linear-gradient(#000 70%, transparent);mask-image:linear-gradient(#000 70%, transparent)" : ""}`}
   />
 </picture>

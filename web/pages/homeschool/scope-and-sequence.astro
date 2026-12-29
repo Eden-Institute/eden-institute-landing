@@ -7,6 +7,9 @@
 // Why a page: curriculum-choosing guides tell parents to read the scope and
 // sequence before buying, and "what plants does it cover" is a question the
 // product pages never answered in one place.
+import HeroBackdrop from "../../components/HeroBackdrop.astro";
+import heroBotanical from "@/assets/hero-botanical.jpg";
+import { TEXT_PANEL } from "@/lib/textPanel";
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
 import {
   SPROUTS_UNITS,
@@ -113,8 +116,9 @@ const jsonLd = [
   canonical={canonical}
   jsonLd={jsonLd}
 >
-  <section class="pt-16 pb-10 md:pt-20 px-6" style="background-color:hsl(var(--eden-cream))">
-    <div class="max-w-3xl mx-auto text-center">
+  <section class="relative overflow-hidden pt-16 pb-10 md:pt-20 px-6" style="background-color:hsl(var(--eden-cream))">
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} />
+    <div class="relative z-10 max-w-3xl mx-auto text-center" style={TEXT_PANEL}>
       <nav aria-label="Breadcrumb" class="font-body text-xs text-muted-foreground mb-6">
         <a href="/homeschool" class="underline underline-offset-4">Homeschool Curriculum</a>
         <span aria-hidden="true"> / </span>

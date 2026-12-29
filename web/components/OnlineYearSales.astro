@@ -3,6 +3,8 @@
 // Every word: web/lib/onlineYearCopy.ts (approved Nov 23 card, details and FAQ; the free-week lead, the anchor and
 // the per-week line from her 2026-11-27 landing-page taps). Behind the site switch (web/lib/onlineYearLaunch.ts):
 // while ONLINE_YEAR_ON_SALE is false the page is noindex and linked from nowhere.
+import HeroBackdrop from "./HeroBackdrop.astro";
+import heroBotanical from "@/assets/hero-botanical.jpg";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import DealBanner from "./DealBanner.astro";
 import CompareLink from "./CompareLink.astro";
@@ -71,8 +73,9 @@ const jsonLd = noindex ? undefined : [productJsonLd, faqJsonLd];
 <MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={noindex} jsonLd={jsonLd}>
   <DealBanner />
   <CompareLink />
-  <section class="pt-12 md:pt-20 pb-10 px-6" style="background-color:hsl(var(--eden-cream))">
-    <div class="max-w-3xl mx-auto text-center rounded-lg" style="background-color:hsl(0 0% 100% / 0.92);border:1px solid hsl(var(--eden-gold) / 0.35);padding:clamp(26px, 3.5vw, 52px)">
+  <section class="relative overflow-hidden pt-12 md:pt-20 pb-10 px-6" style="background-color:hsl(var(--eden-cream))">
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} />
+    <div class="relative z-10 max-w-3xl mx-auto text-center rounded-lg" style="background-color:hsl(0 0% 100% / 0.92);border:1px solid hsl(var(--eden-gold) / 0.35);padding:clamp(26px, 3.5vw, 52px)">
       <p class="font-accent text-sm tracking-[0.3em] uppercase mb-3" style="color:hsl(var(--eden-gold-ink))">Eden's Table · {label}</p>
       <h1 class="font-serif text-4xl md:text-5xl font-bold leading-tight mb-3" style="color:hsl(var(--eden-bark))">{OY_APPROVED_CARD.title}</h1>
       <p class="font-serif text-2xl font-bold" style="color:hsl(var(--eden-forest))">{OY_APPROVED_CARD.price}</p>

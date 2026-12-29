@@ -1,6 +1,9 @@
 ---
 // /free-resources (2026-12-29, one of Camila's five menu links): every free thing in one place. The three links that
 // used to sit in the header (Freebies, Guides, Curriculum Finder) all start here now, and keep their own addresses.
+import HeroBackdrop from "../components/HeroBackdrop.astro";
+import heroBotanical from "@/assets/hero-botanical.jpg";
+import { TEXT_PANEL } from "@/lib/textPanel";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import WaitlistController from "../components/islands/WaitlistController.tsx";
 import { BACK_TO_EDEN_CH1_ATTRS } from "../lib/bookChapterOffer";
@@ -48,10 +51,13 @@ const groups: { title: string; items: Item[] }[] = [
 ---
 
 <MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
-  <section aria-label="Free resources" class="px-6 text-center" style="background-color:hsl(var(--cream));padding-top:clamp(40px, 5vw, 72px);padding-bottom:clamp(28px, 4vw, 48px)">
-    <p class="uppercase mb-4" style={EYEBROW}>Free resources</p>
-    <h1 class="text-balance" style={H1}>Free help for your family</h1>
-    <p class="mt-5 max-w-[620px] mx-auto" style={LEAD}>Take what's useful this week. Come back for the rest when you need it.</p>
+  <section aria-label="Free resources" class="relative overflow-hidden px-6 text-center" style="background-color:hsl(var(--cream));padding-top:clamp(40px, 5vw, 72px);padding-bottom:clamp(40px, 5vw, 72px)">
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} />
+    <div class="relative z-10 max-w-[820px] mx-auto" style={TEXT_PANEL}>
+      <p class="uppercase mb-4" style={EYEBROW}>Free resources</p>
+      <h1 class="text-balance" style={H1}>Free help for your family</h1>
+      <p class="mt-5 max-w-[620px] mx-auto" style={LEAD}>Take what's useful this week. Come back for the rest when you need it.</p>
+    </div>
   </section>
 
   {groups.map((g, i) => (
