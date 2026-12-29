@@ -9,6 +9,7 @@
 //   • Uses hideFooter: the page ships its own 4-column footer, so the shared <Footer /> is suppressed.
 //   • The footer "Deep Dive Guide" link goes to /assessment, which is what every anonymous visitor always saw.
 import WiredCta from "../components/WiredCta.astro";
+import { TEXT_PANEL } from "@/lib/textPanel";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import heroBotanical from "@/assets/hero-botanical.jpg";
 import HeroBackdrop from "../components/HeroBackdrop.astro";
@@ -26,7 +27,7 @@ const heroDisclosure = disclosureFor(heroClips);
 // THREE DOORS (Camila, 2026-12-29): the title is what the mom is thinking, the button is her answer in her own words.
 const doors = [
   { key: "health", eyebrow: "Family health", title: "I want to take better care of my family's health.", body: "Learn how God designed the body, what symptoms are telling you, and how the plants He made fit in.", cta: "Teach me how our bodies work", href: "/family-health" },
-  { key: "education", eyebrow: "My child's education", title: "I want an education that fits my child.", body: "See how God wired your child right now, then plan from the child instead of from the page number.", cta: "Show me how my child learns", href: "/my-childs-education" },
+  { key: "education", eyebrow: "My child's education", title: "I want an education that fits my child.", body: "See how God wired your child right now, then plan from the child instead of from the page number.", cta: "Show me how my child is wired", href: "/my-childs-education" },
   { key: "curriculum", eyebrow: "Curriculum", title: "I'm ready to choose our curriculum.", body: "Eden's Table is open-and-go, Bible-based science for K-5. Start with 9 weeks for $39, or get the whole year printed for $249 or online for $149.", cta: "Show me the curriculum and prices", href: "/homeschool" },
 ];
 
@@ -77,7 +78,7 @@ const meta = {
   >
     <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} />
     <div class="relative z-10 w-full">
-    <div class="max-w-[960px] w-full mx-auto text-center">
+    <div class="max-w-[960px] w-full mx-auto text-center" style={TEXT_PANEL}>
       <h1 class="mb-0 text-balance" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:clamp(36px, 4.6vw, 60px);line-height:1.1;color:hsl(var(--green-deep))">
         Take back your family's health and education, <span class="italic" style="color:hsl(var(--rust))">one step at a time.</span>
       </h1>

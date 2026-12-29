@@ -5,6 +5,7 @@
 // "A body like no other" and the three Pattern Quiz steps moved here from the homepage unchanged.
 // No reader quotes yet: two buyers are being asked (12/29). Add them only with their written yes.
 import MarketingLayout from "../layouts/MarketingLayout.astro";
+import { TEXT_PANEL } from "@/lib/textPanel";
 import HeroBackdrop from "../components/HeroBackdrop.astro";
 import heroBotanical from "@/assets/hero-botanical.jpg";
 import WaitlistController from "../components/islands/WaitlistController.tsx";
@@ -44,7 +45,7 @@ const tools = [
 <MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
   <section aria-label="Hero" class="relative px-6 overflow-hidden" style="background-color:hsl(var(--cream));padding-top:clamp(44px, 6vw, 92px);padding-bottom:clamp(40px, 5vw, 80px)">
     <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} />
-    <div class="relative z-10 max-w-[1080px] mx-auto grid gap-8 items-center min-[900px]:grid-cols-[1.4fr_1fr]">
+    <div class="relative z-10 max-w-[1080px] mx-auto grid gap-8 items-center min-[900px]:grid-cols-[1.4fr_1fr]" style={TEXT_PANEL}>
       <div class="text-center min-[900px]:text-left">
         <p class="uppercase mb-4" style={EYEBROW}>Family health</p>
         <h1 class="text-balance" style={H1}>Stop guessing. <span class="italic" style="color:hsl(var(--rust))">Learn how God designed your body.</span></h1>

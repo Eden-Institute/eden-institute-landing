@@ -17,6 +17,7 @@
 //     on 2026-11-30 and chose to remove every link to it (her tap, Lane 2).
 // Navbar / Footer / analytics come from MarketingLayout.
 import MarketingLayout from "../layouts/MarketingLayout.astro";
+import { TEXT_PANEL } from "@/lib/textPanel";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 // CTA links carry buttonVariants classes rather than wrapping a <Button>: a
@@ -119,7 +120,8 @@ const faqJsonLd = {
   <section class="relative min-h-[55vh] flex items-center overflow-hidden">
     <img src={HERO_IMG} alt="Rustic apothecary with dried herbs" fetchpriority="high" decoding="async" class="absolute inset-0 w-full h-full object-cover" />
     <div class="absolute inset-0" style="background:linear-gradient(180deg, hsla(40, 33%, 93%, 0.88) 0%, hsla(40, 33%, 93%, 0.82) 60%, hsla(40, 33%, 93%, 0.92) 100%)"></div>
-    <div class="relative z-10 eden-container text-center max-w-4xl mx-auto px-6 pt-20 pb-20 md:pt-24 md:pb-24">
+    <div class="relative z-10 w-full max-w-4xl mx-auto px-6 py-16 md:py-20">
+      <div class="text-center" style={TEXT_PANEL}>
       <h1 class="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold leading-tight mb-6" style="color:hsl(var(--eden-bark))">
         What Is Constitutional Herbalism?
       </h1>
@@ -127,6 +129,7 @@ const faqJsonLd = {
         A Biblical Framework for Matching Herbs to Your Body
       </p>
       <div class="eden-divider"></div>
+      </div>
     </div>
   </section>
 

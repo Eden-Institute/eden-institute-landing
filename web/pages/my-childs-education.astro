@@ -1,9 +1,10 @@
 ---
-// /my-childs-education: the second of the three doors (Camila, 2026-12-29). "Show me how my child learns."
+// /my-childs-education: the second of the three doors (Camila, 2026-12-29). About how God wired the child, never "learning styles".
 // Main button is the free Wired quiz ("Yes the quiz"): a tester invitation until the quiz launch, then the quiz
 // (web/lib/wiredDoor.ts, one switch). Small link is the book, Unschooled by Design. Copy comes from the approved
 // back cover and the approved quiz pages. No tester quotes yet: add them only with written permission.
 import MarketingLayout from "../layouts/MarketingLayout.astro";
+import { TEXT_PANEL } from "@/lib/textPanel";
 import HeroBackdrop from "../components/HeroBackdrop.astro";
 import heroBotanical from "@/assets/hero-botanical.jpg";
 import WaitlistController from "../components/islands/WaitlistController.tsx";
@@ -36,7 +37,7 @@ const more = [
 <MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
   <section aria-label="Hero" class="relative px-6 overflow-hidden" style="background-color:hsl(var(--cream));padding-top:clamp(44px, 6vw, 92px);padding-bottom:clamp(40px, 5vw, 80px)">
     <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} />
-    <div class="relative z-10 max-w-[820px] mx-auto text-center">
+    <div class="relative z-10 max-w-[820px] mx-auto text-center" style={TEXT_PANEL}>
       <p class="uppercase mb-4" style={EYEBROW}>My child's education</p>
       <h1 class="text-balance" style={H1}>{UBD_HEADLINE}</h1>
       <div style={RULE}></div>

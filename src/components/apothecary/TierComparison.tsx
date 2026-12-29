@@ -1,3 +1,4 @@
+import { TEXT_PANEL_STYLE } from "@/lib/textPanel";
 import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -176,7 +177,7 @@ export function TierComparison({
         style={{ opacity: 0.95, mixBlendMode: "multiply" }}
       />
       <div className="relative z-10 max-w-6xl mx-auto">
-        <div className="text-center mb-10 md:mb-12">
+        <div className="text-center mb-10 md:mb-12 max-w-4xl mx-auto" style={TEXT_PANEL_STYLE}>
           <p
             className="font-accent text-sm tracking-[0.3em] uppercase mb-3"
             style={{ color: "hsl(var(--eden-gold-ink))" }}
