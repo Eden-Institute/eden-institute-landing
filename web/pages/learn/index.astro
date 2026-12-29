@@ -23,7 +23,7 @@ const articles = (await getCollection("learn", ({ data }) => !data.draft)).sort(
   canonical="https://edeninstitute.health/learn"
 >
   <section class="relative overflow-hidden pt-16 pb-10 md:pt-20 px-6" style="background-color:hsl(var(--eden-cream))">
-    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} />
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} phoneTop />
     <div class="relative z-10 max-w-3xl mx-auto text-center" style={TEXT_PANEL}>
       <p class="font-accent text-sm tracking-[0.3em] uppercase mb-4" style="color:hsl(var(--eden-gold-ink))">Eden's Table</p>
       <h1 class="font-serif text-3xl md:text-5xl font-bold leading-tight mb-4" style="color:hsl(var(--eden-bark))">Homeschool help and guides</h1>

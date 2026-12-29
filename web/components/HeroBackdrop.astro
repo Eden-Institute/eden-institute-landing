@@ -31,9 +31,11 @@ export interface Props {
   /** For a tall section: keep the plate at the top at its natural size, fading out, so the plants stay in view
    *  beside the text box. Stretched over a tall section, only the middle shows, and the box covers it. */
   top?: boolean;
+  /** The same on phones only: a phone hero is tall and narrow, so a stretched plate shows stems instead of flowers. */
+  phoneTop?: boolean;
 }
 
-const { src, opacity, avifQuality = 60, top = false } = Astro.props;
+const { src, opacity, avifQuality = 60, top = false, phoneTop = false } = Astro.props;
 
 const avif = await getImage({ src, format: "avif", quality: avifQuality, width: src.width });
 ---
@@ -47,7 +49,16 @@ const avif = await getImage({ src, format: "avif", quality: avifQuality, width: 
     alt=""
     aria-hidden="true"
     fetchpriority="high"
-    class:list={["absolute pointer-events-none select-none object-cover", top ? "inset-x-0 top-0 w-full h-[560px] md:h-[640px]" : "inset-0 w-full h-full"]}
-    style={`opacity:${opacity};mix-blend-mode:multiply${top ? ";-webkit-mask-image:linear-gradient(#000 70%, transparent);mask-image:linear-gradient(#000 70%, transparent)" : ""}`}
+    class:list={["absolute inset-0 w-full h-full object-cover pointer-events-none select-none", (top || phoneTop) && "plate-phone", top && "plate-wide"]}
+    style={`opacity:${opacity};mix-blend-mode:multiply`}
   />
 </picture>
+
+<style>
+  @media (max-width: 767px) {
+    .plate-phone { height: 400px; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  }
+  @media (min-width: 768px) {
+    .plate-wide { height: 640px; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+  }
+</style>
