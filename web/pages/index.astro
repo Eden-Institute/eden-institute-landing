@@ -3,45 +3,47 @@
 // for SEO; this is the highest-traffic page, so it ships preview-first and is
 // e2e-verified before merge. Conventions match the other migrated pages.
 //
-// Behavior notes (all intentional, documented):
-//   • The supabase.rpc("current_user_tier") call is dropped — in the React page
-//     its result was ignored (empty handlers), i.e. a no-op. No functional change.
-//   • The static page renders the NO-PATTERN defaults — exactly what an anonymous
-//     visitor sees: Steps 2 & 3 and the footer "Deep Dive Guide" link to
-//     /assessment. The <HomeJourneyPersonalizer> client:only island restores the
-//     returning-visitor personalization (localStorage.edenConstitutionSlug ->
-//     /guide/<slug> + matched Amazon bundle). localStorage only, no Supabase;
-//     SEO/crawler traffic is unaffected.
-//   • All section IDs and links preserved; hero overlay imported as an asset.
-//   • Uses hideFooter — the page ships its own bespoke 4-column footer, so the
-//     shared <Footer /> is suppressed.
-//   • The <GetInvolvedSection> client:only island renders the partner / donor
-//     "Get Involved" capture-then-book form (honey/green), in place of the
-//     former empty #cta placeholder. Submits to submit-partner-inquiry.
+// 2026-12-29 (Camila, "Yes, start building"): the page became a front door. Hero, three doors in a mom's own words,
+// quick links for ready buyers, proof, the why, a three-step plan, Camila, the podcasts. Moved, not deleted: the
+// Pattern Quiz steps and "A body like no other" are on /family-health; the partner form is on /meet-camila.
+//   • Uses hideFooter: the page ships its own 4-column footer, so the shared <Footer /> is suppressed.
+//   • The footer "Deep Dive Guide" link goes to /assessment, which is what every anonymous visitor always saw.
 import WiredCta from "../components/WiredCta.astro";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
-import HomeJourneyPersonalizer from "../components/islands/HomeJourneyPersonalizer.tsx";
-import GetInvolvedSection from "@/components/landing/GetInvolvedSection";
 import heroBotanical from "@/assets/hero-botanical.jpg";
 import HeroBackdrop from "../components/HeroBackdrop.astro";
-import { HERB_CATALOG_SIZE } from "@/lib/herbCatalog";
 import { NATURE_STUDY_GROUP_LABEL, NATURE_STUDY_GROUP_URL } from "@/lib/navLinks";
 import HostClipReel from "../components/HostClipReel.astro";
+import FamilyQuotes from "../components/FamilyQuotes.astro";
 import AsHeardOnStrip from "../components/AsHeardOnStrip.astro";
 import { PLACEMENTS, clipsFor, disclosureFor } from "../lib/hostClips";
 
 const year = new Date().getFullYear();
-// Podcast-host reel beside the hero (founder brief 2026-10-17). Headline, offer
-// and CTAs stay first on every screen; the reel sits to their right from 1024px
-// and below the buttons on smaller screens. No permitted clip, no reel, and the
-// hero falls back to its original single centred column.
+// Podcast-host reel (founder brief 2026-10-17), below the doors since 2026-12-29. No permitted clip, no reel.
 const heroClips = clipsFor(PLACEMENTS.homeHero);
 const heroDisclosure = disclosureFor(heroClips);
 
+// THREE DOORS (Camila, 2026-12-29): the title is what the mom is thinking, the button is her answer in her own words.
 const doors = [
-  { badge: "SPROUTS K-2 + SEEDLINGS 3-5 · PRINTED OR ONLINE", eyebrow: "FOR THE FAMILY", title: "Eden's Table", subtitle: "K-5 Homeschool Curriculum", body: "The family doorway. Children learn how God designed their bodies and the plants He gave, alongside the parent who teaches them. Printed for $249, or all 36 weeks online for $149 a year.", cta: "See both grade bands →", href: "/homeschool#choose-band", external: false },
-  { badge: "LIVE NOW", eyebrow: "FOR THE PRACTITIONER", title: "Eden Apothecary", subtitle: "Herb Reference App · Pocket Materia Medica", body: `The tool. Constitutional pattern matching, ${HERB_CATALOG_SIZE} monograph library, clinical reasoning support. So you don't have to hold it all in your head.`, cta: "Open the Apothecary →", href: "/apothecary", external: false },
-  { badge: "PRINT OR DOWNLOAD", eyebrow: "WHERE IT STARTED", title: "Back to Eden", subtitle: "The book where the framework began", body: "The origin text: Scripture-anchored herbal healing, written out in full. The work that started everything Eden Institute teaches.", cta: "Read the Book →", href: "/back-to-eden", external: false },
+  { key: "health", eyebrow: "Family health", title: "I want to take better care of my family's health.", body: "Learn how God designed the body, what symptoms are telling you, and how the plants He made fit in.", cta: "Teach me how our bodies work", href: "/family-health" },
+  { key: "education", eyebrow: "My child's education", title: "I want an education that fits my child.", body: "See how God wired your child right now, then plan from the child instead of from the page number.", cta: "Show me how my child learns", href: "/my-childs-education" },
+  { key: "curriculum", eyebrow: "Curriculum", title: "I'm ready to choose our curriculum.", body: "Eden's Table is open-and-go, Bible-based science for K-5. Start with 9 weeks for $39, or get the whole year printed for $249 or online for $149.", cta: "Show me the curriculum and prices", href: "/homeschool" },
+];
+
+// Quick links for a mom who already knows what she wants. Prices are display copy, the same as on the pages they open.
+const quick = [
+  { name: "Eden's Table Starter, 9 weeks", price: "$39", href: "/starter", cta: "home-quick-starter" },
+  { name: "Printed year, Sprouts (K-2)", price: "$249", href: "/books#buy", cta: "home-quick-books-sprouts" },
+  { name: "Printed year, Seedlings (3-5)", price: "$249", href: "/books#seedlings", cta: "home-quick-books-seedlings" },
+  { name: "Online Year, Sprouts (K-2)", price: "$149", href: "/online-year/sprouts", cta: "home-quick-online-year-sprouts" },
+  { name: "Online Year, Seedlings (3-5)", price: "$149", href: "/online-year/seedlings", cta: "home-quick-online-year-seedlings" },
+  { name: "Back to Eden, the book", price: "from $14.99", href: "/back-to-eden", cta: "home-quick-back-to-eden" },
+];
+
+const plan = [
+  { n: "1", h: "Tell us what's on your mind", b: "Answer four quick questions. No email needed." },
+  { n: "2", h: "Take one step this week", b: "We'll show you one place to start, with one more in case it's not quite right." },
+  { n: "3", h: "Build from there", b: "Add the next thing when your family is ready, on a foundation that starts with His Word." },
 ];
 
 const forgot = [
@@ -70,115 +72,71 @@ const meta = {
   <section
     id="hero"
     aria-label="Hero"
-    class="relative flex items-center justify-center px-8 overflow-hidden"
-    style="background-color:hsl(var(--cream));background-image:radial-gradient(circle at 100% 0%, hsl(var(--green-mid) / 0.08), transparent 50%),radial-gradient(circle at 0% 100%, hsl(var(--honey) / 0.08), transparent 50%);padding-top:clamp(60px, 8vw, 120px);padding-bottom:clamp(60px, 8vw, 120px)"
+    class="relative flex items-center justify-center px-6 overflow-hidden"
+    style="background-color:hsl(var(--cream));background-image:radial-gradient(circle at 100% 0%, hsl(var(--green-mid) / 0.08), transparent 50%),radial-gradient(circle at 0% 100%, hsl(var(--honey) / 0.08), transparent 50%);padding-top:clamp(48px, 7vw, 104px);padding-bottom:clamp(44px, 6vw, 92px)"
   >
     <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} />
-    {/* 2026-09-25, founder decision: the homepage opens with the framework again,
-        then the doors (three since 2026-10-14, when the adult course was retired). The curriculum-first hero and the band chooser
-        (2026-09-24) came off this page; the chooser lives on /homeschool and /books. */}
-    <div class={heroClips.length ? "relative z-10 w-full max-w-[1200px] mx-auto grid gap-10 items-center min-[1024px]:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]" : "relative z-10 max-w-[960px] w-full mx-auto"}>
+    <div class="relative z-10 w-full">
     <div class="max-w-[960px] w-full mx-auto text-center">
-      <p class="uppercase tracking-[0.1em] min-[400px]:tracking-[0.18em] mb-6" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;color:hsl(var(--green-mid-ink))">
-        Homeschool curriculum for K-5
-      </p>
-      <h1 class="mb-0" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:clamp(38px, 5vw, 64px);line-height:1.1;color:hsl(var(--green-deep))">
-        <span class="block">A framework our culture forgot.</span>
-        <span class="block italic" style="color:hsl(var(--rust))">We are teaching it back.</span>
+      <h1 class="mb-0 text-balance" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:clamp(36px, 4.6vw, 60px);line-height:1.1;color:hsl(var(--green-deep))">
+        Take back your family's health and education, <span class="italic" style="color:hsl(var(--rust))">one step at a time.</span>
       </h1>
-      <div class="mx-auto" style="width:80px;height:2px;background-color:hsl(var(--honey));margin-top:28px;margin-bottom:28px"></div>
-      <p class="mx-auto" style="font-family:'EB Garamond', Georgia, serif;font-size:19px;color:hsl(var(--ink));max-width:680px;line-height:1.7">
-        Our bodies were designed to signal. To repair. To steward themselves
-        with help from the plants God gave for food and healing.{" "}
-        <span class="italic" style="font-family:'Cormorant Garamond', Georgia, serif;color:hsl(var(--green-dark))">
-          Somewhere along the way, we stopped listening.
-        </span>
+      <div class="mx-auto" style="width:80px;height:2px;background-color:hsl(var(--honey));margin-top:24px;margin-bottom:24px"></div>
+      <p class="mx-auto" style="font-family:'EB Garamond', Georgia, serif;font-size:20px;color:hsl(var(--ink));max-width:620px;line-height:1.6">
+        God gave you these people to care for. Build your home on a good foundation, starting with His Word.
       </p>
-      {/* 2026-11-27, founder decision (punch #482, decision 1): the headline stays; the two buttons now lead to
-          Eden's Table. They went to the adult quiz and the Apothecary, while /freebies is the one page that converts. */}
-      <div class="flex flex-col sm:flex-row gap-3 justify-center" style="margin-top:32px">
-        <a
-          href="/freebies"
-          data-cta="home-hero-free-week"
-          class="inline-flex items-center justify-center transition-colors duration-200 min-h-[48px]"
-          style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:15px;letter-spacing:0.06em;padding:12px 28px;border-radius:2px;background-color:hsl(var(--honey));color:hsl(var(--footer-bg));border:1px solid hsl(var(--honey))"
-        >Get a free week</a>
-        <a
-          href="/homeschool"
-          data-cta="home-hero-curriculum"
-          class="inline-flex items-center justify-center transition-colors duration-200 min-h-[48px]"
-          style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:15px;letter-spacing:0.06em;padding:12px 28px;border-radius:2px;background-color:transparent;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep))"
-        >See the curriculum</a>
+      <div class="flex flex-col items-center" style="margin-top:28px">
+        <a href="/where-to-start" data-cta="home-hero-where-to-start" class="inline-flex items-center justify-center text-center transition-colors duration-200 min-h-[52px] w-full sm:w-auto" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:17px;letter-spacing:0.04em;padding:14px 30px;border-radius:2px;background-color:hsl(var(--honey));color:hsl(var(--footer-bg));border:1px solid hsl(var(--honey))">Help me find where to start</a>
+        <a href="/homeschool" data-cta="home-hero-curriculum" class="inline-flex items-center text-center underline underline-offset-4 min-h-[48px] mt-2" style="font-family:'EB Garamond', Georgia, serif;font-size:17px;color:hsl(var(--green-deep))">I know what I need. Show me the curriculum.</a>
       </div>
-      {/* 2026-12-02, Camila's tap 13:35 CT (Online Year mentions, item 3): one small line under the two buttons. */}
-      <p class="text-center" style="margin-top:14px;font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--ink-soft))">
-        Now online too: all 36 weeks in your browser, $149 a year.
-        {/* 2026-12-06, review page BPnhw1JBgfzA5ixJDSjqXL card 1: straight to each band's Online Year page (was /homeschool#choose-band, 0 clicks). */}
-        See it for <a href="/online-year/sprouts" data-cta="home-hero-online-year-sprouts" class="underline underline-offset-4" style="color:hsl(var(--green-deep));font-weight:600">Sprouts (K-2)</a>
-        or <a href="/online-year/seedlings" data-cta="home-hero-online-year-seedlings" class="underline underline-offset-4" style="color:hsl(var(--green-deep));font-weight:600">Seedlings (3-5)</a>.
-      </p>
     </div>
-    {/* Phones and tablets, 2026-12-22 (Camila's tap "All five"): the Eden's Table door, with its prices, comes before the
-        podcast clip instead of two screens after it. Wide screens already show the clip beside the headline. */}
-    <a href={doors[0].href} data-cta="home-hero-edens-table-card" data-phone-edens-table class="min-[1024px]:hidden block w-full max-w-[640px] mx-auto bg-white text-left" style="border-radius:4px;border:0.5px solid hsl(var(--sage-border) / 0.6);border-top:3px solid hsl(var(--green-deep));padding:24px">
-      <span class="block" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:28px;line-height:1.2;color:hsl(var(--green-deep))">{doors[0].title}</span>
-      <span class="block italic mb-3" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:18px;color:hsl(var(--green-mid))">{doors[0].subtitle}</span>
-      <span class="block mb-3" style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.6;color:hsl(var(--ink-soft))">{doors[0].body.replace("The family doorway. ", "")}</span>
-      <span class="block underline underline-offset-4" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:16px;color:hsl(var(--green-deep))">{doors[0].cta}</span>
-    </a>
-    {heroClips.length > 0 && (
-      <div class="w-full max-w-[420px] min-[768px]:max-w-[640px] mx-auto">
-        <HostClipReel ids={PLACEMENTS.homeHero} label="What podcast hosts said about Eden's Table" priority={true} />
-        {heroDisclosure && <p class="mt-2 text-center" style="font-family:'EB Garamond', Georgia, serif;font-size:13px;color:hsl(var(--ink-soft))">{heroDisclosure}</p>}
+    </div>
+  </section>
+
+  {/* THREE DOORS */}
+  <section id="doors" aria-label="Three places to start" class="px-6" style="background-color:hsl(var(--cream-light));padding-top:clamp(44px, 6vw, 80px);padding-bottom:clamp(44px, 6vw, 80px)">
+    <div class="max-w-[1120px] mx-auto">
+      <h2 class="text-center" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:clamp(28px, 4vw, 44px);line-height:1.15;color:hsl(var(--green-deep));margin-bottom:32px">What brought you here today?</h2>
+      <div class="grid grid-cols-1 min-[880px]:grid-cols-3 gap-6">
+        {doors.map((d) => (
+          <article data-door={d.key} class="flex flex-col bg-white" style="border-radius:4px;border:0.5px solid hsl(var(--sage-border) / 0.6);border-top:3px solid hsl(var(--green-deep));padding:28px">
+            <p class="uppercase mb-3" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:13px;letter-spacing:0.14em;color:hsl(var(--green-mid-ink))">{d.eyebrow}</p>
+            <h3 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:28px;line-height:1.2;color:hsl(var(--green-deep));margin-bottom:12px">{d.title}</h3>
+            <p class="flex-1" style="font-family:'EB Garamond', Georgia, serif;font-size:17px;line-height:1.6;color:hsl(var(--ink-soft));margin-bottom:22px">{d.body}</p>
+            <a href={d.href} data-cta={`home-door-${d.key}`} class="inline-flex items-center justify-center text-center min-h-[48px] w-full" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:16px;letter-spacing:0.03em;padding:12px 18px;border-radius:2px;background-color:hsl(var(--green-deep));color:hsl(var(--cream))">{d.cta}</a>
+          </article>
+        ))}
       </div>
-    )}
+
+      {/* Ready buyers: every product one tap away. */}
+      <div class="mt-10" data-quick-links>
+        <h2 class="text-center" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:24px;color:hsl(var(--green-deep));margin-bottom:14px">Already know what you want?</h2>
+        <ul class="grid grid-cols-1 sm:grid-cols-2 min-[1024px]:grid-cols-3 gap-x-8 max-w-[1000px] mx-auto">
+          {quick.map((q) => (
+            <li style="border-bottom:1px solid hsl(var(--sage-border) / 0.6)">
+              <a href={q.href} data-cta={q.cta} class="flex items-center justify-between gap-3 min-h-[52px] hover:underline underline-offset-4" style="font-family:'EB Garamond', Georgia, serif;font-size:17px;color:hsl(var(--green-deep))">
+                <span>{q.name}</span><span class="whitespace-nowrap" style="font-weight:600">{q.price}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   </section>
 
   <AsHeardOnStrip />
 
-  <section id="four-doors" aria-label="Three doors"></section>
-
-  {/* FRAMEWORK */}
-  <section id="framework" aria-label="Framework" class="px-8" style="background-color:hsl(var(--cream-light));padding-top:clamp(60px, 8vw, 120px);padding-bottom:clamp(60px, 8vw, 120px)">
-    <div class="max-w-[1120px] mx-auto">
-      <div class="text-center mb-16">
-        <p class="uppercase tracking-[0.18em] mb-6" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:11px;color:hsl(var(--green-mid-ink))">
-          THE FRAMEWORK
-        </p>
-        <h2 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:clamp(28px, 4vw, 48px);line-height:1.15;color:hsl(var(--green-deep));margin-bottom:20px">
-          Three doors. One mission.
-        </h2>
-        <p class="mx-auto" style="font-family:'EB Garamond', Georgia, serif;font-size:18px;color:hsl(var(--ink-soft));max-width:640px;line-height:1.6">
-          This page is the teaser. Each door leads to its own full explanation.
-        </p>
+  {/* PROOF: the hosts, then families */}
+  {heroClips.length > 0 && (
+    <section aria-label="What podcast hosts said" class="px-6" style="background-color:hsl(var(--cream));padding-top:clamp(44px, 6vw, 80px);padding-bottom:clamp(28px, 4vw, 48px)">
+      <h2 class="text-center" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:clamp(28px, 4vw, 44px);line-height:1.15;color:hsl(var(--green-deep));margin-bottom:28px">What podcast hosts said about Eden's Table</h2>
+      <div class="w-full max-w-[360px] min-[768px]:max-w-[720px] mx-auto">
+        <HostClipReel ids={PLACEMENTS.homeHero} label="What podcast hosts said about Eden's Table" />
+        {heroDisclosure && <p class="mt-2 text-center" style="font-family:'EB Garamond', Georgia, serif;font-size:14px;color:hsl(var(--ink-soft))">{heroDisclosure}</p>}
       </div>
-      <div class="grid grid-cols-1 min-[880px]:grid-cols-3 gap-6">
-        {doors.map((card) => (
-          <article class="flex flex-col bg-white transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.18)]" style="border-radius:4px;border:0.5px solid hsl(var(--sage-border) / 0.6);border-top:3px solid hsl(var(--green-deep));padding:32px">
-            <span class="self-start inline-block mb-5" style="background-color:hsl(var(--honey) / 0.15);color:hsl(var(--honey-ink));font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;padding:5px 10px;border-radius:999px;line-height:1.3">
-              {card.badge}
-            </span>
-            <p class="uppercase mb-3" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:11px;letter-spacing:0.18em;color:hsl(var(--green-mid))">
-              {card.eyebrow}
-            </p>
-            <h3 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:28px;line-height:1.2;color:hsl(var(--green-deep));margin-bottom:6px">
-              {card.title}
-            </h3>
-            <p class="italic mb-4" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:18px;color:hsl(var(--green-mid))">
-              {card.subtitle}
-            </p>
-            <p class="flex-1" style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.65;color:hsl(var(--ink-soft));margin-bottom:24px">
-              {card.body}
-            </p>
-            <a href={card.href} target={card.external ? "_blank" : undefined} rel={card.external ? "noopener noreferrer" : undefined} class="self-start inline-flex items-center justify-center transition-colors duration-200 min-h-[44px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;letter-spacing:0.06em;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep));padding:10px 20px;border-radius:2px;background-color:transparent">
-              {card.cta}
-            </a>
-          </article>
-        ))}
-      </div>
-    </div>
-  </section>
+    </section>
+  )}
+  <FamilyQuotes heading="What families said about Eden's Table" limit={4} />
 
   {/* WHY THIS EXISTS */}
   <section id="why-this-exists" aria-label="Why this exists">
@@ -200,59 +158,22 @@ const meta = {
         </div>
       </div>
     </div>
-    <div class="px-8" style="background-color:hsl(var(--cream-light));padding-top:clamp(60px, 8vw, 120px);padding-bottom:clamp(60px, 8vw, 120px)">
-      <div class="max-w-[820px] mx-auto text-center">
-        <p class="uppercase tracking-[0.18em] mb-6" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:11px;color:hsl(var(--green-mid-ink))">A BODY LIKE NO OTHER</p>
-        <h2 class="italic mb-12" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:clamp(28px, 4vw, 48px);line-height:1.2;color:hsl(var(--green-deep))">We live in a one-size-fits-all medical system. You were not made one-size-fits-all.</h2>
-        <div class="mb-4">
-          <div class="mx-auto mb-8" style="width:80px;height:1px;background-color:hsl(var(--sage-border) / 0.6)"></div>
-          <blockquote class="italic mx-auto" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:26px;line-height:1.5;color:hsl(var(--green-dark));max-width:720px">"I will give thanks to You, for I am fearfully and wonderfully made… my frame was not hidden from You when I was made in secret, and skillfully wrought."</blockquote>
-          <div class="mx-auto mt-8" style="width:80px;height:1px;background-color:hsl(var(--sage-border) / 0.6)"></div>
-        </div>
-        <p class="mb-12" style="font-family:'Caveat', cursive;font-size:28px;color:hsl(var(--honey-ink));line-height:1.2">– Psalm 139:14–15</p>
-        <div class="mx-auto" style="max-width:760px">
-          <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;color:hsl(var(--ink));line-height:1.75;margin-bottom:24px">God did not knit His image in a mold. He knit you: distinctly, deliberately, by hand. Different sizes. Different shapes. Different personalities. Different body patterns. Different responses to heat and cold, stress and stillness, food and feeling.</p>
-          <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;color:hsl(var(--ink));line-height:1.75">The plants He designed were not made one-size-fits-all either. The same chamomile that calms one body inflames another. The same elderberry that fortifies one immune system overwhelms another. There is no universal protocol, because there is no universal body.</p>
-        </div>
-        <p class="italic" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:24px;color:hsl(var(--green-deep));margin-top:40px;line-height:1.4">This is where we begin. With your body. Specifically. The one He made.</p>
-      </div>
-    </div>
-    <div class="px-8" style="background-color:hsl(var(--cream-warm));padding-top:clamp(60px, 8vw, 120px);padding-bottom:clamp(60px, 8vw, 120px)">
-      <div class="max-w-[1120px] mx-auto">
-        <div class="text-center mb-16">
-          <p class="uppercase tracking-[0.18em] mb-6" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:11px;color:hsl(var(--green-mid-ink))">BEGIN WHERE YOU ARE</p>
-          <h2 class="mb-6" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:clamp(28px, 4vw, 48px);line-height:1.2;color:hsl(var(--green-deep))">Three steps. Free to start.</h2>
-          <p class="mx-auto" style="font-family:'EB Garamond', Georgia, serif;font-size:18px;color:hsl(var(--ink-soft));max-width:720px;line-height:1.6">Find your body's constitutional pattern. Get an herb guide written for you specifically. Source the plants your body is asking for.</p>
-        </div>
-        <div class="three-steps-grid grid grid-cols-1 items-stretch gap-6 min-[880px]:grid-cols-[1fr_0.15fr_1fr_0.15fr_1fr] min-[880px]:gap-0">
-          {/* Step 1 */}
-          <article class="flex flex-col bg-white" style="border-radius:4px;border:0.5px solid hsl(var(--sage-border) / 0.6);border-top:3px solid hsl(var(--green-deep));padding:32px">
-            <div class="italic mb-3" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:300;font-size:48px;line-height:1;color:hsl(var(--honey-ink))">1</div>
-            <h3 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:26px;line-height:1.2;color:hsl(var(--green-deep));margin-bottom:6px">The Pattern Quiz</h3>
-            <p class="italic mb-4" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:16px;color:hsl(var(--green-mid))">Free · 2 minutes</p>
-            <p class="flex-1" style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.65;color:hsl(var(--ink-soft));margin-bottom:24px">Discover the constitutional pattern God designed you with. No email required to start.</p>
-            <a href="/assessment" class="self-start inline-flex items-center justify-center transition-colors duration-200 min-h-[44px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;letter-spacing:0.06em;padding:10px 20px;border-radius:2px;background-color:hsl(var(--honey));color:hsl(var(--footer-bg));border:1px solid hsl(var(--honey))">Take the Quiz</a>
-          </article>
-          <div class="three-steps-arrow hidden min-[880px]:flex items-center justify-center" aria-hidden="true" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:32px;color:hsl(var(--honey-ink));line-height:1">→</div>
-          {/* Step 2 — no-Pattern default; personalized by HomeJourneyPersonalizer */}
-          <article class="flex flex-col bg-white" style="border-radius:4px;border:0.5px solid hsl(var(--sage-border) / 0.6);border-top:3px solid hsl(var(--green-deep));padding:32px">
-            <div class="italic mb-3" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:300;font-size:48px;line-height:1;color:hsl(var(--honey-ink))">2</div>
-            <h3 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:26px;line-height:1.2;color:hsl(var(--green-deep));margin-bottom:6px">The Deep Dive Guide</h3>
-            <p class="italic mb-4" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:16px;color:hsl(var(--green-mid))">$4.99</p>
-            <p class="flex-1" style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.65;color:hsl(var(--ink-soft));margin-bottom:24px">Your personalized guide: 10 herbs matched to your pattern, plus nutrition, lifestyle, and Scripture written for you.</p>
-            <a href="/assessment" data-cta="home-step2-guide" class="self-start inline-flex items-center justify-center transition-colors duration-200 min-h-[44px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;letter-spacing:0.06em;padding:10px 20px;border-radius:2px;background-color:transparent;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep))">Take the quiz to unlock →</a>
-          </article>
-          <div class="three-steps-arrow hidden min-[880px]:flex items-center justify-center" aria-hidden="true" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:32px;color:hsl(var(--honey-ink));line-height:1">→</div>
-          {/* Step 3 — no-Pattern default; personalized by HomeJourneyPersonalizer */}
-          <article class="flex flex-col bg-white" style="border-radius:4px;border:0.5px solid hsl(var(--sage-border) / 0.6);border-top:3px solid hsl(var(--green-deep));padding:32px">
-            <div class="italic mb-3" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:300;font-size:48px;line-height:1;color:hsl(var(--honey-ink))">3</div>
-            <h3 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:26px;line-height:1.2;color:hsl(var(--green-deep));margin-bottom:6px">Shop Your Bundle</h3>
-            <p class="italic mb-4" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:16px;color:hsl(var(--green-mid))">Curated</p>
-            <p class="flex-1" style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.65;color:hsl(var(--ink-soft));margin-bottom:24px">Source the herbs your body is asking for. Curated Amazon bundles, organized by pattern, ready to deliver.</p>
-            <a href="/assessment" data-cta="home-step3-bundle" class="self-start inline-flex items-center justify-center transition-colors duration-200 min-h-[44px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;letter-spacing:0.06em;padding:10px 20px;border-radius:2px;background-color:transparent;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep))">Take the quiz to unlock →</a>
-          </article>
-        </div>
-      </div>
+  </section>
+
+  {/* THE PLAN */}
+  <section id="plan" aria-label="How to start" class="px-6" style="background-color:hsl(var(--cream-warm));padding-top:clamp(60px, 8vw, 120px);padding-bottom:clamp(60px, 8vw, 120px)">
+    <div class="max-w-[1120px] mx-auto text-center">
+      <h2 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:clamp(28px, 4vw, 48px);line-height:1.2;color:hsl(var(--green-deep));margin-bottom:36px">You don't have to fix it all this week.</h2>
+      <ol class="grid grid-cols-1 min-[880px]:grid-cols-3 gap-6 text-left">
+        {plan.map((x) => (
+          <li class="bg-white" style="border-radius:4px;border:0.5px solid hsl(var(--sage-border) / 0.6);border-top:3px solid hsl(var(--green-deep));padding:28px">
+            <div class="italic mb-2" aria-hidden="true" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:300;font-size:48px;line-height:1;color:hsl(var(--honey-ink))">{x.n}</div>
+            <h3 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:26px;line-height:1.2;color:hsl(var(--green-deep));margin-bottom:8px">{x.h}</h3>
+            <p style="font-family:'EB Garamond', Georgia, serif;font-size:17px;line-height:1.6;color:hsl(var(--ink-soft))">{x.b}</p>
+          </li>
+        ))}
+      </ol>
+      <a href="/where-to-start" data-cta="home-plan-where-to-start" class="inline-flex items-center justify-center text-center min-h-[52px] w-full sm:w-auto mt-10" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:17px;letter-spacing:0.04em;padding:14px 30px;border-radius:2px;background-color:hsl(var(--honey));color:hsl(var(--footer-bg))">Help me find where to start</a>
     </div>
   </section>
 
@@ -267,6 +188,11 @@ const meta = {
         <p style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.85;color:hsl(var(--ink));margin-bottom:20px">So I built a framework that begins with Yahweh, the source of vital force, and threads Scripture through every plant, every body system, every clinical decision. Then I built the curriculum to teach it to children. Then the app to make the materia medica portable. Then the book where it's all written out.</p>
         <p style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.85;color:hsl(var(--ink));margin-bottom:32px">If you've ever picked up an herbal book and quietly noticed Eastern frameworks beneath the surface, this is the alternative you've been waiting for.</p>
       </div>
+      <div class="text-left mx-auto" style="max-width:720px">
+        <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.75;color:hsl(var(--ink));margin-bottom:20px">I'm Camila, a credentialed teacher with a Master's in education. I spent years studying herbalism formally. Every school I attended was rooted in Far Eastern mysticism: chakras, doshas, energy paradigms I don't share.</p>
+        <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.75;color:hsl(var(--ink));margin-bottom:20px">So I built a framework that begins with Yahweh, the source of vital force.</p>
+        <p><a href="/meet-camila" data-cta="home-founder-meet-camila" class="inline-flex items-center min-h-[44px] underline underline-offset-4" style="font-family:'EB Garamond', Georgia, serif;font-size:18px;color:hsl(var(--green-deep))">Read my story</a></p>
+      </div>
       <div class="text-right">
         <p style="font-family:'Caveat', cursive;font-size:36px;color:hsl(var(--green-deep));line-height:1.2">– Camila</p>
         <p class="uppercase mt-2" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:13px;letter-spacing:0.12em;color:hsl(var(--ink-soft))">MASTER'S IN EDUCATION · CREDENTIALED TEACHER · FOUNDER, EDEN INSTITUTE</p>
@@ -274,11 +200,19 @@ const meta = {
     </div>
   </section>
 
-  <GetInvolvedSection client:only="react" />
-
-  {/* FOOTER (bespoke — shared Footer suppressed via hideFooter) */}
   {/* Wired quiz W11 card: renders nothing until WIRED_IS_PUBLIC. */}
   <WiredCta placement="home_inline" />
+
+  {/* PODCASTS */}
+  <section id="podcasts" aria-label="Podcasts" class="px-6 text-center" style="background-color:hsl(var(--cream-light));padding-top:clamp(44px, 6vw, 80px);padding-bottom:clamp(44px, 6vw, 80px)">
+    <div class="max-w-[760px] mx-auto">
+      <h2 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:clamp(28px, 4vw, 44px);line-height:1.15;color:hsl(var(--green-deep));margin-bottom:14px">Two sister podcasts</h2>
+      <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.6;color:hsl(var(--ink-soft));margin-bottom:22px">Tales &amp; Table Talk is for the whole table: a story your children will ask to hear again. The Crunchy Christian Podcast is for you: the why behind it all.</p>
+      <a href="/podcasts" data-cta="home-podcasts" class="inline-flex items-center justify-center min-h-[48px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:16px;letter-spacing:0.04em;padding:12px 26px;border-radius:2px;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep))">Listen to the podcasts</a>
+    </div>
+  </section>
+
+  {/* FOOTER (bespoke — shared Footer suppressed via hideFooter) */}
   <section id="footer" aria-label="Footer" class="px-8" style="background-color:hsl(var(--footer-bg));padding-top:clamp(48px, 6vw, 80px);padding-bottom:24px">
     <div class="max-w-[1120px] mx-auto">
       <div class="grid grid-cols-1 min-[880px]:grid-cols-4 gap-10">
@@ -291,7 +225,9 @@ const meta = {
           <p class="uppercase mb-5" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:11px;letter-spacing:0.18em;color:hsl(var(--honey-pale))">THE WORK</p>
           <ul class="space-y-3">
             <li><a href="/homeschool" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">Homeschool Curriculum</a></li>
-            <li><a href="/back-to-eden" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">Adult Resources</a></li>
+            <li><a href="/family-health" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">Family Health</a></li>
+            <li><a href="/my-childs-education" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">My Child's Education</a></li>
+            <li><a href="/free-resources" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">Free Resources</a></li>
             <li><a href="/apothecary" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">Herb Reference App</a></li>
           </ul>
         </div>
@@ -345,5 +281,4 @@ const meta = {
     </div>
   </section>
 
-  <HomeJourneyPersonalizer client:only="react" />
 </MarketingLayout>

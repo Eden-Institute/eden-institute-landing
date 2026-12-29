@@ -36,6 +36,11 @@ import { ONLINE_YEAR_ON_SALE } from "./onlineYearLaunch";
 
 export const STATIC_PATHS: readonly string[] = [
   "/",
+  "/family-health",
+  "/my-childs-education",
+  "/where-to-start",
+  "/free-resources",
+  "/meet-camila",
   "/why-eden",
   "/constitutional-herbalism",
   "/homeschool",

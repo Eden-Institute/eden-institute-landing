@@ -1,0 +1,156 @@
+---
+// /family-health: the first of the three doors (Camila, 2026-12-29). "Teach me how our bodies work."
+// Main button is the book ("Yes, the book"), Chapter 1 free is the small link, the Pattern Quiz comes last.
+// The herb app, herb shop and herb library moved here from the header. The book lines are /back-to-eden's own;
+// "A body like no other" and the three Pattern Quiz steps moved here from the homepage unchanged.
+// No reader quotes yet: two buyers are being asked (12/29). Add them only with their written yes.
+import MarketingLayout from "../layouts/MarketingLayout.astro";
+import HeroBackdrop from "../components/HeroBackdrop.astro";
+import heroBotanical from "@/assets/hero-botanical.jpg";
+import WaitlistController from "../components/islands/WaitlistController.tsx";
+import HomeJourneyPersonalizer from "../components/islands/HomeJourneyPersonalizer.tsx";
+import { BACK_TO_EDEN_CH1_ATTRS } from "../lib/bookChapterOffer";
+import { HERB_CATALOG_SIZE } from "@/lib/herbCatalog";
+import { BODY, BTN_CLASS, CARD, EYEBROW, GOLD_BTN, GREEN_BTN, H1, H2, H3, LEAD, LINE_BTN, LINK_CLASS, PAD, RULE, SOFT, TEXT_LINK } from "../lib/doorStyles";
+
+const meta = {
+  title: "Family Health Rooted in Scripture | The Eden Institute",
+  description:
+    "Learn how God designed the body, what symptoms are telling you, and how the plants He made fit in. Start with Back to Eden, from $14.99, or read Chapter 1 free.",
+  canonical: "https://edeninstitute.health/family-health",
+};
+
+// Word for word from /back-to-eden's "what you will discover".
+const discover = [
+  "Why your body's symptoms are signals, not mistakes, and why suppressing them creates chronic disease",
+  "How God designed the body to heal itself, and what gets in the way",
+  "The five tenets of health, and why foundation always comes before any herb",
+  "What your constitution is, why it matters more than any diagnosis, and how to recognize your own",
+];
+
+const look = [
+  ["/books/bte-look-study-guide.webp", "A study guide before every chapter"],
+  ["/books/bte-look-journal.webp", "Reflect & Apply, with room to write"],
+  ["/books/bte-look-worksheet.webp", "Nine worksheets and a capstone project"],
+];
+
+const tools = [
+  { title: "Look up an herb", body: `Eden Apothecary is our herb reference app, with ${HERB_CATALOG_SIZE} herbs in your pocket.`, cta: "Open the herb app", href: "/apothecary", id: "app" },
+  { title: "Read about one plant", body: "Free herb profiles you can read right now, one page for each plant.", cta: "Browse the herb library", href: "/herbs", id: "herbs" },
+  { title: "Get good herbs", body: "Every herb your family studies, with a trusted source for each one.", cta: "Shop quality herbs", href: "/homeschool/herbs", id: "shop" },
+];
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
+  <section aria-label="Hero" class="relative px-6 overflow-hidden" style="background-color:hsl(var(--cream));padding-top:clamp(44px, 6vw, 92px);padding-bottom:clamp(40px, 5vw, 80px)">
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} />
+    <div class="relative z-10 max-w-[1080px] mx-auto grid gap-8 items-center min-[900px]:grid-cols-[1.4fr_1fr]">
+      <div class="text-center min-[900px]:text-left">
+        <p class="uppercase mb-4" style={EYEBROW}>Family health</p>
+        <h1 class="text-balance" style={H1}>Stop guessing. <span class="italic" style="color:hsl(var(--rust))">Learn how God designed your body.</span></h1>
+        <p class="mt-5 max-w-[600px] mx-auto min-[900px]:mx-0" style={LEAD}>Back to Eden teaches you to read what your body is telling you, and to care for your family on a foundation that starts with His Word.</p>
+        <div class="mt-7 flex flex-col items-center min-[900px]:items-start">
+          <a href="/back-to-eden#editions" data-cta="health-hero-book" class={BTN_CLASS} style={GOLD_BTN}>Get the book, from $14.99</a>
+          <button type="button" data-cta="health-hero-ch1" data-waitlist-form-name="family_health_bte_ch1" {...BACK_TO_EDEN_CH1_ATTRS} class={`${LINK_CLASS} mt-2`} style={TEXT_LINK}>Read Chapter 1 free</button>
+        </div>
+      </div>
+      <img src="/books/back-to-eden-paperback.webp" width="640" height="960" alt="Back to Eden by Camila Johnson, book cover" class="w-40 min-[900px]:w-64 h-auto mx-auto rounded-sm shadow-xl" />
+    </div>
+  </section>
+
+  <section aria-label="What you will learn" class="px-6" style={`background-color:hsl(var(--cream-light));${PAD}`}>
+    <div class="max-w-[820px] mx-auto">
+      <h2 class="text-center mb-8" style={H2}>What you'll learn</h2>
+      <ul class="space-y-4">
+        {discover.map((d) => <li class="flex gap-3" style={BODY}><span aria-hidden="true" style="color:hsl(var(--honey-ink))">✓</span><span>{d}</span></li>)}
+      </ul>
+    </div>
+    <div class="max-w-[1000px] mx-auto grid grid-cols-1 sm:grid-cols-3 gap-6 mt-12">
+      {look.map(([src, cap]) => (
+        <figure class="max-w-[280px] sm:max-w-none mx-auto">
+          <img src={src} alt={cap} width="553" height="716" loading="lazy" class="w-full h-auto rounded-sm border shadow-md" style="border-color:hsl(var(--eden-sage) / 0.4)" />
+          <figcaption class="text-center mt-3" style={SOFT}>{cap}</figcaption>
+        </figure>
+      ))}
+    </div>
+    <div class="text-center mt-10">
+      <a href="/back-to-eden#editions" data-cta="health-learn-book" class={BTN_CLASS} style={GREEN_BTN}>See the book and all three editions</a>
+    </div>
+  </section>
+
+    <div class="px-8" style="background-color:hsl(var(--cream-light));padding-top:clamp(60px, 8vw, 120px);padding-bottom:clamp(60px, 8vw, 120px)">
+      <div class="max-w-[820px] mx-auto text-center">
+        <p class="uppercase tracking-[0.18em] mb-6" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:11px;color:hsl(var(--green-mid-ink))">A BODY LIKE NO OTHER</p>
+        <h2 class="italic mb-12" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:clamp(28px, 4vw, 48px);line-height:1.2;color:hsl(var(--green-deep))">We live in a one-size-fits-all medical system. You were not made one-size-fits-all.</h2>
+        <div class="mb-4">
+          <div class="mx-auto mb-8" style="width:80px;height:1px;background-color:hsl(var(--sage-border) / 0.6)"></div>
+          <blockquote class="italic mx-auto" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:26px;line-height:1.5;color:hsl(var(--green-dark));max-width:720px">"I will give thanks to You, for I am fearfully and wonderfully made… my frame was not hidden from You when I was made in secret, and skillfully wrought."</blockquote>
+          <div class="mx-auto mt-8" style="width:80px;height:1px;background-color:hsl(var(--sage-border) / 0.6)"></div>
+        </div>
+        <p class="mb-12" style="font-family:'Caveat', cursive;font-size:28px;color:hsl(var(--honey-ink));line-height:1.2">– Psalm 139:14–15</p>
+        <div class="mx-auto" style="max-width:760px">
+          <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;color:hsl(var(--ink));line-height:1.75;margin-bottom:24px">God did not knit His image in a mold. He knit you: distinctly, deliberately, by hand. Different sizes. Different shapes. Different personalities. Different body patterns. Different responses to heat and cold, stress and stillness, food and feeling.</p>
+          <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;color:hsl(var(--ink));line-height:1.75">The plants He designed were not made one-size-fits-all either. The same chamomile that calms one body inflames another. The same elderberry that fortifies one immune system overwhelms another. There is no universal protocol, because there is no universal body.</p>
+        </div>
+        <p class="italic" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:24px;color:hsl(var(--green-deep));margin-top:40px;line-height:1.4">This is where we begin. With your body. Specifically. The one He made.</p>
+      </div>
+    </div>
+
+  <section aria-label="Herbs" class="px-6" style={`background-color:hsl(var(--cream));${PAD}`}>
+    <div class="max-w-[1120px] mx-auto">
+      <h2 class="text-center mb-10" style={H2}>When you need an herb</h2>
+      <div class="grid grid-cols-1 min-[880px]:grid-cols-3 gap-6">
+        {tools.map((t) => (
+          <article class="flex flex-col bg-white" style={CARD}>
+            <h3 class="mb-2" style={H3}>{t.title}</h3>
+            <p class="flex-1 mb-5" style={SOFT}>{t.body}</p>
+            <a href={t.href} data-cta={`health-${t.id}`} class={BTN_CLASS} style={LINE_BTN}>{t.cta}</a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="pattern-quiz" aria-label="The Pattern Quiz">
+    <div class="px-8" style="background-color:hsl(var(--cream-warm));padding-top:clamp(60px, 8vw, 120px);padding-bottom:clamp(60px, 8vw, 120px)">
+      <div class="max-w-[1120px] mx-auto">
+        <div class="text-center mb-16">
+          <p class="uppercase tracking-[0.18em] mb-6" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:11px;color:hsl(var(--green-mid-ink))">BEGIN WHERE YOU ARE</p>
+          <h2 class="mb-6" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:400;font-size:clamp(28px, 4vw, 48px);line-height:1.2;color:hsl(var(--green-deep))">Three steps. Free to start.</h2>
+          <p class="mx-auto" style="font-family:'EB Garamond', Georgia, serif;font-size:18px;color:hsl(var(--ink-soft));max-width:720px;line-height:1.6">Find your body's constitutional pattern. Get an herb guide written for you specifically. Source the plants your body is asking for.</p>
+        </div>
+        <div class="three-steps-grid grid grid-cols-1 items-stretch gap-6 min-[880px]:grid-cols-[1fr_0.15fr_1fr_0.15fr_1fr] min-[880px]:gap-0">
+          {/* Step 1 */}
+          <article class="flex flex-col bg-white" style="border-radius:4px;border:0.5px solid hsl(var(--sage-border) / 0.6);border-top:3px solid hsl(var(--green-deep));padding:32px">
+            <div class="italic mb-3" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:300;font-size:48px;line-height:1;color:hsl(var(--honey-ink))">1</div>
+            <h3 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:26px;line-height:1.2;color:hsl(var(--green-deep));margin-bottom:6px">The Pattern Quiz</h3>
+            <p class="italic mb-4" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:16px;color:hsl(var(--green-mid))">Free · 2 minutes</p>
+            <p class="flex-1" style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.65;color:hsl(var(--ink-soft));margin-bottom:24px">Discover the constitutional pattern God designed you with. No email required to start.</p>
+            <a href="/assessment" class="self-start inline-flex items-center justify-center transition-colors duration-200 min-h-[44px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;letter-spacing:0.06em;padding:10px 20px;border-radius:2px;background-color:hsl(var(--honey));color:hsl(var(--footer-bg));border:1px solid hsl(var(--honey))">Take the Quiz</a>
+          </article>
+          <div class="three-steps-arrow hidden min-[880px]:flex items-center justify-center" aria-hidden="true" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:32px;color:hsl(var(--honey-ink));line-height:1">→</div>
+          {/* Step 2 — no-Pattern default; personalized by HomeJourneyPersonalizer */}
+          <article class="flex flex-col bg-white" style="border-radius:4px;border:0.5px solid hsl(var(--sage-border) / 0.6);border-top:3px solid hsl(var(--green-deep));padding:32px">
+            <div class="italic mb-3" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:300;font-size:48px;line-height:1;color:hsl(var(--honey-ink))">2</div>
+            <h3 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:26px;line-height:1.2;color:hsl(var(--green-deep));margin-bottom:6px">The Deep Dive Guide</h3>
+            <p class="italic mb-4" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:16px;color:hsl(var(--green-mid))">$4.99</p>
+            <p class="flex-1" style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.65;color:hsl(var(--ink-soft));margin-bottom:24px">Your personalized guide: 10 herbs matched to your pattern, plus nutrition, lifestyle, and Scripture written for you.</p>
+            <a href="/assessment" data-cta="home-step2-guide" class="self-start inline-flex items-center justify-center transition-colors duration-200 min-h-[44px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;letter-spacing:0.06em;padding:10px 20px;border-radius:2px;background-color:transparent;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep))">Take the quiz to unlock →</a>
+          </article>
+          <div class="three-steps-arrow hidden min-[880px]:flex items-center justify-center" aria-hidden="true" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:32px;color:hsl(var(--honey-ink));line-height:1">→</div>
+          {/* Step 3 — no-Pattern default; personalized by HomeJourneyPersonalizer */}
+          <article class="flex flex-col bg-white" style="border-radius:4px;border:0.5px solid hsl(var(--sage-border) / 0.6);border-top:3px solid hsl(var(--green-deep));padding:32px">
+            <div class="italic mb-3" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:300;font-size:48px;line-height:1;color:hsl(var(--honey-ink))">3</div>
+            <h3 style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:500;font-size:26px;line-height:1.2;color:hsl(var(--green-deep));margin-bottom:6px">Shop Your Bundle</h3>
+            <p class="italic mb-4" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:16px;color:hsl(var(--green-mid))">Curated</p>
+            <p class="flex-1" style="font-family:'EB Garamond', Georgia, serif;font-size:16px;line-height:1.65;color:hsl(var(--ink-soft));margin-bottom:24px">Source the herbs your body is asking for. Curated Amazon bundles, organized by pattern, ready to deliver.</p>
+            <a href="/assessment" data-cta="home-step3-bundle" class="self-start inline-flex items-center justify-center transition-colors duration-200 min-h-[44px]" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:14px;letter-spacing:0.06em;padding:10px 20px;border-radius:2px;background-color:transparent;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep))">Take the quiz to unlock →</a>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <WaitlistController client:only="react" />
+  <HomeJourneyPersonalizer client:only="react" />
+</MarketingLayout>

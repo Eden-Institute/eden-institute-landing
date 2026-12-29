@@ -1,0 +1,64 @@
+---
+// /meet-camila (2026-12-29, one of Camila's five menu links): who is behind this, both podcasts, and the partner form.
+// The story is the homepage's own "From the founder" text, moved here word for word. It names no number of teaching
+// years on purpose: her two approved bios differ, so that waits for her.
+import MarketingLayout from "../layouts/MarketingLayout.astro";
+import AsHeardOnStrip from "../components/AsHeardOnStrip.astro";
+import GetInvolvedSection from "@/components/landing/GetInvolvedSection";
+import { BTN_CLASS, CARD, EYEBROW, H1, H2, H3, LINE_BTN, LINK_CLASS, PAD, SOFT, TEXT_LINK } from "../lib/doorStyles";
+
+const meta = {
+  title: "Meet Camila Johnson | The Eden Institute",
+  description:
+    "Camila Johnson is a credentialed teacher with a Master's in education, a homeschool mom, and the founder of The Eden Institute. Read her story and hear her podcasts.",
+  canonical: "https://edeninstitute.health/meet-camila",
+};
+const shows = [
+  { h: "Tales & Table Talk", b: "For the whole table: a story your children will ask to hear again, and the conversation that follows it.", id: "ttt" },
+  { h: "The Crunchy Christian Podcast", b: "For you: the why behind it all, so you can teach it with confidence.", id: "ccp" },
+];
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
+  <section aria-label="Camila's story" class="px-6" style={`background-color:hsl(var(--cream));${PAD}`}>
+    <div class="max-w-[820px] mx-auto text-center">
+      <p class="uppercase mb-4" style={EYEBROW}>Meet Camila</p>
+      <h1 class="italic mb-8 text-balance" style={`${H1};font-weight:400;font-size:clamp(32px, 4vw, 48px)`}>"I built this because I couldn't find it. And I needed it to exist."</h1>
+      <div class="text-left mx-auto" style="max-width:720px">
+        <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.75;color:hsl(var(--ink));margin-bottom:20px">I'm Camila, a credentialed teacher with a Master's in education. I spent years studying herbalism formally. Every school I attended was rooted in Far Eastern mysticism: chakras, doshas, energy paradigms I don't share.</p>
+        <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.75;color:hsl(var(--ink));margin-bottom:20px">I didn't want to quit. The plants are real. The long history of believers who studied them is real. The body's design is real. But I refused to learn it through a paradigm contrary to my faith.</p>
+        <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.75;color:hsl(var(--ink));margin-bottom:20px">So I built a framework that begins with Yahweh, the source of vital force, and threads Scripture through every plant, every body system, every clinical decision. Then I built the curriculum to teach it to children. Then the app to make the materia medica portable. Then the book where it's all written out.</p>
+        <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.75;color:hsl(var(--ink));margin-bottom:32px">If you've ever picked up an herbal book and quietly noticed Eastern frameworks beneath the surface, this is the alternative you've been waiting for.</p>
+      </div>
+      <div class="text-right">
+        <p style="font-family:'Caveat', cursive;font-size:36px;color:hsl(var(--green-deep));line-height:1.2">– Camila</p>
+        <p class="uppercase mt-2" style="font-family:'Cormorant Garamond', Georgia, serif;font-size:14px;letter-spacing:0.1em;color:hsl(var(--ink-soft))">Master's in Education · Credentialed Teacher · Founder, Eden Institute</p>
+      </div>
+      <a href="/why-eden" data-cta="meet-why-eden" class={`${LINK_CLASS} mt-6`} style={TEXT_LINK}>Read why Eden is different</a>
+    </div>
+  </section>
+
+  <section id="podcasts" aria-label="Podcasts" class="px-6" style={`background-color:hsl(var(--cream-light));${PAD}`}>
+    <div class="max-w-[960px] mx-auto text-center">
+      <h2 class="mb-8" style={H2}>Listen to Camila's podcasts</h2>
+      <div class="grid grid-cols-1 min-[760px]:grid-cols-2 gap-6 text-left">
+        {shows.map((s) => (
+          <article class="flex flex-col bg-white" style={CARD}>
+            <h3 class="mb-2" style={H3}>{s.h}</h3>
+            <p class="flex-1 mb-5" style={SOFT}>{s.b}</p>
+            <a href={`/podcasts#${s.id}`} data-cta={`meet-podcast-${s.id}`} class={BTN_CLASS} style={LINE_BTN}>Listen</a>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <AsHeardOnStrip />
+
+  <GetInvolvedSection client:only="react" />
+
+  <section aria-label="Contact" class="px-6 text-center" style={`background-color:hsl(var(--cream-light));${PAD}`}>
+    <h2 class="mb-3" style={H2}>Have a question?</h2>
+    <a href="/contact" data-cta="meet-contact" class={BTN_CLASS} style={LINE_BTN}>Contact us</a>
+  </section>
+</MarketingLayout>

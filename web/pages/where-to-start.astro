@@ -1,0 +1,132 @@
+---
+// /where-to-start (2026-12-29): the guide behind "Help me find where to start". Rules and every word: web/lib/startGuide.ts.
+// All steps are in the page already; the script only shows the right two. No email, no storage, no requests.
+import MarketingLayout from "../layouts/MarketingLayout.astro";
+import WaitlistController from "../components/islands/WaitlistController.tsx";
+import { GUIDE_QUESTIONS, guideSteps } from "../lib/startGuide";
+import { wiredDoor } from "../lib/wiredDoor";
+import { BTN_CLASS, CARD, GOLD_BTN, H1, H2, H3, LEAD, LINE_BTN, LINK_CLASS, SOFT, TEXT_LINK } from "../lib/doorStyles";
+
+const steps = Object.entries(guideSteps(wiredDoor()));
+const meta = {
+  title: "Where Do I Start? | The Eden Institute",
+  description:
+    "Not sure where to begin with your family's health or homeschool? Answer four quick questions and get one clear first step. No email needed.",
+  canonical: "https://edeninstitute.health/where-to-start",
+};
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
+  <section aria-label="Find where to start" class="px-6" style="background-color:hsl(var(--cream));padding-top:clamp(32px, 5vw, 72px);padding-bottom:clamp(48px, 6vw, 96px);min-height:70vh">
+    <div class="max-w-[720px] mx-auto">
+      <div id="guide-intro" class="text-center mb-8">
+        <h1 class="text-balance" style={H1}>Where do I start?</h1>
+        <p class="mt-4" style={LEAD}>Four quick questions, one clear first step. No email needed.</p>
+      </div>
+
+      <div id="guide" hidden>
+        <div class="flex items-center justify-between mb-3 min-h-[44px]">
+          <button type="button" id="guide-back" class={LINK_CLASS} style={TEXT_LINK} hidden>Back</button>
+          <p id="guide-progress" class="ml-auto" style={SOFT} aria-live="polite"></p>
+        </div>
+        {GUIDE_QUESTIONS.map((q) => (
+          <fieldset data-question={q.id} class="bg-white" style={CARD} hidden>
+            <legend class="float-left w-full mb-5" style={`${H3};font-size:28px`} tabindex="-1">{q.q}</legend>
+            <div class="clear-both grid gap-3">
+              {q.options.map((o) => (
+                <button type="button" data-value={o.value} data-cta={`guide-${q.id}-${o.value}`} class="guide-option text-left min-h-[56px] w-full" style="font-family:'EB Garamond', Georgia, serif;font-size:19px;line-height:1.35;color:hsl(var(--green-deep));border:1px solid hsl(var(--green-deep) / 0.45);border-radius:2px;padding:12px 18px;background-color:hsl(var(--cream-light))">{o.label}</button>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+
+      <div id="guide-result" hidden>
+        <h2 class="text-center mb-6" style={H2} tabindex="-1" id="guide-result-heading">Start here</h2>
+        <div id="guide-first">
+          {steps.map(([key, x]) => (
+            <article data-step={key} class="bg-white text-center" style={CARD} hidden>
+              <h3 class="mb-3" style={`${H3};font-size:30px`}>{x.h}</h3>
+              <p class="mb-6" style={LEAD}>{x.b}</p>
+              {x.attrs
+                ? <button type="button" data-cta={x.cta} data-cta-placement="guide_first" {...x.attrs} class={BTN_CLASS} style={GOLD_BTN}>{x.button}</button>
+                : <a href={x.href} data-cta={x.cta} data-cta-placement="guide_first" class={BTN_CLASS} style={GOLD_BTN}>{x.button}</a>}
+            </article>
+          ))}
+        </div>
+        <div id="guide-second" class="mt-8 text-center">
+          <p class="mb-2" style={H3}>Not quite right? Try this one.</p>
+          {steps.map(([key, x]) => (
+            <div data-step={key} hidden>
+              <p class="mb-4" style={SOFT}>{x.b}</p>
+              {x.attrs
+                ? <button type="button" data-cta={x.cta} data-cta-placement="guide_second" {...x.attrs} class={BTN_CLASS} style={LINE_BTN}>{x.button}</button>
+                : <a href={x.href} data-cta={x.cta} data-cta-placement="guide_second" class={BTN_CLASS} style={LINE_BTN}>{x.button}</a>}
+            </div>
+          ))}
+        </div>
+        <p class="text-center mt-8"><button type="button" id="guide-again" class={LINK_CLASS} style={TEXT_LINK}>Start over</button></p>
+      </div>
+
+      <noscript>
+        <p class="text-center" style={LEAD}>Pick the one that sounds like you: <a class="underline" href="/family-health">my family's health</a>, <a class="underline" href="/my-childs-education">my child's education</a>, or <a class="underline" href="/homeschool">curriculum for K-5</a>.</p>
+      </noscript>
+    </div>
+  </section>
+  <WaitlistController client:only="react" />
+</MarketingLayout>
+
+<style>
+  .guide-option:hover, .guide-option:focus-visible { background-color: hsl(var(--honey) / 0.18) !important; border-color: hsl(var(--honey-ink)) !important; }
+  legend:focus, #guide-result-heading:focus { outline: none; }
+</style>
+
+<script>
+  import { questionsFor, recommend, type Answers } from "../lib/startGuide";
+
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+  const guide = $("guide"), result = $("guide-result"), intro = $("guide-intro"), back = $("guide-back"), progress = $("guide-progress");
+  const fields = [...guide.querySelectorAll<HTMLFieldSetElement>("[data-question]")];
+  let answers: Answers = {};
+  let at = 0;
+
+  const showStep = (box: HTMLElement, key: string) =>
+    box.querySelectorAll<HTMLElement>("[data-step]").forEach((el) => { el.hidden = el.dataset.step !== key; });
+
+  // `moved`: she tapped something, so bring the question to her and tell a screen reader. Not on first load.
+  function render(moved: boolean) {
+    const list = questionsFor(answers);
+    const done = at >= list.length;
+    guide.hidden = done;
+    result.hidden = !done;
+    intro.hidden = done;
+    if (done) {
+      const [first, second] = recommend(answers);
+      showStep($("guide-first"), first);
+      showStep($("guide-second"), second);
+      $("guide-result-heading").focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    const q = list[at];
+    fields.forEach((f) => { f.hidden = f.dataset.question !== q.id; });
+    back.hidden = at === 0;
+    progress.textContent = `Question ${at + 1} of ${list.length}`;
+    if (moved) {
+      guide.querySelector<HTMLElement>(`[data-question="${q.id}"] legend`)?.focus({ preventScroll: true });
+      guide.scrollIntoView({ block: "start" });
+    }
+  }
+
+  guide.addEventListener("click", (e) => {
+    const opt = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-value]");
+    if (!opt) return;
+    const id = opt.closest<HTMLElement>("[data-question]")?.dataset.question as keyof Answers;
+    answers = { ...answers, [id]: opt.dataset.value };
+    at += 1;
+    render(true);
+  });
+  back.addEventListener("click", () => { at = Math.max(0, at - 1); render(true); });
+  $("guide-again").addEventListener("click", () => { answers = {}; at = 0; render(true); });
+  render(false);
+</script>
