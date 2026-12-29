@@ -95,7 +95,7 @@ export const UBD_TEASER = [
 
 /** About the Author, approved 2026-11-23. */
 export const UBD_AUTHOR =
-  "Camila Johnson is a credentialed educator (M.Ed.) and homeschool mother with over twenty years of experience as an educator, twelve of them in the public school system. She is the creator of Eden's Table, a Bible-rooted herbalism curriculum for grades K-5, and the author of Back to Eden: A Biblical Foundation for Herbal Healing. She lives and works in Clarksville, Tennessee.";
+  "Camila Johnson is an educator (M.Ed.) and homeschool mother with over twenty years of experience as an educator, twelve of them in the public school system. She is the creator of Eden's Table, a Bible-rooted herbalism curriculum for grades K-5, and the author of Back to Eden: A Biblical Foundation for Herbal Healing. She lives and works in Clarksville, Tennessee.";
 
 /** The pop-up wording (NEW copy for this page, shown to Camila on the preview). */
 export const UBD_INTRO_ATTRS = {
