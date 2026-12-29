@@ -7,7 +7,7 @@ import { GUIDE_QUESTIONS, guideSteps } from "../lib/startGuide";
 import { wiredDoor } from "../lib/wiredDoor";
 import { BTN_CLASS, CARD, GOLD_BTN, H1, H2, H3, LEAD, LINE_BTN, LINK_CLASS, SOFT, TEXT_LINK } from "../lib/doorStyles";
 
-const steps = Object.entries(guideSteps(wiredDoor()));
+const steps = Object.entries(guideSteps(wiredDoor("start_guide")));
 const meta = {
   title: "Where Do I Start? | The Eden Institute",
   description:
@@ -42,6 +42,7 @@ const meta = {
       </div>
 
       <div id="guide-result" hidden>
+        <h1 class="sr-only">Where do I start?</h1>
         <h2 class="text-center mb-6" style={H2} tabindex="-1" id="guide-result-heading">Start here</h2>
         <div id="guide-first">
           {steps.map(([key, x]) => (
@@ -65,7 +66,7 @@ const meta = {
             </div>
           ))}
         </div>
-        <p class="text-center mt-8"><button type="button" id="guide-again" class={LINK_CLASS} style={TEXT_LINK}>Start over</button></p>
+        <p class="flex flex-wrap justify-center gap-x-8 mt-8"><button type="button" id="guide-change" class={LINK_CLASS} style={TEXT_LINK}>Change my last answer</button><button type="button" id="guide-again" class={LINK_CLASS} style={TEXT_LINK}>Start over</button></p>
       </div>
 
       <noscript>
@@ -77,6 +78,8 @@ const meta = {
 </MarketingLayout>
 
 <style>
+  /* The link class sets a display, which would beat the plain hidden attribute. */
+  #guide-back[hidden] { display: none; }
   .guide-option:hover, .guide-option:focus-visible { background-color: hsl(var(--honey) / 0.18) !important; border-color: hsl(var(--honey-ink)) !important; }
   legend:focus, #guide-result-heading:focus { outline: none; }
 </style>
@@ -126,7 +129,9 @@ const meta = {
     at += 1;
     render(true);
   });
-  back.addEventListener("click", () => { at = Math.max(0, at - 1); render(true); });
+  const goBack = () => { at = Math.max(0, at - 1); render(true); };
+  back.addEventListener("click", goBack);
+  $("guide-change").addEventListener("click", goBack);
   $("guide-again").addEventListener("click", () => { answers = {}; at = 0; render(true); });
   render(false);
 </script>

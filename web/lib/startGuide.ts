@@ -1,7 +1,7 @@
 // The "Where do I start?" guide (/where-to-start, Camila 2026-12-29): four quick questions, one first step, one more in
 // case it isn't right. No email, nothing stored, nothing sent. For the mom who isn't sure, so it never assumes she
-// needs curriculum: the health and "all of it" answers go to health steps first, and a family with no children at
-// home never sees a homeschool step.
+// needs curriculum: the health and "all of it" answers go to health steps first, and with no school-age kids at home
+// she sees a teaching step only if she asked for something to teach with.
 //
 // Band rule (Camila, 2026-09-24): grades 3-5 new to herbs start in Sprouts, so the $39 step is the Sprouts Starter,
 // with the Seedlings Starter as the second link for grades 3-5.
@@ -48,18 +48,25 @@ export interface Answers { need?: string; home?: string; ages?: string; start?: 
 export const questionsFor = (a: Answers): GuideQuestion[] =>
   GUIDE_QUESTIONS.filter((q) => q.id !== "ages" || a.home !== "none");
 
-/** [first step, one more]. Never the same step twice. */
+/** [first step, one more]. Never the same step twice. The Wired quiz asks about homeschooling (and until its launch is a
+ *  homeschool tester sign-up), so a mom whose kids are staying in school is never sent to it. */
 export function recommend(a: Answers): [StepKey, StepKey] {
   const kids = a.home !== "none";
+  const homeschool = a.home === "homeschool" || a.home === "thinking";
+  // Something to teach with, no school-age kids at home: a co-op teacher, a grandmother, a mom of little ones.
+  if (!kids && a.need === "curriculum") return ["freeWeek", "finder"];
   if (!kids || a.need === "health" || a.need === "all") {
     if (a.start === "read") return ["book", "chapter1"];
     if (a.start === "do" && kids && a.ages !== "g6") return ["herbActivity", "chapter1"];
     if (a.start === "do") return ["patternQuiz", "chapter1"];
-    return ["chapter1", a.need === "all" && kids ? "wired" : "patternQuiz"];
+    return ["chapter1", a.need === "all" && homeschool ? "wired" : "patternQuiz"];
   }
-  if (a.need === "child") return a.start === "read" ? ["ubdIntro", "wired"] : ["wired", "ubdIntro"];
+  if (a.need === "child") {
+    if (!homeschool) return ["ubdIntro", a.ages === "g6" ? "chapter1" : "herbActivity"];
+    return a.start === "read" ? ["ubdIntro", "wired"] : ["wired", "ubdIntro"];
+  }
   // Something to teach with. Eden's Table is K-5, so older kids go to the finder, which covers every grade.
-  if (a.ages === "g6") return ["finder", "wired"];
+  if (a.ages === "g6") return ["finder", homeschool ? "wired" : "ubdIntro"];
   if (a.start === "free") return ["freeWeek", "starter"];
   return ["starter", a.ages === "g35" ? "starterSeedlings" : "freeWeek"];
 }
@@ -77,7 +84,7 @@ export const guideSteps = (wired: WiredDoor): Record<StepKey, Step> => ({
   herbActivity: { h: "Do one herb activity together", b: "Every Monday, one plant from your kitchen cupboard: a Scripture to read, one simple activity and a notebook page. Free.", button: "Get the herb activity", href: "/herb-activity", cta: "guide-herb-activity" },
   wired: { h: "See how your child is wired", b: `Before you change anything, get to know how God made this child. ${wired.note}`, button: wired.button, href: wired.href, cta: wired.cta },
   ubdIntro: { h: "Read the Introduction to Unschooled by Design", b: "Camila's new book starts with the child God gave you, not with a scope and sequence. The Introduction is free.", button: "Read the Introduction free", href: "/unschooled-by-design", cta: "guide-ubd-intro", attrs: { ...UBD_INTRO_ATTRS, "data-waitlist-form-name": "guide_ubd_intro" } },
-  starter: { h: "Start your first 9 weeks", b: "The Eden's Table Starter is Bible-based science with every lesson written out for you. Most families begin with this one, even with older kids at the table. It's $39, and it downloads in about a minute.", button: "See the 9-week Starter, $39", href: "/starter", cta: "guide-starter" },
+  starter: { h: "Start your first 9 weeks", b: "The Sprouts Starter (K-2) is Bible-based science with every lesson written out for you. If herbs are new to your family, start here, even with kids in grades 3 to 5. It's $39, and it downloads in about a minute.", button: "See the 9-week Starter, $39", href: "/starter", cta: "guide-starter" },
   starterSeedlings: { h: "Already know the basics? Look at grades 3 to 5", b: "The Seedlings Starter teaches a different set of plants, with more science and more writing. Also $39.", button: "See the Seedlings Starter", href: "/starter/seedlings", cta: "guide-starter-seedlings" },
   freeWeek: { h: "Teach one week free", b: "Five full Eden's Table lessons, ready to print. Try it with your kids before you spend anything.", button: "Get the free week", href: "/freebies", cta: "guide-free-week" },
   finder: { h: "Compare curriculum for their grades", b: "Our free finder lets you narrow homeschool programs to what fits your kids and your budget.", button: "Open the curriculum finder", href: "/curriculum-finder", cta: "guide-finder" },

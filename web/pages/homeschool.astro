@@ -317,25 +317,25 @@ const PRINT_SET = {
           /homeschool#early-access (index.astro). Keep it even though the
           lead-magnet capture that originally lived here is gone. */}
       <div id="early-access" class="order-3 md:order-none flex flex-col items-center gap-4 scroll-mt-28 min-[1024px]:scroll-mt-40">
-        {/* 2026-12-22: one family's words by the buttons. Lynn's: this line is printed nowhere else on the page (her host clips further down say other things). */}
-        <HeroQuote from="lynn" class="mb-1" />
         {/* 2026-12-29 (Camila, "Yes, lead with $39"): one main button, the $39 Starter; the whole year is the smaller
             link under it; the free week comes last, on phones too. It opens the Sprouts Starter, where her 9/24 rule
-            starts most families, and the line under it takes grades 3-5 straight to the Seedlings one. */}
+            starts most families, and the line under it offers Seedlings to grades 3-5 who already know the basics. */}
         <div class="w-full max-w-xl flex flex-col items-center">
           <a href="/starter" data-cta="homeschool-hero-starter" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center w-full h-auto whitespace-normal text-base sm:text-lg leading-snug min-h-[56px] py-4 px-6")}>Start our first 9 weeks, $39</a>
           <p class="font-body text-base mt-2 leading-snug" style="color:hsl(var(--eden-bark))">
-            Download it now and teach it tonight. Grades 3-5?{" "}
-            <a href="/starter/seedlings" data-cta="homeschool-hero-starter-seedlings" class="inline-block py-2 font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">Start with Seedlings</a>
+            Download it now and teach it tonight. Grades 3-5 and already know the basics?{" "}
+            <a href="/starter/seedlings" data-cta="homeschool-hero-starter-seedlings" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">See Seedlings</a>
           </p>
           <p class="font-body text-base mt-1 leading-snug" style="color:hsl(var(--eden-bark))">
             Want the whole year?{" "}
-            <a href="/books" data-cta="homeschool-hero-books" class="inline-block py-2 font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">Get it printed, $249</a>{" "}or{" "}
-            <a href="#choose-band" data-cta="homeschool-hero-online" class="inline-block py-2 font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">online, $149</a>
+            <a href="/books" data-cta="homeschool-hero-books" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">Get it printed, $249</a>{" "}or{" "}
+            <a href="#choose-band" data-cta="homeschool-hero-online" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">online, $149</a>
           </p>
         </div>
+        {/* 2026-12-22: one family's words by the buttons. Lynn's: this line is printed nowhere else on the page (her host clips further down say other things). */}
+        <HeroQuote from="lynn" class="mb-1" />
         {/* 2026-12-22 (Camila's tap "All five"): a mom could not find what is inside; the first book pictures are ~14 phone screens down. */}
-        <a href="#showcase-story" data-cta="homeschool-hero-see-inside" class="inline-block py-2 font-body text-base font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">See inside the books</a>
+        <a href="#showcase-story" data-cta="homeschool-hero-see-inside" class="inline-flex items-center min-h-[44px] font-body text-base font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">See inside the books</a>
 
         {/* Punch #394, founder 2026-11-03: a free way in on the first screen. Last of the three since 2026-12-29, one
             line at every width. WaitlistController opens the band's Week 1 pop-up from the data-waitlist-* attributes;
@@ -347,7 +347,7 @@ const PRINT_SET = {
               {i > 0 && " or "}
               <button
                 type="button"
-                class="inline-block py-2 font-semibold underline underline-offset-4"
+                class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4"
                 style="color:hsl(var(--eden-forest))"
                 data-cta={`homeschool-hero-${f.band}-free`}
                 data-waitlist-source={f.modal.source}

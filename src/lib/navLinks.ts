@@ -45,7 +45,7 @@ export interface SiteButton extends SiteLink {
 export const NAV_LINKS: readonly SiteLink[] = [
   { label: "Family Health", href: "/family-health", cta: "nav-family-health" },
   { label: "My Child's Education", href: "/my-childs-education", cta: "nav-childs-education" },
-  { label: "Shop Curriculum", href: "/homeschool", cta: "nav-shop-curriculum" },
+  { label: "Shop Curriculum", href: "/homeschool", cta: "nav-curriculum" },
   { label: "Free Resources", href: "/free-resources", cta: "nav-free-resources" },
   { label: "Meet Camila", href: "/meet-camila", cta: "nav-meet-camila" },
 ];

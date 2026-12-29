@@ -48,8 +48,8 @@ describe("Astro header and footer render the shared list", () => {
     expectInOrder(mobile, [...NAV_LINKS, ...NAV_BUTTONS]);
     expect(html).toContain('data-cta="nav-where-to-start"');
     // The curriculum link opens the curriculum page, on wide screens and in the mobile menu.
-    expect(desktop).toContain('href="/homeschool" data-cta="nav-shop-curriculum"');
-    expect(mobile).toContain('href="/homeschool" data-cta="nav-shop-curriculum"');
+    expect(desktop).toContain('href="/homeschool" data-cta="nav-curriculum"');
+    expect(mobile).toContain('href="/homeschool" data-cta="nav-curriculum"');
   });
 
   it("Footer.astro renders every footer link", async () => {

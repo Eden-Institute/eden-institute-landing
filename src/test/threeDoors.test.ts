@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GUIDE_QUESTIONS, guideSteps, questionsFor, recommend, type Answers } from "../../web/lib/startGuide";
-import { WIRED_OPEN_DOOR, WIRED_TESTER_DOOR, wiredDoor } from "../../web/lib/wiredDoor";
+import { WIRED_TESTER_DOOR, wiredDoor, wiredOpenDoor } from "../../web/lib/wiredDoor";
 import { WIRED_IS_PUBLIC } from "../../web/lib/wiredButtons";
 
 const read = (f: string) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
@@ -20,7 +20,7 @@ const KID_STEPS = [...EDENS, "wired", "ubdIntro", "finder", "herbActivity"];
 describe("Where do I start?", () => {
   it("gives every path two different steps that exist", () => {
     expect(paths).toHaveLength(4 * (3 * 4 + 1) * 3);
-    const steps = guideSteps(wiredDoor());
+    const steps = guideSteps(wiredDoor("start_guide"));
     for (const a of paths) {
       const [first, second] = recommend(a);
       expect(steps[first], JSON.stringify(a)).toBeDefined();
@@ -29,11 +29,14 @@ describe("Where do I start?", () => {
     }
   });
   it("uses every step, so none is dead copy", () => {
-    expect([...new Set(paths.flatMap(recommend))].sort()).toEqual(Object.keys(guideSteps(wiredDoor())).sort());
+    expect([...new Set(paths.flatMap(recommend))].sort()).toEqual(Object.keys(guideSteps(wiredDoor("start_guide"))).sort());
   });
   it("skips the grades question and every kids step when there are no school-age kids at home", () => {
     expect(questionsFor({ home: "none" }).map((q) => q.id)).toEqual(["need", "home", "start"]);
-    for (const a of paths.filter((x) => x.home === "none")) for (const s of recommend(a)) expect(KID_STEPS).not.toContain(s);
+    for (const a of paths.filter((x) => x.home === "none" && x.need !== "curriculum")) for (const s of recommend(a)) expect(KID_STEPS).not.toContain(s);
+  });
+  it("never sends a mom whose kids are staying in school to the homeschool quiz", () => {
+    for (const a of paths.filter((x) => x.home === "school")) expect(recommend(a), JSON.stringify(a)).not.toContain("wired");
   });
   it("offers Eden's Table only to a mom who asked for something to teach with, and never for 6th grade up", () => {
     for (const a of paths) {
@@ -47,10 +50,13 @@ describe("Where do I start?", () => {
 
 describe("the quiz button", () => {
   it("invites testers until the launch switch, then opens the quiz", () => {
-    expect(wiredDoor(false)).toBe(WIRED_TESTER_DOOR);
-    expect(wiredDoor(true)).toBe(WIRED_OPEN_DOOR);
-    expect(wiredDoor()).toBe(WIRED_IS_PUBLIC ? WIRED_OPEN_DOOR : WIRED_TESTER_DOOR);
-    expect([WIRED_TESTER_DOOR.href, WIRED_OPEN_DOOR.href]).toEqual(["/wired/pilot", "/wired?p=education_page"]);
+    expect(wiredDoor("education_page", false)).toBe(WIRED_TESTER_DOOR);
+    expect(wiredDoor("education_page")).toEqual(WIRED_IS_PUBLIC ? wiredOpenDoor("education_page") : WIRED_TESTER_DOOR);
+    expect(WIRED_TESTER_DOOR.href).toBe("/wired/pilot");
+    for (const p of ["education_page", "free_resources", "start_guide"] as const) expect(wiredDoor(p, true).href).toBe(`/wired?p=${p}`);
+  });
+  it("tells Camila's story once on the homepage", () => {
+    expect(readFileSync("web/pages/index.astro", "utf8").match(/I'm Camila/g)).toHaveLength(1);
   });
 });
 

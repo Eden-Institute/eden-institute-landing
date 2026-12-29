@@ -12,7 +12,7 @@ import { wiredDoor } from "../lib/wiredDoor";
 import { UBD, UBD_BACK_COVER, UBD_HEADLINE, UBD_INTRO_ATTRS, UBD_WIRINGS } from "../lib/unschooledBook";
 import { BODY, BTN_CLASS, CARD, EYEBROW, GOLD_BTN, GREEN_BTN, H1, H2, H3, LEAD, LINE_BTN, LINK_CLASS, PAD, RULE, SOFT, TEXT_LINK } from "../lib/doorStyles";
 
-const door = wiredDoor();
+const door = wiredDoor("education_page");
 const meta = {
   title: "An Education That Fits Your Child | The Eden Institute",
   description:
@@ -92,7 +92,7 @@ const more = [
           </article>
         ))}
       </div>
-      {!WIRED_IS_PUBLIC && <p class="mt-6 max-w-[640px] mx-auto" style={BODY}>Families in the early test get all three free. We ask them to answer four short surveys and take the quiz again after 30 days.</p>}
+      {!WIRED_IS_PUBLIC && <p class="mt-6 max-w-[640px] mx-auto" style={BODY}>Families we pick for the early test get all three free as they finish the surveys. There are four short ones, and we ask them to take the quiz again after 30 days.</p>}
       <a href={door.href} data-cta={door.cta} data-cta-placement="education_page_offers" class={`${BTN_CLASS} mt-8`} style={GOLD_BTN}>{door.button}</a>
     </div>
   </section>
