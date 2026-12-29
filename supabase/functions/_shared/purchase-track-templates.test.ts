@@ -170,13 +170,13 @@ Deno.test("Starter follow-ups: with a $39 code, the code and both credit prices;
   assertEquals(ONLINE_YEAR_PRICE_CENTS.first_child - 3900, 11000)
   for (const band of ["sprouts", "seedlings"] as const) {
     for (const e of [buildStarterWeeks10Email("Ann", band, CREDIT), buildStarterWeek8Email("Ann", band, CREDIT)]) {
-      for (const has of [CREDIT, "$110", "$210 plus shipping", `href="https://edeninstitute.health/online-year/${band}"`]) assertStringIncludes(e.html, has)
+      for (const has of [CREDIT, "Each brother or sister is $29.", "$110", "$210 plus shipping", `href="https://edeninstitute.health/online-year/${band}"`]) assertStringIncludes(e.html, has)
     }
   }
 })
 
 Deno.test("Starter follow-ups: no code means regular prices and no word about a credit", () => {
-  assertEquals(ONLINE_YEAR_PRICE_CENTS.first_child, 14900)
+  assertEquals(ONLINE_YEAR_PRICE_CENTS, { first_child: 14900, sibling: 2900 })
   for (const e of [buildStarterWeeks10Email("Ann", "sprouts", null), buildStarterWeek8Email("Ann", "sprouts", null)]) {
     for (const has of ["$149", "$249 plus shipping"]) assertStringIncludes(e.html, has)
     for (const never of ["$39", "$110", "$210", "Your code", "your code", "promotion code"]) assert(!e.html.includes(never), `"${never}" in "${e.subject}"`)

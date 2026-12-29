@@ -81,9 +81,9 @@ ${preheader('Weeks 10 to 36 are ready, online or in print.')}
 ${hi(firstName)}
 ${p(`${opening} If you&rsquo;re teaching a week at a time, Week 9 is not far off. And if life happened and you&rsquo;re somewhere in the middle, that is completely normal!!`)}
 ${p(credit
-    ? 'Weeks 10 to 36 are finished and ready for you. The $39 you already paid comes off the full year, and you can pick how you want it:'
+    ? 'Weeks 10 to 36 are finished and ready for you. Your $39 credit comes off the full year, and you can pick how you want it:'
     : 'Weeks 10 to 36 are finished and ready for you, and you can pick how you want them:')}
-${p(`${online}<br>Start the same day. You read the lessons on your phone, tablet or computer and print the notebook pages at home.`)}
+${p(`${online}<br>Start the same day. You read the lessons on your phone, tablet or computer and print the notebook pages at home. Each brother or sister is $29.`)}
 ${brandButton('Get the year online', onlineYearUrl(band))}
 ${p(`${printed}<br>Three books, printed for your family and at your door in about two to three weeks. If you order in the next week or so, they should be there in time for Week 10.`)}
 ${brandButton('Get the printed books', printYearUrl(band))}
@@ -104,7 +104,7 @@ ${hi(firstName)}
 ${p('You may be coming up on Week 9, the last week in your Starter. I didn&rsquo;t want you to get there and have nothing ready for Monday.')}
 ${p(`If you want to keep going without a gap, the Online Year opens the same day. ${credit
     ? `With your $39 off, it&rsquo;s <strong>${ONLINE_YEAR_WITH_CREDIT}</strong> for all 36 weeks.`
-    : `It&rsquo;s <strong>${ONLINE_YEAR_PRICE}</strong> for all 36 weeks.`}`)}
+    : `It&rsquo;s <strong>${ONLINE_YEAR_PRICE}</strong> for all 36 weeks.`} Each brother or sister is $29.`)}
 ${brandButton('Keep going online', onlineYearUrl(band))}
 ${p(`If you&rsquo;d rather have books in your hands, the printed year is ${credit
     ? `<strong>${PRINT_SET_WITH_CREDIT} plus shipping</strong> with your $39 off`
