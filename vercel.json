@@ -127,6 +127,16 @@
       "source": "/:page((?!back-to-eden/download)[Bb][Aa][Cc][Kk]-[Tt][Oo]-[Ee][Dd][Ee][Nn]/[Dd][Oo][Ww][Nn][Ll][Oo][Aa][Dd])",
       "destination": "/back-to-eden/download",
       "permanent": false
+    },
+    {
+      "source": "/([Bb][Aa][Cc][Kk][Tt][Oo][Ee][Dd][Ee][Nn])",
+      "destination": "/back-to-eden",
+      "permanent": false
+    },
+    {
+      "source": "/([Uu][Nn][Ss][Cc][Hh][Oo][Oo][Ll][Ee][Dd][Bb][Yy][Dd][Ee][Ss][Ii][Gg][Nn])",
+      "destination": "/unschooled-by-design",
+      "permanent": false
     }
   ],
   "headers": [
