@@ -3,10 +3,11 @@
 // Email_Lifecycle_Plan_2026-10-15, section 2).
 //
 //   Starter Unit, first band:   Founding Family d1 + d2 (founding-family-templates.ts), then
-//                               "Weeks 10 to 36" about 5 weeks after purchase, only if they do
-//                               not own that band's printed year (covers punch #238).
+//                               the rest of the year about 5 weeks and again about 8 weeks
+//                               after purchase, only if they do not have that band's full
+//                               year, printed or online (covers punch #238).
 //   Starter Unit, second band:  thank you (1 day), "How is the second band going?" (2 weeks),
-//                               that band's "Weeks 10 to 36" (about 5 weeks, same rule).
+//                               then the same two emails (about 5 and 8 weeks, same rule).
 //   Printed year, first band:   Founding Family p1 + p2, then a review ask about 4 weeks
 //                               after delivery.
 //   Printed year, second band
@@ -22,7 +23,7 @@
 // Eden (DIGITAL PDF). Curriculum facts are from the content manual (Friday = Garden and Review,
 // lock #16; Sprouts labs same-day, Seedlings sometimes slow, lock #47) and the approved list
 // emails. Prices are display copy: $249 = products.retail_price_cents for sprouts_print_set and
-// seedlings_print_set (checked 2026-10-15). Change the products table first, then here.
+// seedlings_print_set (checked 2026-10-15); $149 = the Online Year. Change the products table first, then here.
 
 import { brandButton, emailWrapper, heading, p, signature } from './nurture-email-templates.ts';
 import { EDITIONS, edensTableForParents, hi, link, preheader, quoteBlock } from './lead-track-templates.ts';
@@ -44,26 +45,75 @@ const REPLY_LINE = 'You can reply to this email anytime. It comes straight to me
 const SHARE_LINE = 'Your words help other families decide whether Eden&rsquo;s Table fits their table. If you are happy for me to share them, with just your first name, say so in your reply. I will never share anything without your yes.';
 
 // ══════════════════════════════════════════════════════════════
-// STARTER, about 5 weeks: weeks 10 to 36 in print. First band and second band share it; only
-// the opening differs. Not sent to a family that owns this band's printed year.
+// STARTER, the rest of the year (Camila 2026-12-29: "lead with the $39 and then upsell in the emails"; both
+// emails approved in chat that day, "They sound right, build them"). First band and second band share them; only
+// the week 5 opening differs. Never sent to a family that already has this band's full year, printed or online
+// (nurture-emails checks at send time).
+//
+// `credit` is the family's own unspent $39 code (starter_credits, by order). A family without one (a gifted or
+// scholarship Starter, or a spent code) gets the regular prices and no word about a credit.
+// The credit prices are the regular ones minus $39: $149 -> $110 and $249 -> $210.
 // ══════════════════════════════════════════════════════════════
-export function buildStarterWeeks10Email(firstName: string, band: Band, secondBand = false): { subject: string; html: string } {
+const ONLINE_YEAR_PRICE = '$149';
+const ONLINE_YEAR_WITH_CREDIT = '$110';
+const PRINT_SET_WITH_CREDIT = '$210';
+
+function onlineYearUrl(band: Band): string {
+  return `${SITE}/online-year/${band}`;
+}
+
+/** Closing used by the Starter emails, as approved. */
+const IN_HIM = p('In Him,<br>Camila');
+
+export function buildStarterWeeks10Email(firstName: string, band: Band, credit: string | null, secondBand = false): { subject: string; html: string } {
   const b = BAND_NAME[band];
   const opening = secondBand
-    ? `It has been about five weeks since you added ${b} to your table. If you have been teaching a week at a time, Week 9 is not far off. And if life happened and you are somewhere in the middle, that is completely normal!!`
-    : `It has been about five weeks since you started the ${b} Starter Unit. If you have been teaching a week at a time, Week 9 is not far off. And if life happened and you are somewhere in the middle, that is completely normal!!`;
+    ? `It has been about five weeks since you added ${b} to your table.`
+    : `It has been about five weeks since you started ${b}.`;
+  const online = credit
+    ? `<strong>Online: ${ONLINE_YEAR_WITH_CREDIT} for your first year</strong> (regularly ${ONLINE_YEAR_PRICE})`
+    : `<strong>Online: ${ONLINE_YEAR_PRICE} for the year</strong>`;
+  const printed = credit
+    ? `<strong>Printed: ${PRINT_SET_WITH_CREDIT} plus shipping</strong> (regularly ${PRINT_SET_PRICE})`
+    : `<strong>Printed: ${PRINT_SET_PRICE} plus shipping</strong>`;
   const body = `
-${preheader(`The rest of the ${b} year, in print, before Week 9 ends.`)}
+${preheader('Weeks 10 to 36 are ready, online or in print.')}
 ${hi(firstName)}
-${p(opening)}
-${heading('What comes after Week 9')}
-${p(`Weeks 10 to 36 are finished and in print. The printed ${b} year is all 36 weeks in three books: the Teacher&rsquo;s Guide, the Student Notebook and the Read-Aloud storybook. It is ${PRINT_SET_PRICE}, printed just for you when you order, and at your door in about two to three weeks.`)}
-${p('So if you order in the next week or two, Week 10 should be there when you need it.')}
-${brandButton(`See the printed ${b} year`, printYearUrl(band))}
-${p(`Weeks 1 to 9 are in the printed books too, so the whole year is in one place. If more than one of your children is doing ${b}, you can add an extra Student Notebook for each of them at checkout.`)}
-${p('And there is no rush. Your nine weeks are yours to keep either way.')}
-${signature()}`;
-  return { subject: 'Weeks 10 to 36 are ready', html: emailWrapper(body, 'order') };
+${p(`${opening} If you&rsquo;re teaching a week at a time, Week 9 is not far off. And if life happened and you&rsquo;re somewhere in the middle, that is completely normal!!`)}
+${p(credit
+    ? 'Weeks 10 to 36 are finished and ready for you. Your $39 credit comes off the full year, and you can pick how you want it:'
+    : 'Weeks 10 to 36 are finished and ready for you, and you can pick how you want them:')}
+${p(`${online}<br>Start the same day. You read the lessons on your phone, tablet or computer and print the notebook pages at home. Each brother or sister is $29.`)}
+${brandButton('Get the year online', onlineYearUrl(band))}
+${p(`${printed}<br>Three books, printed for your family and at your door in about two to three weeks. If you order in the next week or so, they should be there in time for Week 10.`)}
+${brandButton('Get the printed books', printYearUrl(band))}
+${credit ? p(`Your code is <strong>${escapeHtml(credit)}</strong>. Enter it in the promotion code box at checkout. It works once and never expires.`) : ''}
+${p('Not sure which one fits your family? Hit reply and tell me about your kids. It comes straight to me.')}
+${IN_HIM}`;
+  return {
+    subject: credit ? 'Your $39 comes off the rest of the year' : 'Weeks 10 to 36 are ready',
+    html: emailWrapper(body, 'order', { shopCard: false }),
+  };
+}
+
+/** STARTER, about 8 weeks: one reminder before the nine weeks run out. */
+export function buildStarterWeek8Email(firstName: string, band: Band, credit: string | null): { subject: string; html: string } {
+  const body = `
+${preheader('Week 10 can be ready the same day.')}
+${hi(firstName)}
+${p('You may be coming up on Week 9, the last week in your Starter. I didn&rsquo;t want you to get there and have nothing ready for Monday.')}
+${p(`If you want to keep going without a gap, the Online Year opens the same day. ${credit
+    ? `With your $39 off, it&rsquo;s <strong>${ONLINE_YEAR_WITH_CREDIT}</strong> for all 36 weeks.`
+    : `It&rsquo;s <strong>${ONLINE_YEAR_PRICE}</strong> for all 36 weeks.`} Each brother or sister is $29.`)}
+${brandButton('Keep going online', onlineYearUrl(band))}
+${p(`If you&rsquo;d rather have books in your hands, the printed year is ${credit
+    ? `<strong>${PRINT_SET_WITH_CREDIT} plus shipping</strong> with your $39 off`
+    : `<strong>${PRINT_SET_PRICE} plus shipping</strong>`}. It takes about two to three weeks to get to you.`)}
+${brandButton('Get the printed books', printYearUrl(band))}
+${credit ? p(`Your code is <strong>${escapeHtml(credit)}</strong>.`) : ''}
+${p(`And if you&rsquo;re still on Week 4, you&rsquo;re not behind. Your nine weeks are yours to keep${credit ? ', and your code will be here when you&rsquo;re ready' : ''}.`)}
+${IN_HIM}`;
+  return { subject: 'What are you teaching after Week 9?', html: emailWrapper(body, 'order', { shopCard: false }) };
 }
 
 // ══════════════════════════════════════════════════════════════
