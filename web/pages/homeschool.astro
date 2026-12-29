@@ -435,8 +435,9 @@ const PRINT_SET = {
       </div>
 
       <div class="text-center mt-10">
-        <a href="/books" data-cta="homeschool-why-books" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>Order the printed year · $249</a>
-        <p class="font-body text-xs text-muted-foreground mt-3">All 36 weeks in three books. Shipping from $12, calculated in your cart.</p>
+        <a href="/starter" data-cta="homeschool-why-starter" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>Start our first 9 weeks, $39</a>
+        <p class="font-body text-sm text-muted-foreground mt-3">Download it now and teach it tonight.</p>
+        <p class="font-body text-base mt-1"><a href="/books" data-cta="homeschool-why-books" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">Or order the printed year, $249</a></p>
       </div>
     </div>
   </section>
@@ -620,7 +621,7 @@ const PRINT_SET = {
   {/* §4-§9 Component showcases. 2026-09-12: the three card decks came out with
       the kit. ComponentShowcases still defines all six; `only` is what changed,
       so phase two is a one-line revert. */}
-  <ComponentShowcases only={["story", "tg", "nb"]} cta={{ href: "/books", label: "Order the printed year · $249", dataCta: "homeschool-showcase-books" }} />
+  <ComponentShowcases only={["story", "tg", "nb"]} cta={{ href: "/starter", label: "Start our first 9 weeks, $39", dataCta: "homeschool-showcase-starter" }} />
 
   {/* §9.4 The printed year — the three books as one purchase. Was "the complete
       kit, six components in one box" until 2026-09-12; the kit, its photo and its
@@ -868,8 +869,9 @@ const PRINT_SET = {
 
       <div class="max-w-3xl mx-auto text-center mt-10">
         <p class="font-serif text-xl italic mb-6" style="color:hsl(var(--eden-bark))">Printed for your family, one set at a time, and built to last the whole year at your table.</p>
-        <a href="/books" data-cta="homeschool-objections-books" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>Order the printed year · $249</a>
-        <p class="font-body text-xs text-muted-foreground mt-3">All 36 weeks in three books, printed to order. At your door in about two to three weeks.</p>
+        <a href="/starter" data-cta="homeschool-objections-starter" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>Start our first 9 weeks, $39</a>
+        <p class="font-body text-sm text-muted-foreground mt-3">Download it now and teach it tonight.</p>
+        <p class="font-body text-base mt-1"><a href="/books" data-cta="homeschool-objections-books" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">Or order the printed year, $249</a></p>
       </div>
     </div>
   </section>
@@ -884,16 +886,16 @@ const PRINT_SET = {
     <div class={pricingClips.length ? "max-w-6xl mx-auto grid gap-10 items-center min-[1024px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}>
     <div class="max-w-3xl mx-auto text-center">
       <p class="font-accent text-sm tracking-[0.3em] uppercase mb-3" style="color:hsl(var(--eden-gold-ink))">Start this month</p>
-      <h2 class="font-serif text-3xl md:text-4xl font-bold mb-4" style="color:hsl(var(--eden-bark))">The whole year, on paper, in about two to three weeks.</h2>
+      <h2 class="font-serif text-3xl md:text-4xl font-bold mb-4" style="color:hsl(var(--eden-bark))">Start with 9 weeks, or get the whole year.</h2>
       <p class="font-body text-muted-foreground max-w-2xl mx-auto leading-relaxed mb-8">
-        All thirty-six weeks of Sprouts (K-2) or Seedlings (3-5) in three printed books: the Teacher's Guide, the Student Notebook and the Read-Aloud Storybook. $249 plus $12 shipping. Printed to order, so nothing sits in a warehouse and nothing is back-ordered.
+        The first nine weeks come as a download, with every lesson written out for you. Your $39 comes off the full
+        year of the same band, printed or online, whenever you're ready.
       </p>
-      <div class="flex flex-col sm:flex-row gap-3 justify-center items-center">
-        <a href="/books#buy" data-cta="homeschool-pricing-books" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center")}>Sprouts, K-2 · $249</a>
-        <a href="/books#seedlings" data-cta="homeschool-pricing-seedlings-books" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center")}>Seedlings, 3-5 · $249</a>
-      </div>
-      <p class="font-body text-sm mt-4">
-        <a href="/starter" data-cta="homeschool-pricing-starter" class="underline" style="color:hsl(var(--eden-forest))">Or try nine weeks first, as a download · $39</a>
+      <a href="/starter" data-cta="homeschool-pricing-starter" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>Start our first 9 weeks, $39</a>
+      <p class="font-body text-base mt-3" style="color:hsl(var(--eden-bark))">
+        Want the whole year now? <a href="#choose-band" data-cta="homeschool-pricing-online" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">Online, $149</a>, or printed and shipped for $249 plus $12:{" "}
+        <a href="/books#buy" data-cta="homeschool-pricing-books" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">Sprouts, K-2</a> or{" "}
+        <a href="/books#seedlings" data-cta="homeschool-pricing-seedlings-books" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">Seedlings, 3-5</a>
       </p>
       <PayOverTime client:only="react" amountCents={24900} align="center" className="max-w-md mx-auto mt-4" />
       <p class="font-body text-sm text-muted-foreground mt-6">
