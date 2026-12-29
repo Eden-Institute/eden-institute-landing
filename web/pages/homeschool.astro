@@ -868,10 +868,10 @@ const PRINT_SET = {
           of while the kit is off sale. It is intact on b8751c1 for phase two. */}
 
       <div class="max-w-3xl mx-auto text-center mt-10">
-        <p class="font-serif text-xl italic mb-6" style="color:hsl(var(--eden-bark))">Printed for your family, one set at a time, and built to last the whole year at your table.</p>
         <a href="/starter" data-cta="homeschool-objections-starter" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>Start our first 9 weeks, $39</a>
         <p class="font-body text-sm text-muted-foreground mt-3">Download it now and teach it tonight.</p>
         <p class="font-body text-base mt-1"><a href="/books" data-cta="homeschool-objections-books" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">Or order the printed year, $249</a></p>
+        <p class="font-body text-sm text-muted-foreground">Printed for your family, one set at a time, and built to last the whole year at your table.</p>
       </div>
     </div>
   </section>
@@ -883,7 +883,7 @@ const PRINT_SET = {
       old showcase CTAs all point at /homeschool#pricing and must keep landing on
       something real. The preorder section is on b8751c1 for phase two. */}
   <section id="pricing" class="py-20 md:py-24 px-6" style="background-color:hsl(var(--eden-cream))">
-    <div class={pricingClips.length ? "max-w-6xl mx-auto grid gap-10 items-center min-[1024px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}>
+    <div class={pricingClips.length ? "max-w-6xl mx-auto grid grid-cols-[minmax(0,1fr)] gap-10 items-center min-[1024px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}>
     <div class="max-w-3xl mx-auto text-center">
       <p class="font-accent text-sm tracking-[0.3em] uppercase mb-3" style="color:hsl(var(--eden-gold-ink))">Start this month</p>
       <h2 class="font-serif text-3xl md:text-4xl font-bold mb-4" style="color:hsl(var(--eden-bark))">Start with 9 weeks, or get the whole year.</h2>
@@ -897,7 +897,8 @@ const PRINT_SET = {
         <a href="/books#buy" data-cta="homeschool-pricing-books" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">Sprouts, K-2</a> or{" "}
         <a href="/books#seedlings" data-cta="homeschool-pricing-seedlings-books" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">Seedlings, 3-5</a>
       </p>
-      <PayOverTime client:only="react" amountCents={24900} align="center" className="max-w-md mx-auto mt-4" />
+      <p class="font-body text-sm text-muted-foreground mt-4">Pay over time for the printed year:</p>
+      <PayOverTime client:only="react" amountCents={24900} align="center" className="max-w-md mx-auto mt-1" />
       <p class="font-body text-sm text-muted-foreground mt-6">
         Not ready to spend anything? <a href="/freebies" class="underline" style="color:hsl(var(--eden-forest))" data-cta="homeschool-pricing-free">Week 1 is free</a>.
       </p>
