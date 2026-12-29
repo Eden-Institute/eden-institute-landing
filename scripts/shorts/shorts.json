@@ -1,0 +1,34 @@
+{
+  "plates": {
+    "lavender": [200,130,440,530], "chamomile": [250,215,365,440], "elderberry": [312,215,300,362],
+    "calendula": [275,218,345,428], "lemon-balm": [262,230,350,434], "peppermint": [300,225,330,409],
+    "linden": [300,420,360,446], "fennel": [240,195,420,521], "nettle": [230,140,325,403],
+    "mullein": [230,150,320,397], "marshmallow-root": [272,150,300,372]
+  },
+  "shorts": [
+    {"id":"U01","hook":"The what, the how, or the *Who?*","verse":"In the beginning God created the heaven and the earth.","ref":"Genesis 1:1, KJV"},
+    {"id":"U02","hook":"What should *everybody* know?","plates":["linden","calendula","fennel","lavender","nettle","peppermint"],"verse":"For we are his workmanship, created in Christ Jesus unto good works…","ref":"Ephesians 2:10, KJV"},
+    {"id":"U03","hook":"Do we *worship* the plants?","plates":["marshmallow-root","elderberry","lemon-balm","mullein","chamomile","linden"],"verse":"Thou shalt worship the Lord thy God, and him only shalt thou serve.","ref":"Matthew 4:10, KJV"},
+    {"id":"U04","hook":"What is most worthy of *wonder?*","verse":"Thou art the God that doest wonders…","ref":"Psalm 77:14, KJV"},
+    {"id":"U05","hook":"What will *every* child need one day?","verse":"…therefore glorify God in your body, and in your spirit, which are God’s.","ref":"1 Corinthians 6:20, KJV"},
+    {"id":"U06","hook":"Before you *reach* for an herb","verse":"Whether therefore ye eat, or drink, or whatsoever ye do, do all to the glory of God.","ref":"1 Corinthians 10:31, KJV","offer":"book"},
+    {"id":"U07","hook":"What is the *goal* of teaching at home?","plates":["fennel","peppermint","calendula","elderberry","marshmallow-root","lavender"],"verse":"And thou shalt teach them diligently unto thy children…","ref":"Deuteronomy 6:7, KJV"},
+    {"id":"U08","hook":"Are you *qualified* to teach your children?","verse":"Lo, children are an heritage of the LORD…","ref":"Psalm 127:3, KJV"},
+    {"id":"U10","hook":"What is nature study actually *for?*","plates":["lavender","chamomile","elderberry","calendula","lemon-balm"],"verse":"For the invisible things of him from the creation of the world are clearly seen, being understood by the things that are made…","ref":"Romans 1:20, KJV"},
+    {"id":"E01","hook":"She says she’s *picky.* Then she opened the sample."},
+    {"id":"E02","hook":"Is *Jesus* in the curriculum?"},
+    {"id":"E03","hook":"What fills *each day* of Eden’s Table?"},
+    {"id":"E04","hook":"Where *Scripture* meets the plant"},
+    {"id":"E05","hook":"One podcast host’s *verdict*"},
+    {"id":"E06","hook":"What if learning used *all* the senses?"},
+    {"id":"E08","hook":"Can you learn it *alongside* them?"},
+    {"id":"E09","hook":"Can *wonder* be taught?"},
+    {"id":"E10","hook":"She tried it at home *first*","plates":["calendula","linden","chamomile","peppermint","fennel","mullein","lavender"]},
+    {"id":"E11","hook":"What did her *kids* think?","plates":["chamomile","lavender","calendula","lemon-balm","elderberry"]},
+    {"id":"E12","hook":"Three stars, *all colored in*","plates":["elderberry","peppermint","chamomile","marshmallow-root"]},
+    {"id":"E13","hook":"What could *15 minutes* hold?"},
+    {"id":"E14","hook":"Learning the *whole family* can share","plates":["lemon-balm","fennel","lavender","linden","mullein"]},
+    {"id":"E15","hook":"What if you never *stick* with a curriculum?"},
+    {"id":"E16","hook":"Would she use it *herself?*"}
+  ]
+}
