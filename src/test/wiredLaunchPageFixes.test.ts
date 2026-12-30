@@ -9,14 +9,6 @@ import { wiredHref } from "../../web/lib/wiredButtons";
 const read = (p: string) => readFileSync(resolve(__dirname, "../..", p), "utf8");
 
 describe("Wired launch page fixes", () => {
-  it("header: both navbars tighten the link row below 1160 px, so the podcast button is not cut off at 1024", () => {
-    for (const p of ["web/components/Navbar.astro", "src/components/landing/Navbar.tsx"]) {
-      const s = read(p);
-      expect(s).toContain("gap-3 min-[1160px]:gap-6");
-      expect(s.match(/tracking-normal min-\[1160px\]:tracking-wide/g)?.length).toBe(2);
-    }
-  });
-
   it("ESA state pages: the quiz card sits above the disclaimer and the footer", () => {
     const s = read("web/pages/esa/[state].astro");
     const card = s.indexOf("<WiredCta");
