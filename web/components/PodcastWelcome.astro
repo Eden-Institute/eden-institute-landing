@@ -10,6 +10,7 @@
 // order the show's audience suits. noindex and kept out of the sitemap: it is for
 // listeners, not search. Offer blocks, the quiz card and the clip are the site's
 // existing wording; the only new words are the welcome lines. Copy rule: no em dashes.
+import WiredCta from "./WiredCta.astro";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import HostClipReel from "./HostClipReel.astro";
 import WaitlistController from "./islands/WaitlistController.tsx";
@@ -80,5 +81,6 @@ const offers = link.audience === "wellness" ? ["book", "quiz", "week1"] : ["week
       </p>
     </div>
   </section>
+  <WiredCta placement="homeschool_inline" />
   <WaitlistController client:only="react" />
 </MarketingLayout>

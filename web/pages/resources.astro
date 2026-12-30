@@ -14,6 +14,8 @@
 // Art Studio and College Prep Genius stepped out and are not listed.
 //
 // Copy rule: no em dashes.
+import WiredCta from "../components/WiredCta.astro";
+import PatternQuizCta from "../components/PatternQuizCta.astro";
 import HeroBackdrop from "../components/HeroBackdrop.astro";
 import heroBotanical from "@/assets/hero-botanical.jpg";
 import { TEXT_PANEL } from "@/lib/textPanel";
@@ -327,4 +329,6 @@ function ctaId(name: string): string {
       <a href="/freebies" data-cta="resources-footer-free-week" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center")}>Get Week 1 free</a>
     </div>
   </section>
+  <WiredCta placement="homeschool_inline" />
+  <PatternQuizCta placement="resources" />
 </MarketingLayout>

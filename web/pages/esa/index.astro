@@ -2,6 +2,7 @@
 // /esa: the hub for scholarship and ESA families. Added 2026-09-14.
 // Content lives in web/lib/esaStates.ts; read its rules block before editing.
 // Indexed. Plain header and footer, like /curriculum and /esa/<state>.
+import WiredCta from "../../components/WiredCta.astro";
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
 import ReadNextGuide from "../../components/ReadNextGuide.astro";
 import {
@@ -167,6 +168,7 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
     </div>
   </section>
 
+  <WiredCta placement="homeschool_inline" />
   <section class="py-8 px-6 bg-background">
     <p class="max-w-2xl mx-auto font-body text-xs text-muted-foreground leading-relaxed text-center">{ESA_DISCLAIMER}</p>
   </section>

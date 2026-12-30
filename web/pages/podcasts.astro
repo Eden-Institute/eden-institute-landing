@@ -29,6 +29,8 @@
 // (FreeWeekDownloads.astro): some phone mail apps open links in a little browser that cannot show a PDF.
 // Same day: the hero line (start "in January") and its button (hear "the day they launch") would go out of date on
 // Jan 4 (L1 12/14 09:30), so they now say what stays true before and after launch.
+import WiredCta from "../components/WiredCta.astro";
+import PatternQuizCta from "../components/PatternQuizCta.astro";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 
 const canonical = "https://edeninstitute.health/podcasts";
@@ -198,6 +200,8 @@ const btn = "inline-flex items-center justify-center font-accent text-xs md:text
         </p>
       </div>
     </section>
+  <WiredCta placement="homeschool_inline" />
+  <PatternQuizCta placement="podcasts" />
   </main>
 </MarketingLayout>
 
