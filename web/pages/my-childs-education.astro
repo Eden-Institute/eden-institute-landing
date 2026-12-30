@@ -1,0 +1,128 @@
+---
+// /my-childs-education: the second of the three doors (Camila, 2026-12-29). About how God wired the child, never "learning styles".
+// Main button is the free Wired quiz ("Yes the quiz"): a tester invitation until the quiz launch, then the quiz
+// (web/lib/wiredDoor.ts, one switch). Small link is the book, Unschooled by Design. Copy comes from the approved
+// back cover and the approved quiz pages. No tester quotes yet: add them only with written permission.
+import MarketingLayout from "../layouts/MarketingLayout.astro";
+import { TEXT_PANEL } from "@/lib/textPanel";
+import HeroBackdrop from "../components/HeroBackdrop.astro";
+import heroBotanical from "@/assets/hero-botanical.jpg";
+import WaitlistController from "../components/islands/WaitlistController.tsx";
+import { WIRED_IS_PUBLIC } from "../lib/wiredButtons";
+import { wiredDoor } from "../lib/wiredDoor";
+import { UBD, UBD_BACK_COVER, UBD_HEADLINE, UBD_INTRO_ATTRS, UBD_WIRINGS } from "../lib/unschooledBook";
+import { BODY, BTN_CLASS, CARD, EYEBROW, GOLD_BTN, GREEN_BTN, H1, H2, H3, LEAD, LINE_BTN, LINK_CLASS, PAD, RULE, SOFT, TEXT_LINK } from "../lib/doorStyles";
+
+const door = wiredDoor("education_page");
+const meta = {
+  title: "An Education That Fits Your Child | The Eden Institute",
+  description:
+    "Your child was not made to fit a curriculum. See how God wired your child right now, then plan your homeschool from the child, with Scripture as the foundation.",
+  canonical: "https://edeninstitute.health/my-childs-education",
+};
+
+const steps = [
+  { n: "1", h: "Answer for one child", b: "You answer questions about what your child reaches for. It takes about 8 minutes." },
+  { n: "2", h: "See the top three wirings", b: "You'll see your child's strengths and interests right now, and ideas to try this week." },
+  { n: "3", h: "Find curriculum that fits", b: "Get matches from the whole market, Eden's Table included and scored by the same rules." },
+];
+
+const more = [
+  { h: "Your child's results", p: "Free", b: "Everything in the three steps above, at no cost." },
+  { h: "The Learner Blueprint", p: "$19", b: "A closer look at one child, to plan from all year." },
+  { h: "The Family Learning Map", p: "$47", b: "Up to 5 kids and you, together on one map." },
+];
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
+  <section aria-label="Hero" class="relative px-6 overflow-hidden" style="background-color:hsl(var(--cream));padding-top:clamp(44px, 6vw, 92px);padding-bottom:clamp(40px, 5vw, 80px)">
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} phoneTop />
+    <div class="relative z-10 max-w-[820px] mx-auto text-center" style={TEXT_PANEL}>
+      <p class="uppercase mb-4" style={EYEBROW}>My child's education</p>
+      <h1 class="text-balance" style={H1}>{UBD_HEADLINE}</h1>
+      <div style={RULE}></div>
+      <p class="max-w-[620px] mx-auto" style={LEAD}>See how God wired your child, then plan from there.</p>
+      <div class="mt-7 flex flex-col items-center">
+        <a href={door.href} data-cta={door.cta} data-cta-placement="education_page" class={BTN_CLASS} style={GOLD_BTN}>{door.button}</a>
+        <p class="mt-3 max-w-[460px]" style={SOFT} data-wired-note>{door.note}</p>
+        <a href="#book" data-cta="education-hero-book" class={`${LINK_CLASS} mt-1`} style={TEXT_LINK}>Or read the new book's Introduction free</a>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="How the quiz works" class="px-6" style={`background-color:hsl(var(--cream-light));${PAD}`}>
+    <div class="max-w-[1120px] mx-auto">
+      <h2 class="text-center mb-10" style={H2}>How the Wired quiz works</h2>
+      <ol class="grid grid-cols-1 min-[880px]:grid-cols-3 gap-6">
+        {steps.map((x) => (
+          <li class="bg-white" style={CARD}>
+            <div class="italic mb-2" aria-hidden="true" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:300;font-size:48px;line-height:1;color:hsl(var(--honey-ink))">{x.n}</div>
+            <h3 class="mb-2" style={H3}>{x.h}</h3>
+            <p style={SOFT}>{x.b}</p>
+          </li>
+        ))}
+      </ol>
+      <p class="text-center max-w-[680px] mx-auto mt-8" style={BODY}>It isn't a score, a label or a box. It shows what your child reaches for right now, and children grow.</p>
+    </div>
+  </section>
+
+  <section aria-label="Nine ways God wires a child" class="px-6" style={`background-color:hsl(var(--green-deep));${PAD}`}>
+    <div class="max-w-[960px] mx-auto text-center">
+      <h2 style={`${H2};color:hsl(var(--cream))`}>Nine ways God wires a child</h2>
+      <p class="mt-4 mb-10" style={`${BODY};color:hsl(var(--sage-pale))`}>Each one has an example in the Bible. Which one sounds like yours?</p>
+      <ul class="grid grid-cols-1 min-[420px]:grid-cols-2 min-[880px]:grid-cols-3 gap-4">
+        {UBD_WIRINGS.map(([name, bible]) => (
+          <li class="rounded-sm" style="border:1px solid hsl(var(--sage-pale) / 0.3);padding:18px">
+            <span class="block" style={`${H3};font-size:23px;color:hsl(var(--cream))`}>{name}</span>
+            <span class="block mt-1" style={`${SOFT};color:hsl(var(--honey-pale))`}>{bible}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section aria-label="What you can get" class="px-6" style={`background-color:hsl(var(--cream));${PAD}`}>
+    <div class="max-w-[1120px] mx-auto text-center">
+      <h2 class="mb-10" style={H2}>Start free. Go deeper if you want to.</h2>
+      <div class="grid grid-cols-1 min-[880px]:grid-cols-3 gap-6 text-left">
+        {more.map((m) => (
+          <article class="bg-white" style={CARD}>
+            <h3 style={H3}>{m.h}</h3>
+            <p class="my-1" style={`${H3};color:hsl(var(--honey-ink))`}>{m.p}</p>
+            <p style={SOFT}>{m.b}</p>
+          </article>
+        ))}
+      </div>
+      {!WIRED_IS_PUBLIC && <p class="mt-6 max-w-[640px] mx-auto" style={BODY}>Families we pick for the early test get all three free as they finish the surveys. There are four short ones, and we ask them to take the quiz again after 30 days.</p>}
+      <a href={door.href} data-cta={door.cta} data-cta-placement="education_page_offers" class={`${BTN_CLASS} mt-8`} style={GOLD_BTN}>{door.button}</a>
+    </div>
+  </section>
+
+  <section id="book" aria-label="The book" class="px-6" style={`background-color:hsl(var(--cream-warm));${PAD}`}>
+    <div class="max-w-[960px] mx-auto grid gap-8 items-center min-[800px]:grid-cols-[1fr_1.7fr]">
+      <img src={UBD.cover} alt={`${UBD.title} by Camila Johnson, book cover`} width="800" height="1200" loading="lazy" class="w-44 min-[800px]:w-64 h-auto mx-auto rounded-sm shadow-xl" />
+      <div class="text-center min-[800px]:text-left">
+        <p class="uppercase mb-3" style={EYEBROW}>{UBD.coming}</p>
+        <h2 style={H2}>{UBD.title}</h2>
+        <p class="italic mt-1 mb-4" style={`${H3};font-size:21px;color:hsl(var(--green-mid-ink))`}>{UBD.subtitle}</p>
+        <p class="mb-4" style={BODY}>{UBD_BACK_COVER[0]}</p>
+        <p class="mb-6" style={BODY}>{UBD_BACK_COVER[1]}</p>
+        <button type="button" data-cta="education-book-intro" data-waitlist-form-name="education_ubd_intro" {...UBD_INTRO_ATTRS} class={BTN_CLASS} style={GREEN_BTN}>Read the Introduction free</button>
+        <p class="mt-2"><a href={UBD.path} data-cta="education-book-page" class={LINK_CLASS} style={TEXT_LINK}>See what's in the book</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Curriculum" class="px-6 text-center" style={`background-color:hsl(var(--cream-light));${PAD}`}>
+    <div class="max-w-[720px] mx-auto">
+      <h2 class="mb-4" style={H2}>Ready to look at curriculum?</h2>
+      <p class="mb-6" style={BODY}>Compare homeschool programs side by side in our free finder, or see Eden's Table, our own Bible-based science for K-5.</p>
+      <div class="flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="/curriculum-finder" data-cta="education-finder" class={BTN_CLASS} style={LINE_BTN}>Compare curriculum</a>
+        <a href="/homeschool" data-cta="education-edens-table" class={BTN_CLASS} style={LINE_BTN}>See Eden's Table</a>
+      </div>
+    </div>
+  </section>
+
+  <WaitlistController client:only="react" />
+</MarketingLayout>

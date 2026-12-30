@@ -105,7 +105,6 @@ export const ROUTES = {
 export const ASTRO_PAGES = {
   WHY_EDEN: "/why-eden",
   HOMESCHOOL: "/homeschool",
-  COMMUNITY: "/community",
   // Astro page since #193 (2026-06-07); listed under ROUTES until 2026-09-28,
   // though the SPA had no <Route> for it.
   CONSTITUTIONAL_HERBALISM: "/constitutional-herbalism",

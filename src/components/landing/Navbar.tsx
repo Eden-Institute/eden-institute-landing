@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
-import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST, type SiteButton, type SiteLink } from "@/lib/navLinks";
+import { NAV_BUTTONS, NAV_LINKS, type SiteButton, type SiteLink } from "@/lib/navLinks";
 
 // The SPA header. Links and buttons come from src/lib/navLinks.ts, the same
 // module web/components/Navbar.astro renders, so a visitor crossing between the
@@ -9,8 +9,8 @@ import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST, type SiteButton, type SiteLink } f
 // /apothecary/* are this one) sees the same header on both.
 //
 // Layout, container, gaps and breakpoint are IDENTICAL to the Astro header
-// (two rows from min-[1024px]: logo + buttons, then the links + the podcast
-// button; max-w-[1340px]); a difference would shift the logo sideways, change
+// (two rows from min-[1024px]: logo + button, then the links;
+// max-w-[1340px]); a difference would shift the logo sideways, change
 // the header height and flip the hamburger on and off mid-journey. See the
 // Astro file for the width arithmetic.
 //
@@ -95,16 +95,11 @@ export default function Navbar() {
           {NAV_LINKS.map((link) => (
             <NavAnchor key={link.href} link={link} className={LINK_CLASS} />
           ))}
-          <NavAnchor
-            link={NAV_PODCAST}
-            className="text-sm font-sans px-3 py-1 rounded-sm tracking-wide whitespace-nowrap transition-opacity duration-200 hover:opacity-80"
-            style={buttonStyle(NAV_PODCAST)}
-          />
         </div>
       </nav>
       {open && (
         <div className="min-[1024px]:hidden bg-[#FAF8F3] border-t border-[#D6CDB8] px-6 pb-6 pt-4 flex flex-col gap-5 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain">
-          {[...NAV_LINKS, NAV_PODCAST].map((link) => (
+          {NAV_LINKS.map((link) => (
             <NavAnchor
               key={link.href}
               link={link}

@@ -13,6 +13,9 @@
 // this page must not go live before that checkout change does.
 //
 // Copy rule: no em dashes.
+import HeroBackdrop from "../components/HeroBackdrop.astro";
+import heroBotanical from "@/assets/hero-botanical.jpg";
+import { TEXT_PANEL } from "@/lib/textPanel";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -45,8 +48,9 @@ const steps = [
 ---
 
 <MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
-  <section class="pt-16 md:pt-20 pb-12 px-6" style="background-color:hsl(var(--eden-cream))">
-    <div class="max-w-3xl mx-auto text-center">
+  <section class="relative overflow-hidden pt-16 md:pt-20 pb-12 px-6" style="background-color:hsl(var(--eden-cream))">
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} phoneTop />
+    <div class="relative z-10 max-w-3xl mx-auto text-center" style={TEXT_PANEL}>
       <p class="font-accent text-sm tracking-[0.3em] uppercase mb-3 md:mb-4" style="color:hsl(var(--eden-gold-ink))">
         Co-ops, schools and church groups
       </p>

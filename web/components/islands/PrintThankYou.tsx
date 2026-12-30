@@ -16,6 +16,7 @@
 //
 // Copy rule: no em dashes.
 
+import { TEXT_PANEL_STYLE } from "@/lib/textPanel";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { centsToValue, pinCheckoutOnce } from "@/lib/pinterestTag";
@@ -103,7 +104,7 @@ const BARK = { color: "hsl(var(--eden-bark))" } as const;
 
 function Hero({ eyebrow, title, sub }: { eyebrow: string; title: string; sub: string }) {
   return (
-    <div className="text-center mb-8">
+    <div className="text-center mb-8" style={TEXT_PANEL_STYLE}>
       <p className="font-accent text-sm tracking-[0.3em] uppercase mb-4" style={{ color: "hsl(var(--eden-gold-ink))" }}>{eyebrow}</p>
       <h1 className="font-serif text-4xl md:text-5xl font-bold leading-tight mb-5" style={BARK}>{title}</h1>
       <div className="w-16 h-px mx-auto my-5" style={{ backgroundColor: "hsl(var(--eden-gold))" }}></div>

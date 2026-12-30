@@ -7,6 +7,9 @@
 // grade, the first paragraph answers the search in two sentences, and the page's
 // questions ship as FAQPage JSON-LD so Google and AI assistants can lift the
 // answer with its source.
+import HeroBackdrop from "../../components/HeroBackdrop.astro";
+import heroBotanical from "@/assets/hero-botanical.jpg";
+import { TEXT_PANEL } from "@/lib/textPanel";
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
 import ReadNextGuide from "../../components/ReadNextGuide.astro";
 import BandChooser from "../../components/BandChooser.astro";
@@ -109,8 +112,9 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.35)";
   canonical={canonical}
   jsonLd={jsonLd}
 >
-  <section class="pt-16 pb-12 md:pt-20 px-6" style="background-color:hsl(var(--eden-cream))">
-    <div class="max-w-3xl mx-auto text-center">
+  <section class="relative overflow-hidden pt-16 pb-12 md:pt-20 px-6" style="background-color:hsl(var(--eden-cream))">
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} phoneTop />
+    <div class="relative z-10 max-w-3xl mx-auto text-center" style={TEXT_PANEL}>
       <nav aria-label="Breadcrumb" class="font-body text-xs text-muted-foreground mb-6">
         <a href="/homeschool" class="underline underline-offset-4">Homeschool Curriculum</a>
         <span aria-hidden="true"> / </span>

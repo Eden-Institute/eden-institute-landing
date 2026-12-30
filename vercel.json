@@ -24,6 +24,7 @@
       "destination": "/homeschool",
       "permanent": true
     },
+    { "source": "/community", "destination": "/free-resources", "permanent": false },
     { "source": "/tales-and-table-talk", "destination": "/podcasts", "permanent": true },
     { "source": "/tales-and-table-talk/", "destination": "/podcasts", "permanent": true },
     {
