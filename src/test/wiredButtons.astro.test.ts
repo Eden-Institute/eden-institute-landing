@@ -39,8 +39,8 @@ describe("Wired buttons: approved copy word for word (Wired_Quiz_Buttons_and_Pop
 
 describe("public since the launch, Wed 2027-01-20 (WIRED_IS_PUBLIC = true)", () => {
   it("is true", () => expect(WIRED_IS_PUBLIC).toBe(true));
-  it("the header link and the sitemap entry are in", () => {
-    expect(NAV_LINKS.some((l) => l.href === WIRED_NAV_LINK.href)).toBe(true);
+  it("the sitemap entry is in; the header keeps its five links (the quiz is My Child's Education's main button)", () => {
+    expect(NAV_LINKS.some((l) => l.href.startsWith("/wired"))).toBe(false);
     expect(STATIC_PATHS).toContain("/wired");
   });
   it("every card renders its /wired link (placement-tagged, no UTM)", async () => {
