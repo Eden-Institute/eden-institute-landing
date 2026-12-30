@@ -451,6 +451,9 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
     </div>
   </section>
 
+  {/* Wired quiz W11 card: the tester invitation until WIRED_IS_PUBLIC. */}
+  <WiredCta placement="esa_inline" state={s.state} />
+
   <section class="py-8 px-6 bg-background">
     <p class="max-w-2xl mx-auto font-body text-xs text-muted-foreground leading-relaxed text-center">{ESA_DISCLAIMER}</p>
   </section>
@@ -462,6 +465,4 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
       303 Holly Cir, Unit 3262, Clarksville, Tennessee 37043
     </p>
   </footer>
-  {/* Wired quiz W11 card: renders nothing until WIRED_IS_PUBLIC. */}
-  <WiredCta placement="esa_inline" state={s.state} />
 </MarketingLayout>

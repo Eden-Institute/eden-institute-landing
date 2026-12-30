@@ -19,6 +19,8 @@
 // noindex: for listeners, not search (same as the per-show pages). Offer blocks and the Starter and
 // Online Year lines are the site's existing wording; prices come from the checkout constants.
 // Copy rule: no em dashes.
+import WiredCta from "../components/WiredCta.astro";
+import PatternQuizCta from "../components/PatternQuizCta.astro";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import WaitlistController from "../components/islands/WaitlistController.tsx";
 import { freeWeekOfferHtml } from "../lib/freeWeekOffer";
@@ -112,5 +114,7 @@ const ch1 = bookChapterOfferHtml("podcast");
       </p>
     </div>
   </section>
+  <WiredCta placement="homeschool_inline" />
+  <PatternQuizCta placement="podcast_page" />
   <WaitlistController client:only="react" />
 </MarketingLayout>

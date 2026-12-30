@@ -39,7 +39,8 @@ describe("/podcast", () => {
     expect(cc.match(/if \(!promoApplied\) sessionParams\.allow_promotion_codes = true/g)?.length).toBeGreaterThanOrEqual(2);
     expect(read("supabase/functions/create-checkout/online-year-checkout.ts")).toContain("params.allow_promotion_codes = true");
     expect(read("supabase/functions/create-checkout/wired-checkout.ts")).not.toContain("allow_promotion_codes");
-    expect(template).not.toContain("Wired");
+    // The Wired card (2026-12-30) has its own words; the page around it, code line included, still never names Wired.
+    expect(template.replace(/<WiredCta [^>]*\/>/, "")).not.toContain("Wired");
   });
 
   it("links the affiliate apply page last, with no UTM (internal link)", () => {

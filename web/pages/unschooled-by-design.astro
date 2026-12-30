@@ -6,6 +6,7 @@
 // the launch-day list (source unschooled_intro, see web/lib/unschooledBook.ts for every word's source). No price,
 // no buy button, no reviews (endorsements are due 2027-01-15; add them when they arrive), and no quiz link while
 // the quiz is dark.
+import WiredCta from "../components/WiredCta.astro";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import WaitlistController from "../components/islands/WaitlistController.tsx";
 import { buttonVariants } from "@/components/ui/button";
@@ -167,6 +168,7 @@ let n = 0;
     </div>
   </section>
 
+  <WiredCta placement="homeschool_inline" />
   {/* FINAL CTA */}
   <section class="px-6 py-16 text-center" style="background-color:#2C391F">
     <p class="mx-auto max-w-2xl font-serif text-2xl font-semibold text-white md:text-3xl">{UBD_HEADLINE}</p>

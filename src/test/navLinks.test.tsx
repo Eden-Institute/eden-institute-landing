@@ -44,6 +44,8 @@ describe("src/lib/navLinks.ts", () => {
       "/herbs",
       "/learn",
       "/curriculum-finder",
+      "/assessment",
+      "/wired/pilot",
       "/terms",
       "/privacy",
       "/cookies",

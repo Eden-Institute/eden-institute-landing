@@ -7,6 +7,8 @@
 // 2026-11-24 (punch #474, Camila's taps "Small table" + "Leave it off"): the show list comes from
 // public.podcast_appearances (web/lib/podcastAppearances.ts), newest first, so a newly aired episode is one
 // row in the table, no code change. AsHeardOnLive adds rows logged after this build. The book's QR opens here.
+import WiredCta from "../components/WiredCta.astro";
+import PatternQuizCta from "../components/PatternQuizCta.astro";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import HostClipReel from "../components/HostClipReel.astro";
 import AsHeardOnLive from "../components/islands/AsHeardOnLive";
@@ -73,4 +75,6 @@ const meta = {
       </div>
     </div>
   </section>
+  <WiredCta placement="homeschool_inline" />
+  <PatternQuizCta placement="as_heard_on" />
 </MarketingLayout>

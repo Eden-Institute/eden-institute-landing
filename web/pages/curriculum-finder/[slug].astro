@@ -6,6 +6,7 @@
 // Indexed only when the approved guardrail passes (checked price, grades, pros and cons from 2+ independent
 // sources, approved written sections); every other page renders noindex and stays out of the sitemap.
 // The Wired quiz is dark: no quiz line and no /wired link unless WIRED_IS_PUBLIC.
+import WiredCta from "../../components/WiredCta.astro";
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
 import { EDEN_TESTIMONIALS, FINDER_COPY, FINDER_TRUST, ONLINE_YEAR_LINE, ONLINE_YEAR_LINKS, WIRED_IS_PUBLIC, fetchFinderRows, type FinderCurriculum } from "../../lib/curriculumFinder";
 import { GUIDE_COPY as G, GUIDE_NEW_WORDS as N, buildGuidePage, guideEntryFor, guideRows, GUIDE_ENTRIES, noindexReasons } from "../../lib/guide/guidePages";
@@ -196,6 +197,9 @@ const boxStyle = "border-color: hsl(var(--eden-gold) / 0.35);";
           <a href="/wired" class={`${btn} mt-4`} style={forest}>{FINDER_COPY.quizButton}</a>
         </section>
       )}
+
+      {/* Until launch: the tester invitation. On launch day the page's own quiz button above takes over. */}
+      {!WIRED_IS_PUBLIC && <WiredCta placement="blog_end" />}
 
       <section class="px-0" aria-labelledby="sources-h">
         <h2 id="sources-h" class={h2}>{G.sources}</h2>

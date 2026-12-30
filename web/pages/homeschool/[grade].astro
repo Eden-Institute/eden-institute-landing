@@ -7,6 +7,7 @@
 // grade, the first paragraph answers the search in two sentences, and the page's
 // questions ship as FAQPage JSON-LD so Google and AI assistants can lift the
 // answer with its source.
+import WiredCta from "../../components/WiredCta.astro";
 import HeroBackdrop from "../../components/HeroBackdrop.astro";
 import heroBotanical from "@/assets/hero-botanical.jpg";
 import { TEXT_PANEL } from "@/lib/textPanel";
@@ -218,4 +219,5 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.35)";
       {g.slug === "kindergarten" && <ReadNextGuide slug="how-to-teach-kindergarten-science" cta={cta("read-next")} class="mt-4" />}
     </div>
   </section>
+  <WiredCta placement="homeschool_inline" />
 </MarketingLayout>

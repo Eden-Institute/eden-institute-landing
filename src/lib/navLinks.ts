@@ -10,11 +10,14 @@
 // app watched the header change under them.
 //
 // Keep this module free of runtime imports so the Astro frontmatter, the SPA
-// bundle and the tests can all read it without pulling anything else in.
+// bundle and the tests can all read it without pulling anything else in. The one
+// exception is the Wired launch switch, a file with a single constant.
 //
 // spaRoute: the path is a React Router route in src/App.tsx, so the SPA may use
 // a router <Link>. Every other internal href is an Astro page (or "/", which
 // Astro serves) and the SPA must reach it with a full page load (<a href>).
+
+import { WIRED_IS_PUBLIC } from "../../supabase/functions/_shared/wired-launch";
 
 export interface SiteLink {
   label: string;
@@ -63,6 +66,14 @@ export const NATURE_STUDY_GROUP_URL = "https://www.facebook.com/groups/182910994
 /** Her approved link words, the same on /freebies and in every footer. */
 export const NATURE_STUDY_GROUP_LABEL = "Join the free nature study group";
 
+/**
+ * The Wired quiz in the footers (Camila, 2026-12-30). Before launch it is the free tester sign-up, like every other
+ * Wired button (web/lib/wiredDoor.ts); WIRED_IS_PUBLIC turns it into the quiz.
+ */
+export const FOOTER_WIRED: SiteLink = WIRED_IS_PUBLIC
+  ? { label: "Wired Quiz", href: "/wired?p=footer", cta: "footer-wired" }
+  : { label: "Try the Wired Quiz Free", href: "/wired/pilot", cta: "footer-wired-tester" };
+
 /** Footer policy/utility links, in display order, separated by "|". */
 export const FOOTER_LINKS: readonly SiteLink[] = [
   { label: "Why Eden", href: "/why-eden" },
@@ -77,6 +88,9 @@ export const FOOTER_LINKS: readonly SiteLink[] = [
   { label: "Homeschool Guides", href: "/learn" },
   // The curriculum finder (2026-11-19): one click from every page for crawlers.
   { label: "Curriculum Finder", href: "/curriculum-finder", cta: "footer-curriculum-finder" },
+  // Both quizzes, one click from every page (Camila, 2026-12-30).
+  { label: "Pattern Quiz", href: "/assessment", spaRoute: true, cta: "footer-pattern-quiz" },
+  FOOTER_WIRED,
   { label: "Terms & Conditions", href: "/terms" },
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Cookie Policy", href: "/cookies" },

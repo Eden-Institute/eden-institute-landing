@@ -1,8 +1,9 @@
-// W11: the Wired quiz buttons + exit pop-up. Approved copy word for word; nothing renders while the quiz is dark.
+// W11: the Wired quiz buttons + exit pop-up. Approved copy word for word; while the quiz is dark every card is the tester invitation.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { WIRED_B, WIRED_CARDS, WIRED_IS_PUBLIC, WIRED_POPUP, wiredHref } from "../../web/lib/wiredButtons";
+import { WIRED_TESTER_DOOR } from "../../web/lib/wiredDoor";
 import { NAV_LINKS } from "../../src/lib/navLinks";
 import { STATIC_PATHS } from "../../web/lib/sitemapStaticPaths";
 // Imported through a glob, as the other *.astro.test.ts files do (the app tsconfig has no .astro module types).
@@ -43,11 +44,15 @@ describe("dark until launch (WIRED_IS_PUBLIC = false)", () => {
     expect(NAV_LINKS.some((l) => l.href.startsWith("/wired"))).toBe(false);
     expect(STATIC_PATHS).not.toContain("/wired");
   });
-  it("cards render nothing, and the exit box carries no Wired pop-up", async () => {
+  it("cards invite her to test it (never the closed /wired page), and the exit box carries no Wired pop-up", async () => {
     const container = await AstroContainer.create();
     for (const placement of Object.keys(WIRED_CARDS)) {
       const html = await container.renderToString(WiredCta, { props: { placement, state: "Arizona" } });
-      expect(html, placement).not.toContain("/wired");
+      expect(html, placement).toContain(`href="${WIRED_TESTER_DOOR.href}"`);
+      expect(html, placement).toContain(WIRED_TESTER_DOOR.button);
+      expect(html, placement).toContain(WIRED_TESTER_DOOR.note);
+      expect(html, placement).toContain(`data-cta="wired-tester" data-cta-placement="${placement}"`);
+      expect(html, placement).not.toMatch(/href="\/wired(\?|")/);
     }
     const exit = await container.renderToString(ExitOffer, { props: { offer: "free_week", placement: "learn_exit" } });
     expect(exit).not.toContain('id="wired-exit"');

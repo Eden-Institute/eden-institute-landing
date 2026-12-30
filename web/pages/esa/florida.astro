@@ -4,6 +4,7 @@
 // Not an ESA_STATES page: Florida has not approved Eden's Table yet, so this page never says
 // "approved". It shows the route that works today: our store, a paid receipt, reimbursement.
 // Same plain header and footer as /esa/<state> (hideNav + hideFooter), and indexed like them.
+import WiredCta from "../../components/WiredCta.astro";
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
 import ReadNextGuide from "../../components/ReadNextGuide.astro";
 import EsaReceiptForm from "../../components/islands/EsaReceiptForm.tsx";
@@ -222,6 +223,7 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
     </div>
   </section>
 
+  <WiredCta placement="homeschool_inline" />
   <section class="py-8 px-6 bg-background">
     <p class="max-w-2xl mx-auto font-body text-xs text-muted-foreground leading-relaxed text-center">{ESA_DISCLAIMER}</p>
   </section>

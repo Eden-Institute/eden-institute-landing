@@ -1,9 +1,12 @@
 ---
 // A Wired quiz card for one placement (W11; approved copy in web/lib/wiredButtons.ts, version A at launch).
-// Renders NOTHING until WIRED_IS_PUBLIC (the one launch switch): until then the quiz is dark and a mom would
-// land on "This page isn't open yet". Internal link, no UTM; the click beacon records
+// Until WIRED_IS_PUBLIC (the one launch switch) the quiz is dark, so the card invites her to try it free as a tester
+// (/wired/pilot, the same words and link as the door pages: web/lib/wiredDoor.ts). On launch day every card becomes
+// its own approved quiz card by itself (Camila, 2026-12-30: the quiz buttons belong on every page where they fit).
+// Internal link, no UTM; the click beacon records
 // record_cta_click('wired', page, placement) from data-cta + data-cta-placement.
 import { WIRED_CARDS, WIRED_IS_PUBLIC, wiredHref, type WiredPlacement } from "../lib/wiredButtons";
+import { WIRED_TESTER_DOOR } from "../lib/wiredDoor";
 
 export interface Props {
   placement: Exclude<WiredPlacement, "header" | "exit_popup">;
@@ -11,9 +14,12 @@ export interface Props {
   state?: string;
 }
 const { placement, state } = Astro.props;
-const card = WIRED_CARDS[placement];
+const card = WIRED_IS_PUBLIC ? WIRED_CARDS[placement] : WIRED_CARDS.homeschool_inline;
 const text = state ? card.text.replace("[State]", state) : card.text;
-const show = WIRED_IS_PUBLIC && !text.includes("[State]");
+const show = !text.includes("[State]");
+const href = WIRED_IS_PUBLIC ? wiredHref(placement) : WIRED_TESTER_DOOR.href;
+const button = WIRED_IS_PUBLIC ? card.button : WIRED_TESTER_DOOR.button;
+const cta = WIRED_IS_PUBLIC ? "wired" : WIRED_TESTER_DOOR.cta;
 ---
 
 {show && (
@@ -22,12 +28,13 @@ const show = WIRED_IS_PUBLIC && !text.includes("[State]");
     {card.headline && <p class="font-display text-2xl mb-2" style="color:hsl(var(--eden-forest))">{card.headline}</p>}
     <p class="font-body text-base mb-4" style="color:hsl(var(--eden-bark))">{text}</p>
     <a
-      href={wiredHref(placement)}
-      data-cta="wired"
+      href={href}
+      data-cta={cta}
       data-cta-placement={placement}
-      class="inline-flex items-center justify-center font-accent text-sm tracking-[0.2em] uppercase font-bold px-6 py-3 rounded-md transition-opacity hover:opacity-90"
+      class="inline-flex items-center justify-center font-accent text-sm text-center tracking-[0.2em] uppercase font-bold min-h-[48px] px-6 py-3 rounded-md transition-opacity hover:opacity-90"
       style="background-color:hsl(var(--eden-forest));color:hsl(var(--eden-cream))"
-    >{card.button}</a>
+    >{button}</a>
+    {!WIRED_IS_PUBLIC && <p class="font-body text-sm mt-3" style="color:hsl(var(--eden-bark))">{WIRED_TESTER_DOOR.note}</p>}
   </aside>
   </div>
 )}
