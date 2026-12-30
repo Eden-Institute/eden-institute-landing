@@ -467,7 +467,7 @@ export function buildGuidePage(r: FinderCurriculum, rows: FinderCurriculum[], op
   const momSources = (r.mom_sources ?? []).filter((s) => {
     const d = registrableDomain(s.url);
     return !!d && independent.has(d);
-  }).map((s) => ({ title: s.title || domainLabel(s.url) || s.url, url: s.url }));
+  }).map((s) => ({ title: s.title || domainLabel(s.url) || s.url, url: s.url.replace("//mail.cathyduffyreviews.com/", "//cathyduffyreviews.com/") })); // the mail. address no longer opens
 
   const subjects = r.subjects ?? [];
   const bookNoun = subjects.length === 1 ? `${subjects[0].toLowerCase()} book` : "curriculum";

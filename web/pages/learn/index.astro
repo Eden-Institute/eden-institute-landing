@@ -6,6 +6,9 @@
 // from the site footer. Articles are listed in /sitemap.xml by
 // web/pages/sitemap.xml.ts. If every article is ever unpublished, put `noindex`
 // back and take "/learn" out of the sitemap list.
+import HeroBackdrop from "../../components/HeroBackdrop.astro";
+import heroBotanical from "@/assets/hero-botanical.jpg";
+import { TEXT_PANEL } from "@/lib/textPanel";
 import { getCollection } from "astro:content";
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
 
@@ -19,8 +22,9 @@ const articles = (await getCollection("learn", ({ data }) => !data.draft)).sort(
   description="Plain answers for homeschool families: choosing a Christian science and nature study curriculum, teaching several ages at one table, and bringing plants and Scripture into your school week."
   canonical="https://edeninstitute.health/learn"
 >
-  <section class="pt-16 pb-10 md:pt-20 px-6" style="background-color:hsl(var(--eden-cream))">
-    <div class="max-w-3xl mx-auto text-center">
+  <section class="relative overflow-hidden pt-16 pb-10 md:pt-20 px-6" style="background-color:hsl(var(--eden-cream))">
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} phoneTop />
+    <div class="relative z-10 max-w-3xl mx-auto text-center" style={TEXT_PANEL}>
       <p class="font-accent text-sm tracking-[0.3em] uppercase mb-4" style="color:hsl(var(--eden-gold-ink))">Eden's Table</p>
       <h1 class="font-serif text-3xl md:text-5xl font-bold leading-tight mb-4" style="color:hsl(var(--eden-bark))">Homeschool help and guides</h1>
       <p class="font-body text-lg text-muted-foreground leading-relaxed">

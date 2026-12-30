@@ -96,7 +96,7 @@ const included = [
 const faqs = [
   {
     q: "What happens right after I buy?",
-    a: "You will get an email within about a minute with three download links: the Teacher's Guide, the Student Notebook and the Read-Aloud storybook. The links stay live for seven days. Save the files to your own device and they are yours to keep. If the links lapse before you get to them, there is a link in that same email to send yourself fresh ones.",
+    a: "You will get an email within about a minute with a link to your downloads page, where your Teacher's Guide, Student Notebook and Read-Aloud storybook are waiting. That link does not expire, so you can come back to it any time, on any device. Save the files to your own device and they are yours to keep.",
   },
   {
     q: "Can I print it?",
@@ -112,7 +112,7 @@ const faqs = [
   },
   {
     q: "My children are older than K-2. Should I wait for Seedlings?",
-    a: "If herbs are new to your family, no. Start with Sprouts. Skipping it does not move your child ahead, it removes 36 of the 72 plants they would otherwise finish with, and no later year goes back for them. The full reasoning is just above, under “Starting with Sprouts when your children are older”. If your grade 3-5 children already know the basics, Seedlings is on sale now: the nine-week Seedlings Starter Unit is $39 at edeninstitute.health/starter/seedlings.",
+    a: "If herbs are new to your family, no. Start with Sprouts. Skipping it does not move your child ahead, it removes 36 of the 72 plants they would otherwise finish with, and the later bands build on all 72. The full reasoning is just above, under “Starting with Sprouts when your children are older”. If your grade 3-5 children already know the basics, Seedlings is on sale now: the nine-week Seedlings Starter Unit is $39 at edeninstitute.health/starter/seedlings.",
   },
   {
     q: "Will an older child find it babyish?",
@@ -350,14 +350,15 @@ const faqJsonLd = {
       <div class="space-y-5">
         <div class="rounded-lg p-6 bg-white border" style="border-color:hsl(var(--eden-gold) / 0.35)">
           <h3 class="font-serif text-xl font-bold mb-2" style="color:hsl(var(--eden-forest))">
-            1. Skipping Sprouts costs you 36 plants, permanently.
+            1. Skipping Sprouts means missing 36 plants.
           </h3>
           <p class="font-body text-base text-muted-foreground leading-relaxed">
             Sprouts and Seedlings are not the same year at two reading levels. They teach
             <strong>different plants</strong>. Sprouts covers 36. Seedlings covers another 36.
             A family who works through both finishes with <strong>72 named and usable
-            species</strong>, which is a real apothecary. Begin at Seedlings and the first 36
-            are simply gone, because no later band circles back to collect them.
+            species</strong>, which is a real apothecary. Begin at Seedlings and your child
+            misses the first 36. The later bands go deeper into all 72, so they build on plants
+            your child has already met.
           </p>
         </div>
 
@@ -458,6 +459,7 @@ const faqJsonLd = {
         >
           See the printed year
         </a>
+        {ONLINE_YEAR_ON_SALE && <p class="font-body text-base mt-5" style="color:hsl(var(--eden-bark))">Or read all 36 weeks <a href="/online-year/sprouts" data-cta="starter-to-online-year" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">online for $149 a year</a>.</p>}
         <p class="font-body text-sm text-muted-foreground mt-6">
           For you, the parent: <a href="/back-to-eden" data-cta="starter-to-bte" class="underline" style="color:hsl(var(--eden-forest))">Back to Eden</a>, the book behind the curriculum, in print or as a download.
         </p>

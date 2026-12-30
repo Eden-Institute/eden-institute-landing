@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { WIRED_B, WIRED_CARDS, WIRED_IS_PUBLIC, WIRED_POPUP, wiredHref } from "../../web/lib/wiredButtons";
-import { NAV_LINKS, WIRED_NAV_LINK } from "../../src/lib/navLinks";
+import { NAV_LINKS } from "../../src/lib/navLinks";
 import { STATIC_PATHS } from "../../web/lib/sitemapStaticPaths";
 // Imported through a glob, as the other *.astro.test.ts files do (the app tsconfig has no .astro module types).
 type RenderableComponent = Parameters<AstroContainer["renderToString"]>[0];
@@ -24,7 +24,6 @@ describe("Wired buttons: approved copy word for word (Wired_Quiz_Buttons_and_Pop
       expect(approved, `${placement} text`).toContain(c.text);
       expect(approved, `${placement} button`).toContain(`Button: ${c.button}`);
     }
-    expect(approved).toContain(`A: ${WIRED_NAV_LINK.label}`);
     expect(approved).toContain(`B: ${WIRED_B.header}`);
     expect(approved).toContain(`Headline B: ${WIRED_B.homeschoolHeadline}`);
     for (const v of ["A", "B"] as const) {
@@ -34,8 +33,7 @@ describe("Wired buttons: approved copy word for word (Wired_Quiz_Buttons_and_Pop
   });
   it("internal links: /wired with the placement, never a UTM tag", () => {
     expect(wiredHref("blog_end")).toBe("/wired?p=blog_end");
-    expect(WIRED_NAV_LINK.href).toBe("/wired?p=header");
-    expect(JSON.stringify(WIRED_CARDS) + WIRED_NAV_LINK.href).not.toMatch(/utm_/);
+    expect(JSON.stringify(WIRED_CARDS)).not.toMatch(/utm_/);
   });
 });
 

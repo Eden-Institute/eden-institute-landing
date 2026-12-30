@@ -1,0 +1,84 @@
+---
+// /free-resources (2026-12-29, one of Camila's five menu links): every free thing in one place. The three links that
+// used to sit in the header (Freebies, Guides, Curriculum Finder) all start here now, and keep their own addresses.
+import HeroBackdrop from "../components/HeroBackdrop.astro";
+import heroBotanical from "@/assets/hero-botanical.jpg";
+import { TEXT_PANEL } from "@/lib/textPanel";
+import MarketingLayout from "../layouts/MarketingLayout.astro";
+import WaitlistController from "../components/islands/WaitlistController.tsx";
+import { BACK_TO_EDEN_CH1_ATTRS } from "../lib/bookChapterOffer";
+import { UBD_INTRO_ATTRS } from "../lib/unschooledBook";
+import { wiredDoor } from "../lib/wiredDoor";
+import { NATURE_STUDY_GROUP_LABEL, NATURE_STUDY_GROUP_URL } from "@/lib/navLinks";
+import { BTN_CLASS, CARD, EYEBROW, GOLD_BTN, H1, H2, H3, LEAD, LINE_BTN, PAD, SOFT } from "../lib/doorStyles";
+
+const quiz = wiredDoor("free_resources");
+const meta = {
+  title: "Free Christian Homeschool and Family Health Resources | The Eden Institute",
+  description:
+    "Free for your family: a week of Eden's Table lessons, a weekly herb activity, homeschool guides, a curriculum finder, herb profiles, and book chapters.",
+  canonical: "https://edeninstitute.health/free-resources",
+};
+
+interface Item { h: string; b: string; button: string; id: string; href?: string; external?: boolean; attrs?: Record<string, string>; placement?: string }
+const groups: { title: string; items: Item[] }[] = [
+  {
+    title: "To do with your kids",
+    items: [
+      { h: "A free week of Eden's Table", b: "Five full lessons, ready to print and teach. Pick K-2 or grades 3-5.", button: "Get the free week", href: "/freebies", id: "free-week" },
+      { h: "The weekly herb activity", b: "One kitchen-cupboard plant each Monday: a Scripture, one simple activity and a notebook page.", button: "Get it by email", href: "/herb-activity", id: "herb-activity" },
+      { h: "The nature study group", b: "Our free Facebook group for families who love learning outdoors.", button: NATURE_STUDY_GROUP_LABEL, href: NATURE_STUDY_GROUP_URL, external: true, id: "nature-group" },
+    ],
+  },
+  {
+    title: "To help you plan school",
+    items: [
+      { h: "The curriculum finder", b: "Compare homeschool programs side by side and narrow them to what fits your family.", button: "Compare curriculum", href: "/curriculum-finder", id: "finder" },
+      { h: "Homeschool guides", b: "Plain answers to the questions homeschool moms ask.", button: "Read the guides", href: "/learn", id: "guides" },
+      { h: "The Wired quiz", b: quiz.note, button: quiz.button, href: quiz.href, id: quiz.cta, placement: "free_resources" },
+      { h: "The Introduction to Unschooled by Design", b: "The opening of Camila's new book on building an education around your child.", button: "Read the Introduction free", id: "ubd-intro", attrs: { ...UBD_INTRO_ATTRS, "data-waitlist-form-name": "free_resources_ubd_intro" } },
+    ],
+  },
+  {
+    title: "To care for your family's health",
+    items: [
+      { h: "Chapter 1 of Back to Eden", b: "The first chapter of the book behind everything we teach.", button: "Read Chapter 1 free", id: "bte-ch1", attrs: { ...BACK_TO_EDEN_CH1_ATTRS, "data-waitlist-form-name": "free_resources_bte_ch1" } },
+      { h: "Herb profiles", b: "One page for each plant, free to read.", button: "Browse the herbs", href: "/herbs", id: "herbs" },
+      { h: "The Pattern Quiz", b: "Two minutes to find your body's constitutional pattern.", button: "Take the Pattern Quiz", href: "/assessment", id: "pattern-quiz" },
+    ],
+  },
+];
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical}>
+  <section aria-label="Free resources" class="relative overflow-hidden px-6 text-center" style="background-color:hsl(var(--cream));padding-top:clamp(40px, 5vw, 72px);padding-bottom:clamp(40px, 5vw, 72px)">
+    <HeroBackdrop src={heroBotanical} opacity={0.32} avifQuality={50} phoneTop />
+    <div class="relative z-10 max-w-[820px] mx-auto" style={TEXT_PANEL}>
+      <p class="uppercase mb-4" style={EYEBROW}>Free resources</p>
+      <h1 class="text-balance" style={H1}>Free help for your family</h1>
+      <p class="mt-5 max-w-[620px] mx-auto" style={LEAD}>Take what's useful this week. Come back for the rest when you need it.</p>
+      <div class="mt-7"><a href="/freebies" data-cta="free-hero-week" class={BTN_CLASS} style={GOLD_BTN}>Start with a free week of lessons</a></div>
+    </div>
+  </section>
+
+  {groups.map((g, i) => (
+    <section aria-label={g.title} class="px-6" style={`background-color:hsl(var(${i % 2 ? "--cream" : "--cream-light"}));${PAD}`}>
+      <div class="max-w-[1120px] mx-auto">
+        <h2 class="text-center mb-8" style={H2}>{g.title}</h2>
+        <div class={`grid grid-cols-1 min-[640px]:grid-cols-2 gap-6 ${g.items.length === 4 ? "" : "min-[960px]:grid-cols-3"}`}>
+          {g.items.map((x) => (
+            <article class="flex flex-col bg-white" style={CARD}>
+              <h3 class="mb-2" style={H3}>{x.h}</h3>
+              <p class="flex-1 mb-5" style={SOFT}>{x.b}</p>
+              {x.attrs
+                ? <button type="button" data-cta={`free-${x.id}`} {...x.attrs} class={BTN_CLASS} style={LINE_BTN}>{x.button}</button>
+                : <a href={x.href} data-cta={x.placement ? x.id : `free-${x.id}`} data-cta-placement={x.placement} target={x.external ? "_blank" : undefined} rel={x.external ? "noopener noreferrer" : undefined} class={BTN_CLASS} style={LINE_BTN}>{x.button}</a>}
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  ))}
+
+  <WaitlistController client:only="react" />
+</MarketingLayout>

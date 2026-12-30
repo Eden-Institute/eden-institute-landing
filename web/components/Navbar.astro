@@ -3,25 +3,14 @@
 // zero JS for the header. Mobile toggle is a tiny vanilla script. The links and
 // buttons come from src/lib/navLinks.ts, which src/components/landing/Navbar.tsx
 // (the SPA header) renders too, so the two headers cannot drift apart again.
-import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST } from "@/lib/navLinks";
+import { NAV_BUTTONS, NAV_LINKS } from "@/lib/navLinks";
 ---
 
 <header class="w-full bg-[#FAF8F3] border-b border-[#D6CDB8] sticky top-0 z-50">
   {/*
-    TWO ROWS from 1024px up (founder, 2026-09-18, chosen from mockups): the logo
-    and the header buttons (three since 2026-12-17) on the first row, every text link plus the podcast button
-    on the second. Below 1024 the hamburger carries everything, as before.
-
-    Why two rows. The founder asked for "Listen to the Podcast" at the top of the
-    site. The old single row could not take it: capped at 1292px of inner width,
-    logo 214 + six links 648 + buttons 394 left 36px spare, and the podcast
-    button needs ~170. Two rows also let the full menu show from 1024px instead
-    of 1340px, so a 1280 or 1366 laptop no longer gets a hamburger.
-
-    Widths at the 1024 breakpoint (976px inner): row one is logo 214 + buttons
-    394 = 608 (2026-12-17: + "Shop the Curriculum" 174 and a gap-3, measured 806 at 1024 on the preview); row two is seven links + the podcast button at gap-6, ~954
-    (2026-10-13: "Guides" added, ~74px; measure at 1024 before adding another). Keep
-    whitespace-nowrap so no label can break mid-phrase.
+    Two rows from 1024px up: the logo and the one button on the first, the five links on the second
+    (2026-12-29; the row carried eight links and three buttons before). The height is unchanged, so every
+    sticky element and scroll-mt anchor measured against it still lands.
 
     PINNED (2026-12-17): until then `sticky top-0` never stuck, because src/index.css put
     overflow-x: hidden on html + body (now overflow-x: clip). The phone menu below is capped
@@ -65,8 +54,7 @@ import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST } from "@/lib/navLinks";
     </button>
   </div>
   <nav class="hidden min-[1024px]:flex max-w-[1340px] mx-auto px-6">
-    {/* 12/23: with the Wired Quiz link the row needs ~1111 px at gap-6 + tracking-wide, so 1024-1135 px cut off the podcast button (NP 12/22). Tighter gap and letter spacing below 1160 px. */}
-    <div class="w-full flex items-center gap-3 min-[1160px]:gap-6 border-t border-[#EAE3D2] pt-2 pb-3">
+    <div class="w-full flex items-center gap-6 border-t border-[#EAE3D2] pt-2 pb-3">
       {NAV_LINKS.map((link) => (
         <a
           href={link.href}
@@ -74,15 +62,9 @@ import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST } from "@/lib/navLinks";
           data-cta-placement={link.ctaPlacement}
           target={link.external ? "_blank" : undefined}
           rel={link.external ? "noopener noreferrer" : undefined}
-          class="text-sm font-sans text-[#4A5C4E] hover:text-[#2E3D32] tracking-normal min-[1160px]:tracking-wide transition-colors duration-200 whitespace-nowrap"
+          class="text-sm font-sans text-[#4A5C4E] hover:text-[#2E3D32] tracking-wide transition-colors duration-200 whitespace-nowrap"
         >{link.label}</a>
       ))}
-      <a
-        href={NAV_PODCAST.href}
-        data-cta={NAV_PODCAST.cta}
-        class="text-sm font-sans px-3 py-1 rounded-sm tracking-normal min-[1160px]:tracking-wide whitespace-nowrap transition-opacity duration-200 hover:opacity-80"
-        style={`background-color:${NAV_PODCAST.background};color:${NAV_PODCAST.color}`}
-      >{NAV_PODCAST.label}</a>
     </div>
   </nav>
   <div id="eden-nav-mobile" class="hidden min-[1024px]:hidden bg-[#FAF8F3] border-t border-[#D6CDB8] px-6 pb-6 pt-4 flex-col gap-5 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain">
@@ -96,11 +78,6 @@ import { NAV_BUTTONS, NAV_LINKS, NAV_PODCAST } from "@/lib/navLinks";
         class="text-sm font-sans text-[#4A5C4E] hover:text-[#2E3D32] tracking-wide transition-colors duration-200 min-h-[44px] inline-flex items-center"
       >{link.label}</a>
     ))}
-    <a
-      href={NAV_PODCAST.href}
-      data-cta={NAV_PODCAST.cta}
-      class="text-sm font-sans text-[#4A5C4E] hover:text-[#2E3D32] tracking-wide transition-colors duration-200 min-h-[44px] inline-flex items-center"
-    >{NAV_PODCAST.label}</a>
     {NAV_BUTTONS.map((b) => (
       <a
         href={b.href}

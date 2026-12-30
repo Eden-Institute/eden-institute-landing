@@ -3,7 +3,7 @@
 
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
-import { FOOTER_LINKS, NAV_BUTTONS, NAV_LINKS, NAV_PODCAST, type SiteLink } from "@/lib/navLinks";
+import { FOOTER_LINKS, NAV_BUTTONS, NAV_LINKS, type SiteLink } from "@/lib/navLinks";
 
 type RenderableComponent = Parameters<AstroContainer["renderToString"]>[0];
 // Imported through a glob, as privatePagesNoTags.astro.test.ts does, because the
@@ -15,7 +15,7 @@ const components = import.meta.glob<{ default: RenderableComponent }>(
 const Navbar = components["../../web/components/Navbar.astro"].default;
 const Footer = components["../../web/components/Footer.astro"].default;
 
-const escapeHtml = (s: string) => s.replace(/&/g, "&amp;");
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/'/g, "&#39;");
 
 function hrefsInOrder(html: string): string[] {
   return [...html.matchAll(/<a\b[^>]*\bhref="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
@@ -38,19 +38,18 @@ describe("Astro header and footer render the shared list", () => {
     container = await AstroContainer.create();
   });
 
-  it("Navbar.astro renders every link, all three buttons and the podcast link, desktop and mobile", async () => {
+  it("Navbar.astro renders every link and the button, desktop and mobile", async () => {
     const html = await container.renderToString(Navbar);
     const [desktop, mobile] = html.split('id="eden-nav-mobile"');
     expect(mobile).toBeTruthy();
-    // Wide screens: row one carries the buttons, row two the links then the podcast.
-    expectInOrder(desktop, [...NAV_BUTTONS, ...NAV_LINKS, NAV_PODCAST]);
-    // Mobile menu: the links, the podcast, then the buttons.
-    expectInOrder(mobile, [...NAV_LINKS, NAV_PODCAST, ...NAV_BUTTONS]);
-    expect(html).toContain('data-cta="nav-take-quiz"');
-    expect(html).toContain('data-cta="nav-podcast"');
-    // The curriculum shop button opens the four-option chart, on wide screens and in the mobile menu.
-    expect(desktop).toContain('href="/homeschool#choose-band" data-cta="nav-shop-curriculum"');
-    expect(mobile).toContain('href="/homeschool#choose-band" data-cta="nav-shop-curriculum"');
+    // Wide screens: row one carries the button, row two the links.
+    expectInOrder(desktop, [...NAV_BUTTONS, ...NAV_LINKS]);
+    // Mobile menu: the links, then the button.
+    expectInOrder(mobile, [...NAV_LINKS, ...NAV_BUTTONS]);
+    expect(html).toContain('data-cta="nav-where-to-start"');
+    // The curriculum link opens the curriculum page, on wide screens and in the mobile menu.
+    expect(desktop).toContain('href="/homeschool" data-cta="nav-curriculum"');
+    expect(mobile).toContain('href="/homeschool" data-cta="nav-curriculum"');
   });
 
   it("Footer.astro renders every footer link", async () => {

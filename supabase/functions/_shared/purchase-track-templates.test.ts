@@ -9,6 +9,7 @@ import {
   buildPrintReviewAsk,
   buildSecondBandStarterCheckIn,
   buildSecondBandStarterThanks,
+  buildStarterWeek8Email,
   buildStarterWeeks10Email,
   buildTwoBandPrintThanks,
   buildTwoBandRhythm,
@@ -16,14 +17,19 @@ import {
 } from "./purchase-track-templates.ts"
 import { buildPartialRefundEmail, buildPrintCancelledEmail } from "./order-messages.ts"
 import type { OrderRow } from "./order-db.ts"
+import { ONLINE_YEAR_PRICE_CENTS } from "./online-year-checkout.ts"
+
+const CREDIT = "EDEN-S-ABC234"
 
 const SHOP = "Shop Medicinal Herbs"
 const POSTAL = "303 Holly Cir, Unit 3262, Clarksville, TN 37043"
 
 function all() {
   return [
-    buildStarterWeeks10Email("Ann", "sprouts"),
-    buildStarterWeeks10Email("Ann", "seedlings", true),
+    buildStarterWeeks10Email("Ann", "sprouts", CREDIT),
+    buildStarterWeeks10Email("Ann", "seedlings", null, true),
+    buildStarterWeek8Email("Ann", "sprouts", CREDIT),
+    buildStarterWeek8Email("Ann", "seedlings", null),
     buildSecondBandStarterThanks("Ann", "seedlings", "sprouts"),
     buildSecondBandStarterCheckIn("Ann", "sprouts"),
     buildPrintReviewAsk("Ann", "seedlings"),
@@ -54,7 +60,9 @@ Deno.test("copy rules: no em dashes, an unsubscribe link and the postal line in 
 })
 
 Deno.test("approved subjects", () => {
-  assertEquals(buildStarterWeeks10Email("Ann", "sprouts").subject, "Weeks 10 to 36 are ready")
+  assertEquals(buildStarterWeeks10Email("Ann", "sprouts", null).subject, "Weeks 10 to 36 are ready")
+  assertEquals(buildStarterWeeks10Email("Ann", "sprouts", CREDIT).subject, "Your $39 comes off the rest of the year")
+  assertEquals(buildStarterWeek8Email("Ann", "sprouts", CREDIT).subject, "What are you teaching after Week 9?")
   assertEquals(buildSecondBandStarterThanks("Ann", "seedlings", "sprouts").subject, "Two bands at one table")
   assertEquals(buildSecondBandStarterCheckIn("Ann", "seedlings").subject, "How is the second band going?")
   assertEquals(buildPrintReviewAsk("Ann", "sprouts").subject, "A month with your Sprouts books")
@@ -70,12 +78,12 @@ Deno.test("approved subjects", () => {
 })
 
 Deno.test("each band links to its own printed year, and the second band says so", () => {
-  assertStringIncludes(buildStarterWeeks10Email("Ann", "sprouts").html, 'href="https://edeninstitute.health/books"')
-  const seedlings = buildStarterWeeks10Email("Ann", "seedlings", true).html
+  assertStringIncludes(buildStarterWeeks10Email("Ann", "sprouts", CREDIT).html, 'href="https://edeninstitute.health/books"')
+  const seedlings = buildStarterWeeks10Email("Ann", "seedlings", null, true).html
   assertStringIncludes(seedlings, 'href="https://edeninstitute.health/books#seedlings"')
   assertStringIncludes(seedlings, "since you added Seedlings to your table")
   assert(!seedlings.includes("Sprouts"), "a Seedlings email never names Sprouts")
-  assertStringIncludes(buildStarterWeeks10Email("Ann", "sprouts").html, "since you started the Sprouts Starter Unit")
+  assertStringIncludes(buildStarterWeeks10Email("Ann", "sprouts", CREDIT).html, "since you started Sprouts.")
 })
 
 Deno.test("the Founding 50 invite only on a both-bands thank-you, and only when open", () => {
@@ -110,10 +118,11 @@ Deno.test("guide emails use the short pattern name and the guide page", () => {
 Deno.test("reply and nothing-to-buy emails carry no shop card; next-step emails do", () => {
   for (const e of [
     buildSecondBandStarterThanks("Ann", "seedlings", "sprouts"), buildSecondBandStarterCheckIn("Ann", "sprouts"),
+    buildStarterWeeks10Email("Ann", "sprouts", CREDIT), buildStarterWeek8Email("Ann", "sprouts", CREDIT),
     buildPrintReviewAsk("Ann", "sprouts"), buildTwoBandPrintThanks("Ann", { kind: "both" }, true), buildTwoBandRhythm("Ann"),
     buildTwoBandWords("Ann"), buildBookThanks("Ann", "paperback", true), buildBookTenets("Ann", true), buildBookWords("Ann", true),
   ]) assert(!e.html.includes(SHOP), `shop card in "${e.subject}"`)
-  for (const e of [buildStarterWeeks10Email("Ann", "sprouts"), buildGuideHowTo("Ann", "The X", "x"), buildGuideBook("Ann", "The X"), buildGuideParents("Ann", false)]) {
+  for (const e of [buildGuideHowTo("Ann", "The X", "x"), buildGuideBook("Ann", "The X"), buildGuideParents("Ann", false)]) {
     assertStringIncludes(e.html, SHOP)
   }
 })
@@ -154,4 +163,32 @@ Deno.test("print cancelled: says what happened, offers a refund, promises no dat
   assertStringIncludes(html, "I will refund you in full")
   assert(!html.includes(SHOP))
   assert(!/\b(days|weeks|tomorrow)\b/.test(html.replace(/<[^>]+>/g, " ")), "no time promise")
+})
+
+Deno.test("Starter follow-ups: with a $39 code, the code and both credit prices; both links per band", () => {
+  // The credit prices must stay the regular prices minus $39.
+  assertEquals(ONLINE_YEAR_PRICE_CENTS.first_child - 3900, 11000)
+  for (const band of ["sprouts", "seedlings"] as const) {
+    for (const e of [buildStarterWeeks10Email("Ann", band, CREDIT), buildStarterWeek8Email("Ann", band, CREDIT)]) {
+      for (const has of [CREDIT, "Each brother or sister is $29.", "$110", "$210 plus shipping", `href="https://edeninstitute.health/online-year/${band}"`]) assertStringIncludes(e.html, has)
+    }
+  }
+})
+
+Deno.test("Starter follow-ups: no code means regular prices and no word about a credit", () => {
+  assertEquals(ONLINE_YEAR_PRICE_CENTS, { first_child: 14900, sibling: 2900 })
+  for (const e of [buildStarterWeeks10Email("Ann", "sprouts", null), buildStarterWeek8Email("Ann", "sprouts", null)]) {
+    for (const has of ["$149", "$249 plus shipping"]) assertStringIncludes(e.html, has)
+    for (const never of ["$39", "$110", "$210", "Your code", "your code", "promotion code"]) assert(!e.html.includes(never), `"${never}" in "${e.subject}"`)
+    assert(!e.subject.includes("$39"))
+  }
+})
+
+Deno.test("Starter follow-ups: week 8 is enrolled for both tracks, and the sender checks the full year and the code", async () => {
+  const sql = await Deno.readTextFile(new URL("../../migrations/20261229210000_starter_week8_email.sql", import.meta.url))
+  for (const has of ["'starter_weeks10:2'     then interval '56 days'", "'second_band_starter:4' then interval '56 days'",
+    "v_track := 'starter_weeks10'; v_steps := '{1,2}'", "v_track := 'second_band_starter'; v_steps := '{1,2,3,4}'"]) assertStringIncludes(sql, has)
+  const src = await Deno.readTextFile(new URL("../nurture-emails/index.ts", import.meta.url))
+  assertEquals(src.split("await hasFullYear(email, band)").length - 1, 2)
+  assertEquals(src.split("await unspentStarterCredit(row.order_id)").length - 1, 2)
 })

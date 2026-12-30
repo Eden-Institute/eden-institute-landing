@@ -91,7 +91,7 @@ const faqs = [
   },
   {
     q: "Where is the rest of the year?",
-    a: "In print. The Seedlings Teacher's Guide, Student Notebook and Read-Aloud storybook for all 36 weeks are $249 plus $12 shipping, printed to order and at your door in about two to three weeks. Order them on the books page at edeninstitute.health/books.",
+    a: "In print or online. The Seedlings Teacher's Guide, Student Notebook and Read-Aloud storybook for all 36 weeks are $249 plus $12 shipping, printed to order and at your door in about two to three weeks. Order them on the books page at edeninstitute.health/books. The Online Year is $149 a year, at edeninstitute.health/online-year/seedlings.",
   },
   {
     q: "Is it refundable?",
@@ -270,6 +270,14 @@ const faqJsonLd = {
       </h2>
       <div class="flex justify-center">
         <a href="#early-access" data-cta="starter-seedlings-bottom-jump" class={cn(buttonVariants({ variant: "eden", size: "xl" }), "text-center max-md:w-full max-md:max-w-full")}>Get the Starter Unit</a>
+      </div>
+      <div class="pt-8 mt-12" style="border-top:1px solid hsl(var(--eden-gold) / 0.4)">
+        <p class="font-body text-base text-muted-foreground leading-relaxed mb-4">
+          Already know you want the whole year? All 36 weeks of Seedlings come in three printed books, $249 plus $12
+          shipping, printed to order and at your door in about two to three weeks.
+        </p>
+        <a href="/books#seedlings" data-cta="starter-seedlings-to-books" class="inline-block font-accent text-sm tracking-[0.2em] uppercase font-bold px-8 py-4 rounded-md border-2" style="border-color:hsl(var(--eden-forest));color:hsl(var(--eden-forest))">See the printed year</a>
+        {ONLINE_YEAR_ON_SALE && <p class="font-body text-base mt-5" style="color:hsl(var(--eden-bark))">Or read all 36 weeks <a href="/online-year/seedlings" data-cta="starter-seedlings-to-online-year" class="inline-flex items-center min-h-[44px] font-semibold underline underline-offset-4" style="color:hsl(var(--eden-forest))">online for $149 a year</a>.</p>}
       </div>
     </div>
   </section>
