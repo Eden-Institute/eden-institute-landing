@@ -10,7 +10,7 @@ import { BACK_TO_EDEN_CH1_ATTRS } from "../lib/bookChapterOffer";
 import { UBD_INTRO_ATTRS } from "../lib/unschooledBook";
 import { wiredDoor } from "../lib/wiredDoor";
 import { NATURE_STUDY_GROUP_LABEL, NATURE_STUDY_GROUP_URL } from "@/lib/navLinks";
-import { BTN_CLASS, CARD, EYEBROW, H1, H2, H3, LEAD, LINE_BTN, PAD, SOFT } from "../lib/doorStyles";
+import { BTN_CLASS, CARD, EYEBROW, GOLD_BTN, H1, H2, H3, LEAD, LINE_BTN, PAD, SOFT } from "../lib/doorStyles";
 
 const quiz = wiredDoor("free_resources");
 const meta = {
@@ -57,6 +57,7 @@ const groups: { title: string; items: Item[] }[] = [
       <p class="uppercase mb-4" style={EYEBROW}>Free resources</p>
       <h1 class="text-balance" style={H1}>Free help for your family</h1>
       <p class="mt-5 max-w-[620px] mx-auto" style={LEAD}>Take what's useful this week. Come back for the rest when you need it.</p>
+      <div class="mt-7"><a href="/freebies" data-cta="free-hero-week" class={BTN_CLASS} style={GOLD_BTN}>Start with a free week of lessons</a></div>
     </div>
   </section>
 

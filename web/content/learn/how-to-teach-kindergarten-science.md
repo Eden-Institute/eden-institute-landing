@@ -51,7 +51,7 @@ Not long. A short, unhurried lesson is plenty for a five-year-old. When a questi
 <p class="font-serif text-xl font-bold mb-2" style="color:hsl(var(--eden-bark))">Two simple tools, if you&rsquo;d like them</p>
 <p class="mb-3">Your yard and your child&rsquo;s questions do most of the work. For the treasures they carry inside:</p>
 <ul>
-<li><a href="https://www.homesciencetools.com/product/magnifying-glass-4-inches-2-5x/?aff=258" target="_blank" rel="sponsored noopener" data-cta="learn-how-to-teach-kindergarten-science-hst-magnifier"><strong>Big magnifying glass (4 inch, 2.5x)</strong></a>, Home Science Tools. A big lens shows a whole leaf or bug at once.</li>
+<li><a href="https://www.homesciencetools.com/product/magnifying-glass-3-inches-2-5x/?aff=258" target="_blank" rel="sponsored noopener" data-cta="learn-how-to-teach-kindergarten-science-hst-magnifier"><strong>Big magnifying glass (3 inch, 2.5x)</strong></a>, Home Science Tools. A big lens shows a whole leaf or bug at once.</li>
 <li><a href="https://www.homesciencetools.com/product/deluxe-bug-magnifier/?aff=258" target="_blank" rel="sponsored noopener" data-cta="learn-how-to-teach-kindergarten-science-hst-bug-jar"><strong>Bug magnifier jar</strong></a>, Home Science Tools. A lens in the lid and air holes, so the beetle gets a close look and then goes back outside.</li>
 </ul>
 <p class="mt-3">Home Science Tools labels both for ages 12 and up, so make them use-together tools.</p>

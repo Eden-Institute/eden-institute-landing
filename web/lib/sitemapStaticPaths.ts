@@ -53,7 +53,6 @@ export const STATIC_PATHS: readonly string[] = [
   ...(WIRED_IS_PUBLIC ? ["/wired"] : []),
   // Online Year (OY9): the two band sales pages, only once the site switch is on (web/lib/onlineYearLaunch.ts).
   ...(ONLINE_YEAR_ON_SALE ? ["/online-year/sprouts", "/online-year/seedlings"] : []),
-  "/community",
   "/freebies",
   "/books",
   "/back-to-eden",

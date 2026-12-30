@@ -1,7 +1,6 @@
 ---
 // /meet-camila (2026-12-29, one of Camila's five menu links): who is behind this, both podcasts, and the partner form.
-// The story is the homepage's own "From the founder" text, moved here word for word. It names no number of teaching
-// years on purpose: her two approved bios differ, so that waits for her.
+// The story is the homepage's own "From the founder" text, plus one line saying she homeschools now.
 import HeroBackdrop from "../components/HeroBackdrop.astro";
 import heroBotanical from "@/assets/hero-botanical.jpg";
 import { TEXT_PANEL } from "@/lib/textPanel";
@@ -29,7 +28,7 @@ const shows = [
       <p class="uppercase mb-4" style={EYEBROW}>Meet Camila</p>
       <h1 class="italic mb-8 text-balance" style={`${H1};font-weight:400;font-size:clamp(32px, 4vw, 48px)`}>"I built this because I couldn't find it. And I needed it to exist."</h1>
       <div class="text-left mx-auto" style="max-width:720px">
-        <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.75;color:hsl(var(--ink));margin-bottom:20px">I'm Camila, a former public school teacher with a Master's in education. I spent years studying herbalism formally. Every school I attended was rooted in Far Eastern mysticism: chakras, doshas, energy paradigms I don't share.</p>
+        <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.75;color:hsl(var(--ink));margin-bottom:20px">I'm Camila, a former public school teacher with a Master's in education. Now I homeschool. I spent years studying herbalism formally. Every school I attended was rooted in Far Eastern mysticism: chakras, doshas, energy paradigms I don't share.</p>
         <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.75;color:hsl(var(--ink));margin-bottom:20px">I didn't want to quit. The plants are real. The long history of believers who studied them is real. The body's design is real. But I refused to learn it through a paradigm contrary to my faith.</p>
         <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.75;color:hsl(var(--ink));margin-bottom:20px">So I built a framework that begins with Yahweh, the source of vital force, and threads Scripture through every plant, every body system, every clinical decision. Then I built the curriculum to teach it to children. Then the app to make the materia medica portable. Then the book where it's all written out.</p>
         <p style="font-family:'EB Garamond', Georgia, serif;font-size:18px;line-height:1.75;color:hsl(var(--ink));margin-bottom:32px">If you've ever picked up an herbal book and quietly noticed Eastern frameworks beneath the surface, this is the alternative you've been waiting for.</p>
@@ -60,10 +59,10 @@ const shows = [
 
   <AsHeardOnStrip />
 
-  <GetInvolvedSection client:only="react" />
-
   <section aria-label="Contact" class="px-6 text-center" style={`background-color:hsl(var(--cream-light));${PAD}`}>
     <h2 class="mb-3" style={H2}>Have a question?</h2>
     <a href="/contact" data-cta="meet-contact" class={BTN_CLASS} style={LINE_BTN}>Contact us</a>
   </section>
+
+  <GetInvolvedSection client:only="react" />
 </MarketingLayout>
