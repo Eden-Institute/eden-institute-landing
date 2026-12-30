@@ -28,13 +28,9 @@ describe("Online Year mentions", () => {
     expect(guide).toContain("{ONLINE_YEAR_LINE}");
   });
 
-  it("home page carries the three approved home mentions", () => {
-    expect(home).toContain('badge: "SPROUTS K-2 + SEEDLINGS 3-5 · PRINTED OR ONLINE"');
-    expect(home).toContain(`Printed for $249, or all 36 weeks online for ${dollars(ONLINE_YEAR_PRICE_CENTS.first_child)} a year.`);
-    expect(home).toContain("Now online too: all 36 weeks in your browser, $149 a year.");
-    // 2026-12-06 (review page BPnhw1JBgfzA5ixJDSjqXL card 1): the hero line links each band's Online Year page.
-    expect(home).toContain('<a href="/online-year/sprouts" data-cta="home-hero-online-year-sprouts"');
-    expect(home).toContain('<a href="/online-year/seedlings" data-cta="home-hero-online-year-seedlings"');
-    expect(home).not.toContain('data-cta="home-hero-online-year"');
+  it("home page names the Online Year on the curriculum door and links each band's page (2026-12-29)", () => {
+    const year = dollars(ONLINE_YEAR_PRICE_CENTS.first_child);
+    expect(home).toContain(`or get the whole year printed for $249 or online for ${year}.`);
+    for (const band of ["sprouts", "seedlings"]) expect(home).toContain(`price: "${year}", href: "/online-year/${band}"`);
   });
 });

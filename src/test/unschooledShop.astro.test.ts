@@ -7,13 +7,14 @@ import { UBD_BUY_LIVE, UBD_SHOP, ubdOnSale, ubdShippingLine } from "../../web/li
 
 type Page = { default: Parameters<AstroContainer["renderToString"]>[0] };
 const pages = import.meta.glob<Page>("../../web/pages/unschooled-by-design{,/introduction}.astro");
+const others = import.meta.glob<Page>("../../web/pages/{my-childs-education,free-resources,where-to-start}.astro");
 
-async function render(name: "" | "/introduction"): Promise<string> {
+async function render(name: "" | "/introduction" | "my-childs-education" | "free-resources" | "where-to-start"): Promise<string> {
   const c = await AstroContainer.create();
   c.addServerRenderer({ renderer: reactRenderer, name: "@astrojs/react" });
   c.addClientRenderer({ name: "@astrojs/react", entrypoint: "@astrojs/react/client.js" });
   // The page's code runs again on every render, so its switch is read again.
-  return c.renderToString((await pages[`../../web/pages/unschooled-by-design${name}.astro`]()).default);
+  return c.renderToString((await (others[`../../web/pages/${name}.astro`] ?? pages[`../../web/pages/unschooled-by-design${name}.astro`])()).default);
 }
 const SELLING = /\$\d|24\.99|14\.99|data-book-buy|BookCheckoutController|ubd-buy|#editions|schema\.org\/InStock|Available now/;
 
@@ -56,6 +57,16 @@ describe("once it is on", () => {
     expect(html).not.toMatch(/pre-?order/i);
     expect(await render("/introduction")).not.toMatch(/oming in 2027|the day it/);
   });
+
+  it("no other page still says the book is coming, and the education page sells it", async () => {
+    const all = ["my-childs-education", "free-resources", "where-to-start"] as const;
+    vi.stubEnv("UBD_PREVIEW", "");
+    expect(await render("my-childs-education")).not.toContain("education-book-buy");
+    vi.stubEnv("UBD_PREVIEW", "true");
+    vi.stubEnv("VERCEL_ENV", "");
+    for (const p of all) expect(await render(p), p).not.toMatch(/oming in 2027|the day the book is ready/);
+    expect(await render("my-childs-education")).toMatch(/href="\/unschooled-by-design#editions"[^>]*data-cta="education-book-buy"/);
+  }, 60_000);
 
   it("the page, the PDF record and the print book agree on price and pages", async () => {
     // Plain string paths: these files read Deno.env, which the web type check does not know.

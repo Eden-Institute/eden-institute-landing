@@ -109,7 +109,7 @@ describe("herb count copy", () => {
       "src/pages/apothecary/WelcomeTour.tsx",
       "src/pages/apothecary/ApothecaryWelcome.tsx",
       "src/components/apothecary/TierComparison.tsx",
-      "web/pages/index.astro",
+      "web/pages/family-health.astro",
     ]) {
       const src = readFileSync(join(ROOT, rel), "utf8");
       expect(src, rel).toContain("HERB_CATALOG_SIZE");

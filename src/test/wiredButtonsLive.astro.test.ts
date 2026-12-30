@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { NAV_LINKS } from "../../src/lib/navLinks";
 import { STATIC_PATHS } from "../../web/lib/sitemapStaticPaths";
+import { wiredDoor, wiredOpenDoor } from "../../web/lib/wiredDoor";
 // Imported through a glob, as the other *.astro.test.ts files do (the app tsconfig has no .astro module types).
 type RenderableComponent = Parameters<AstroContainer["renderToString"]>[0];
 const components = import.meta.glob<{ default: RenderableComponent }>(
@@ -39,8 +40,10 @@ describe("Wired buttons once the quiz is public", () => {
     expect(html).toContain('href="/wired?p=exit_popup"');
     expect(html).toContain('data-cta="exit-popup-wired-shown"');
   });
-  it("the header link and the sitemap entry appear", async () => {
-    expect(NAV_LINKS.some((l) => l.href === "/wired?p=header" && l.ctaPlacement === "header")).toBe(true);
+  it("the sitemap entry appears, the header stays at five links, and the education door opens the quiz itself", async () => {
+    expect(NAV_LINKS).toHaveLength(5);
+    expect(NAV_LINKS.some((l) => l.href.startsWith("/wired"))).toBe(false);
+    expect(wiredDoor("education_page")).toEqual(wiredOpenDoor("education_page"));
     expect(STATIC_PATHS).toContain("/wired");
   });
 });

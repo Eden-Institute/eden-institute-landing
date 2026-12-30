@@ -43,6 +43,7 @@ import {
 } from "../../web/components/islands/CheckoutContact";
 import { likelyNeedsGround } from "../../supabase/functions/_shared/print-pricing";
 import { pinTrack } from "@/lib/pinterestTag";
+import { bookOrderSummary, type BookCatalog } from "../../web/lib/bookOrderSummary";
 
 beforeEach(() => {
   vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-11-20T12:00:00Z"));
@@ -99,7 +100,7 @@ describe.each([
 });
 
 describe("BookCheckoutController (Back to Eden)", () => {
-  function mountPage(buy: string, qtyOptions?: number) {
+  function mountPage(buy: string, qtyOptions?: number, catalog?: BookCatalog) {
     document.body.innerHTML = `
       <div data-book-buy-row>
         ${qtyOptions ? `<select data-book-qty="${buy}"><option value="${qtyOptions}" selected>${qtyOptions}</option></select>` : ""}
@@ -107,7 +108,7 @@ describe("BookCheckoutController (Back to Eden)", () => {
       </div>`;
     const host = document.createElement("div");
     document.body.appendChild(host);
-    render(<BookCheckoutController live />, { container: host });
+    render(<BookCheckoutController live catalog={catalog} />, { container: host });
   }
 
   it.each([
@@ -177,5 +178,97 @@ describe("BookCheckoutController (Back to Eden)", () => {
     const [, opts] = invoke.mock.calls[0] as [string, { body: Record<string, unknown> }];
     expect(opts.body).toMatchObject({ print_shop: true, email: "mom@example.com", reminder_consent: tick });
     expect((opts.body.ship_to as { email?: string }).email).toBe("mom@example.com");
+  });
+
+  // Order summary (2026-12-28).
+  const CATALOG: BookCatalog = {
+    bte_paperback_print: { name: "Back to Eden, Paperback", cents: 2499 },
+    bte_study_guide_print: { name: "Back to Eden, Study Guide", cents: 4400 },
+    bte_study_journal_digital: { name: "Back to Eden, Study & Journal Edition", cents: 2900 },
+  };
+  const summaryText = () => document.querySelector("[data-book-summary]")?.textContent ?? null;
+  const open = async (buy: string) => {
+    fireEvent.click(document.querySelector(`[data-book-buy="${buy}"]`)!);
+    await screen.findByRole("dialog");
+  };
+
+  it("the step names the book, the shipping and the total before tax", async () => {
+    mountPage("paperback-print", undefined, CATALOG);
+    await open("paperback-print");
+    expect(summaryText()).toBe("Your orderBack to Eden, Paperback$24.99Shipping$8.00Total before tax$32.99");
+  });
+
+  it("counts the copies chosen, with the shipping the server charges for them", async () => {
+    mountPage("paperback-print", 3, CATALOG);
+    await open("paperback-print");
+    expect(summaryText()).toBe("Your orderBack to Eden, Paperback x 3$74.97Shipping$10.50Total before tax$85.47");
+  });
+
+  it("a PDF says it is an instant download with no shipping", async () => {
+    mountPage("study-journal-digital", undefined, CATALOG);
+    await open("study-journal-digital");
+    expect(summaryText()).toBe("Your orderBack to Eden, Study & Journal Edition$29.00PDF, instant downloadNo shippingTotal before tax$29.00");
+  });
+
+  it("shows no summary rather than a partial one, and checkout still works", async () => {
+    mountPage("study-guide-print", undefined, { bte_paperback_print: CATALOG.bte_paperback_print });
+    await open("study-guide-print");
+    expect(summaryText()).toBeNull();
+    fireEvent.change(screen.getByLabelText(CONTACT_EMAIL_LABEL), { target: { value: "mom@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to checkout" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
+    expect(bookOrderSummary({ kind: "print", items: [{ sku: "no_rule", qty: 1 }] }, { no_rule: { name: "x", cents: 1 } })).toBeNull();
+  });
+
+  it.each([["?checkout=cancelled&promo=X", false], ["?promo=X", true]])("back from Stripe with %s: note hidden is %s, address bar cleaned", async (search, hidden) => {
+    window.history.replaceState(null, "", `/back-to-eden${search}#editions`);
+    const note = document.createElement("p");
+    note.setAttribute("data-book-cancelled", "");
+    note.className = "hidden";
+    document.body.appendChild(note);
+    render(<BookCheckoutController live />);
+    await flush();
+    expect(note.classList.contains("hidden")).toBe(hidden);
+    expect(window.location.search).toBe("?promo=X");
+    expect(window.location.hash).toBe("#editions");
+  });
+
+  it("a failed checkout revives its own button, not one opened after it, and a new try hides the note", async () => {
+    document.body.innerHTML = `<p data-book-cancelled>note</p>
+      <div data-book-buy-row><button data-book-buy="paperback-print">Buy print</button></div>
+      <div data-book-buy-row><button data-book-buy="paperback-digital">Buy digital</button></div>`;
+    const host = document.body.appendChild(document.createElement("div"));
+    render(<BookCheckoutController live />, { container: host });
+    let failFirst: (e: Error) => void = () => {};
+    invoke.mockReturnValueOnce(new Promise((_, reject) => { failFirst = reject; }));
+    invoke.mockReturnValue(new Promise(() => {}));
+    const print = document.querySelector<HTMLButtonElement>(`[data-book-buy="paperback-print"]`)!;
+    const pdf = document.querySelector<HTMLButtonElement>(`[data-book-buy="paperback-digital"]`)!;
+    await open("paperback-print");
+    fireEvent.change(screen.getByLabelText(CONTACT_EMAIL_LABEL), { target: { value: "mom@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to checkout" }));
+    expect(document.querySelector("[data-book-cancelled]")!.classList.contains("hidden")).toBe(true);
+    await open("paperback-digital");
+    fireEvent.click(screen.getByRole("button", { name: "Continue to checkout" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledTimes(2));
+    failFirst(new Error("no"));
+    await waitFor(() => expect(print.textContent).toBe("Buy print"));
+    expect(print.disabled).toBe(false);
+    expect(pdf.disabled).toBe(true);
+    expect(pdf.textContent).toBe("Opening checkout...");
+  });
+
+  it("the phone's Back button brings the buy button back", async () => {
+    // jsdom cannot navigate, so the button stays in its "Opening checkout..." state.
+    invoke.mockReturnValue(new Promise(() => {}));
+    mountPage("paperback-print", undefined, CATALOG);
+    await open("paperback-print");
+    fireEvent.change(screen.getByLabelText(CONTACT_EMAIL_LABEL), { target: { value: "mom@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to checkout" }));
+    const buy = document.querySelector<HTMLButtonElement>(`[data-book-buy="paperback-print"]`)!;
+    await waitFor(() => expect(buy.textContent).toBe("Opening checkout..."));
+    window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    expect(buy.disabled).toBe(false);
+    expect(buy.textContent).toBe("Buy");
   });
 });

@@ -112,7 +112,7 @@ const App = () => (
                 so its Navbar and ApothecaryNav stay visible while they load. */}
             <Suspense fallback={<PageSkeleton />}>
             <Routes>
-              {/* /why-eden, /homeschool and /community are served by the
+              {/* /why-eden and /homeschool are served by the
                   ASTRO build and are canonical there. Their React duplicates were
                   deleted because the two had drifted apart in copy and CTAs, and a
                   visitor saw a different page depending on how they arrived. Links

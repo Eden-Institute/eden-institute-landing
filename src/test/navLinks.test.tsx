@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
-import { FOOTER_LINKS, NAV_BUTTONS, NAV_LINKS, NAV_PODCAST, type SiteLink } from "@/lib/navLinks";
+import { FOOTER_LINKS, NAV_BUTTONS, NAV_LINKS, type SiteLink } from "@/lib/navLinks";
 import { ROUTES } from "@/lib/routes";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
@@ -21,31 +21,19 @@ const root = join(__dirname, "..", "..");
 const source = (p: string) => readFileSync(join(root, p), "utf8");
 
 describe("src/lib/navLinks.ts", () => {
-  it("holds the header links the Astro header carried on 2026-09-15", () => {
+  it("holds Camila's five header links (2026-12-29)", () => {
     expect(NAV_LINKS.map((l) => [l.label, l.href])).toEqual([
-      ["Homeschool Curriculum", "/homeschool"],
-      ["Freebies", "/freebies"],
-      ["Guides", "/learn"],
-      ["Curriculum Finder", "/curriculum-finder"],
-      ["Adult Resources", "/back-to-eden"],
-      ["Herb Reference App", "/apothecary"],
-      ["Contact", "/contact"],
+      ["Family Health", "/family-health"],
+      ["My Child's Education", "/my-childs-education"],
+      ["Shop Curriculum", "/homeschool"],
+      ["Free Resources", "/free-resources"],
+      ["Meet Camila", "/meet-camila"],
     ]);
   });
 
-  it("holds the three header buttons, the curriculum shop first (founder, 2026-12-17)", () => {
+  it("holds the one header button", () => {
     expect(NAV_BUTTONS.map((b) => [b.label, b.href, b.cta])).toEqual([
-      ["Shop the Curriculum", "/homeschool#choose-band", "nav-shop-curriculum"],
-      ["Shop Quality Herbs", "/homeschool/herbs", undefined],
-      ["Discover your Body Pattern", "/assessment", "nav-take-quiz"],
-    ]);
-  });
-
-  it("holds the podcast link (founder, 2026-09-18)", () => {
-    expect([NAV_PODCAST.label, NAV_PODCAST.href, NAV_PODCAST.cta]).toEqual([
-      "Listen to the Podcasts",
-      "/podcasts",
-      "nav-podcast",
+      ["Where do I start?", "/where-to-start", "nav-where-to-start"],
     ]);
   });
 
@@ -72,9 +60,8 @@ describe("src/lib/navLinks.ts", () => {
 
   it("marks only real SPA routes as router links", () => {
     const spaRoutes = new Set<unknown>(Object.values(ROUTES).filter((v) => typeof v === "string"));
-    const all = [...NAV_LINKS, ...NAV_BUTTONS, NAV_PODCAST, ...FOOTER_LINKS];
-    const marked = all.filter((l) => l.spaRoute);
-    expect(marked.length).toBeGreaterThan(0);
+    const all = [...NAV_LINKS, ...NAV_BUTTONS, ...FOOTER_LINKS];
+    expect(spaRoutes.size).toBeGreaterThan(0);
     for (const link of all) {
       if (link.external) continue;
       expect(spaRoutes.has(link.href), `${link.href} spaRoute flag`).toBe(!!link.spaRoute);
@@ -115,33 +102,29 @@ describe("SPA Navbar renders the shared list", () => {
       </MemoryRouter>,
     );
 
-  it("renders every header link, all three buttons and the podcast link on desktop", () => {
+  it("renders every header link and the button on desktop", () => {
     const { container } = renderNav();
     expectLinks(container, NAV_LINKS);
     expectLinks(container, NAV_BUTTONS);
-    expectLinks(container, [NAV_PODCAST]);
-    expect(
-      within(container).getByRole("link", { name: "Listen to the Podcasts" }).getAttribute("data-cta"),
-    ).toBe("nav-podcast");
   });
 
-  it("renders every header link, the podcast link and all three buttons in the mobile menu", () => {
+  it("renders every header link and the button in the mobile menu", () => {
     const { container } = renderNav();
     const before = container.querySelectorAll("a").length;
     fireEvent.click(screen.getByRole("button", { name: "Toggle menu" }));
     const added = [...container.querySelectorAll("a")].slice(before);
     expect(added.map((a) => a.getAttribute("href"))).toEqual(
-      [...NAV_LINKS, NAV_PODCAST, ...NAV_BUTTONS].map((l) => l.href),
+      [...NAV_LINKS, ...NAV_BUTTONS].map((l) => l.href),
     );
   });
 
   it("sends the logo to the static homepage and keeps the link attributes", () => {
     const { container } = renderNav();
     expect(within(container).getByRole("link", { name: /The Eden Institute/ }).getAttribute("href")).toBe("/");
-    expect(within(container).getByRole("link", { name: "Adult Resources" }).getAttribute("target")).toBeNull();
+    expect(within(container).getByRole("link", { name: "Family Health" }).getAttribute("target")).toBeNull();
     expect(
-      within(container).getByRole("link", { name: "Discover your Body Pattern" }).getAttribute("data-cta"),
-    ).toBe("nav-take-quiz");
+      within(container).getByRole("link", { name: "Where do I start?" }).getAttribute("data-cta"),
+    ).toBe("nav-where-to-start");
   });
 });
 

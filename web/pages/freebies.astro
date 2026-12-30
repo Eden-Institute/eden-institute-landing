@@ -31,7 +31,7 @@ import MarketingLayout from "../layouts/MarketingLayout.astro";
 // mix-blend-mode:multiply, so the white ground vanishes and only the plant tints
 // the section. The image is 1920x1080 to match the hero aspect; do not swap in a
 // portrait plate, it will crop to a band across the middle of the plant.
-import heroFreebies from "@/assets/hero-freebies.jpg";
+import heroFreebies from "@/assets/hero-apothecary-home.jpg";
 import HeroBackdrop from "../components/HeroBackdrop.astro";
 import DualLeadMagnetCTAs from "../components/DualLeadMagnetCTAs.astro";
 import Week1Pages from "../components/Week1Pages.astro";
@@ -123,7 +123,7 @@ const faqs = [
   },
   {
     q: "Is it safe for little ones?",
-    a: "Safety notes are printed right on the page, in your guide and on your child's page. A grown-up pours anything hot. In Sprouts Week 1 your child brews a cup of lavender tea and ties a lavender sachet, and Bear the dog reminds them that lavender essential oil is very strong and is never tasted. If your child takes any medicine, check with your health care provider before using an herb.",
+    a: "Safety notes are printed right on the page, in your guide and on your child's page. A grown-up pours anything hot. In Sprouts Week 1 your child brews a cup of lavender tea and ties a lavender sachet, and Bear the dog reminds them that lavender essential oil is very strong and is never tasted. If your child takes any medicine, find out how that herb and that medicine mix before you brew it. Ask someone who knows both.",
   },
   {
     q: "Will it work beside my current curriculum?",
@@ -163,13 +163,13 @@ const freeDisclosure = disclosureFor(freeClips);
       at the fold, while Seedlings sign-ups fell 8 -> 3. Phone-only spacing (md: keeps desktop as it was)
       brings BOTH Week 1 buttons above the fold. src/test/freebiesPhoneFold.test.ts holds the classes. */}
   <section class="relative overflow-hidden pt-8 pb-16 md:py-28 px-6" style="background-color:hsl(var(--eden-cream))">
-    <HeroBackdrop src={heroFreebies} opacity={0.95} />
+    <HeroBackdrop src={heroFreebies} opacity={0.95} top />
     <div class="relative z-10 max-w-4xl mx-auto text-center rounded-lg" style="background-color:hsl(0 0% 100% / 0.92);border:1px solid hsl(var(--eden-gold) / 0.35);padding:clamp(26px, 3.5vw, 52px);box-shadow:0 2px 18px -10px rgba(30,62,46,0.28)">
       <p class="font-accent text-sm tracking-[0.3em] uppercase mb-4 md:mb-6" style="color:hsl(var(--eden-gold-ink))">
         Free Sample Week
       </p>
       <h1 class="font-serif text-4xl md:text-5xl lg:text-6xl font-bold leading-tight mb-4 md:mb-6" style="color:hsl(var(--eden-bark))">
-        One Real Week,<br /><span class="italic">Yours to Keep.</span>
+        Five free lessons<br /><span class="italic">to teach this&nbsp;week.</span>
       </h1>
       <div class="w-16 h-px mx-auto my-5 md:my-8" style="background-color:hsl(var(--eden-gold-ink))"></div>
       <p class="font-body text-lg text-muted-foreground max-w-2xl mx-auto mb-5 md:mb-8 leading-relaxed" style="color:hsl(var(--eden-bark))">

@@ -14,6 +14,10 @@
  * box. Why: 12/3 and 12/5 Back to Eden paperback carts reached Stripe with no email
  * and were left unpaid with no way to remind them (checkout_recoveries no_email).
  *
+ * Order summary (2026-12-28): the step now shows the book, the shipping and the total
+ * before tax (web/lib/bookOrderSummary.ts), from the page's own `catalog`. A buyer who
+ * comes back from Stripe unpaid (?checkout=cancelled) is told no payment was taken.
+ *
  * Launch switch: the page renders the buttons hidden (and "Coming soon" shown)
  * until BUY_LIVE is true. With the E2E token in localStorage ('eden_e2e_token')
  * this reveals them anyway, shows a yellow banner, and routes to
@@ -26,6 +30,7 @@ import { getFbAttribution } from "@/lib/fbAttribution";
 import { getCheckoutAttribution } from "@/lib/attribution";
 import { pinTrack } from "@/lib/pinterestTag";
 import { trackCta } from "@/lib/trackCta";
+import { bookOrderSummary, dollars, type BookCatalog } from "../../lib/bookOrderSummary";
 import { partnerPromoBody, partnerPromoCode } from "../../lib/partnerPromo";
 import { likelyNeedsGround, printShippingCents } from "../../../supabase/functions/_shared/print-pricing";
 import { checkShipTo, type ShipTo } from "../../../supabase/functions/_shared/ship-address";
@@ -86,6 +91,15 @@ function showError(btn: HTMLElement, message: string) {
 
 type Item = { sku: string; qty: number };
 
+/** Buttons showing "Opening checkout..." with their own words, so a phone's Back button can bring them back to life. */
+const opening = new Map<HTMLButtonElement, string | null>();
+function resetButton(btn: HTMLButtonElement) {
+  if (!opening.has(btn)) return;
+  btn.disabled = false;
+  btn.textContent = opening.get(btn) ?? "";
+  opening.delete(btn);
+}
+
 /**
  * Open Stripe Checkout for one buy button. `shipTo` is only sent for a heavy
  * order (it ships by ground and needs a checked street address; the server
@@ -99,7 +113,9 @@ async function startCheckout(
   contact: { email?: string; reminder_consent?: boolean },
   shipTo?: ShipTo,
 ) {
-  const label = btn.textContent;
+  // A new try: the "No payment was taken" note must not still be there if this one is paid.
+  document.querySelectorAll<HTMLElement>("[data-book-cancelled]").forEach((n) => n.classList.add("hidden"));
+  opening.set(btn, btn.textContent);
   btn.disabled = true;
   btn.textContent = "Opening checkout...";
   // Funnel moment: one checkout-start per create-checkout invoke (the founder
@@ -136,12 +152,11 @@ async function startCheckout(
         ? err.message
         : "We could not open checkout. Please try again, or email hello@edeninstitute.health.",
     );
-    btn.disabled = false;
-    btn.textContent = label;
+    resetButton(btn);
   }
 }
 
-export default function BookCheckoutController({ live }: { live: boolean }) {
+export default function BookCheckoutController({ live, catalog }: { live: boolean; catalog?: BookCatalog }) {
   const [e2eToken, setE2eToken] = useState<string | null>(null);
   /** An order waiting at the email step (or, heavy, the street address step). */
   const [pending, setPending] = useState<{
@@ -229,6 +244,24 @@ export default function BookCheckoutController({ live }: { live: boolean }) {
     };
   }, [live]);
 
+  // Back from Stripe without paying. The cancel link (?checkout=cancelled) unhides the page's
+  // own note, then leaves the address bar so a reload or a later visit does not repeat it.
+  // The phone's Back button instead restores the page as it was, with the buy button still
+  // off and reading "Opening checkout...": switch it back on.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("checkout") === "cancelled") {
+      document.querySelectorAll<HTMLElement>("[data-book-cancelled]").forEach((n) => n.classList.remove("hidden"));
+      url.searchParams.delete("checkout");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    }
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) [...opening.keys()].forEach(resetButton);
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
+
   // Put the cursor in the first field as the step opens; Escape closes it and
   // hands focus back to the buy button.
   useEffect(() => {
@@ -275,11 +308,41 @@ export default function BookCheckoutController({ live }: { live: boolean }) {
     void startCheckout(p.btn, p.action, p.items, p.token, checkoutContactBody(contact));
   }
 
+  const summary = pending
+    ? bookOrderSummary(
+        pending.action.kind === "print" ? { kind: "print", items: pending.items } : { kind: "digital", sku: pending.action.sku },
+        catalog,
+      )
+    : null;
+  const promoCode = pending ? partnerPromoCode() : null;
+
   return (
     <>
       {pending && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4" role="dialog" aria-modal="true" aria-label={pending.heavy ? "Shipping address" : "Your email"}>
-          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-4" role="dialog" aria-modal="true" aria-label={pending.heavy ? "Shipping address" : "Your email"} aria-describedby={summary ? "bte-order-summary" : undefined}>
+          <div className="max-h-full w-full max-w-md overflow-y-auto rounded-lg bg-white p-5 shadow-xl">
+            {summary && (
+              <div className="mb-4 rounded-md border p-3 font-body text-sm" style={{ borderColor: "hsl(var(--eden-gold) / 0.5)", color: "hsl(var(--eden-bark))" }} id="bte-order-summary" data-book-summary>
+                <p className="font-serif text-lg font-bold">Your order</p>
+                <dl className="mt-1 space-y-1">
+                  {summary.lines.map((l) => (
+                    <div key={l.label} className="flex justify-between gap-4">
+                      <dt>{l.label}</dt>
+                      <dd>{dollars(l.cents)}</dd>
+                    </div>
+                  ))}
+                  <div className="flex justify-between gap-4">
+                    <dt>{summary.shippingCents == null ? "PDF, instant download" : "Shipping"}</dt>
+                    <dd>{summary.shippingCents == null ? "No shipping" : dollars(summary.shippingCents)}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4 border-t pt-1 font-bold" style={{ borderColor: "hsl(var(--eden-gold) / 0.5)" }}>
+                    <dt>Total before tax</dt>
+                    <dd>{dollars(summary.totalCents)}</dd>
+                  </div>
+                </dl>
+                {promoCode && <p className="mt-2 text-xs text-muted-foreground">Your code {promoCode} is checked on the next page.</p>}
+              </div>
+            )}
             {pending.heavy ? (
               <>
                 <ShipToForm value={shipTo} onChange={setShipTo} idPrefix="bte-shipto" />

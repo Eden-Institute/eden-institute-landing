@@ -95,7 +95,9 @@ import {
   buildFreeWeekLessonForPosition,
   FREE_WEEK_BAND_SPACED_POSITIONS,
   type FreeWeekPs,
+  buildFreeWeekOpenWeek1Email,
   buildFreeWeekPlanEmail,
+  freeWeekOpenWeek1EmailKey,
   buildFreeWeekStartWeekEmail,
   FREE_WEEK_START_WEEK_POSITION,
   FRESHSTART_2027,
@@ -131,6 +133,7 @@ import {
   buildPrintReviewAsk,
   buildSecondBandStarterCheckIn,
   buildSecondBandStarterThanks,
+  buildStarterWeek8Email,
   buildStarterWeeks10Email,
   buildTwoBandPrintThanks,
   buildTwoBandRhythm,
@@ -843,6 +846,39 @@ async function ownsAny(email: string, keys: string[]): Promise<boolean> {
   return Array.isArray(rows) && rows.length > 0;
 }
 
+/**
+ * Does this family already have the band's full year, printed or online (2026-12-29)? An unreadable answer
+ * throws, so the row waits and retries: a family who bought the year must never be sold it again.
+ */
+async function hasFullYear(email: string, band: Band): Promise<boolean> {
+  const who = encodeURIComponent(escapeLikePattern(email));
+  const printed = await supabaseQuery(
+    `orders?customer_email=ilike.${who}&payment_status=in.(paid,no_payment_required)` +
+      `&status=not.in.(cancelled,refunded)&lookup_key=in.(${printKeys(band).join(',')})&select=id&limit=1`,
+  );
+  if (!Array.isArray(printed)) throw new Error('full-year check: orders could not be read');
+  if (printed.length > 0) return true;
+  const online = await supabaseQuery(
+    `online_year_licenses?select=id,online_year_parents!inner(email)&band=eq.${band}&status=eq.active` +
+      `&online_year_parents.email=ilike.${who}&limit=1`,
+  );
+  if (!Array.isArray(online)) throw new Error('full-year check: Online Year licenses could not be read');
+  return online.length > 0;
+}
+
+/**
+ * This Starter order's own $39 code while it can still be used, else null (gifted and scholarship Starters never
+ * had one). Throws when unreadable: a family with a credit must not be quoted the regular price.
+ */
+async function unspentStarterCredit(orderId: string | null): Promise<string | null> {
+  if (!orderId) return null;
+  const rows = await supabaseQuery(
+    `starter_credits?order_id=eq.${encodeURIComponent(orderId)}&redeemed_at=is.null&deactivated_at=is.null&amount_cents=eq.3900&select=code&limit=1`,
+  );
+  if (!Array.isArray(rows)) throw new Error('starter credit could not be read');
+  return rows[0]?.code ? String(rows[0].code) : null;
+}
+
 /** The day-2 children answer: true, false, or null when they never tapped. */
 async function childrenAnswer(email: string): Promise<boolean | null> {
   const rows = await supabaseQuery(
@@ -907,16 +943,25 @@ async function buildPurchaseTrackEmail(row: any, email: string): Promise<Purchas
   switch (row.track) {
     case 'starter_weeks10': {
       if (band !== 'sprouts' && band !== 'seedlings') return { cancel: `not a Starter order (${key})` };
-      if (await ownsAny(email, printKeys(band))) return { cancel: `owns the printed ${band} year` };
-      return { built: buildStarterWeeks10Email(first, band), campaign: 'starter' };
+      if (pos !== 1 && pos !== 2) break;
+      if (await hasFullYear(email, band)) return { cancel: `already has the full ${band} year` };
+      const credit = await unspentStarterCredit(row.order_id);
+      return {
+        built: pos === 1 ? buildStarterWeeks10Email(first, band, credit) : buildStarterWeek8Email(first, band, credit),
+        campaign: 'starter',
+      };
     }
     case 'second_band_starter': {
       if (band !== 'sprouts' && band !== 'seedlings') return { cancel: `not a Starter order (${key})` };
       if (pos === 1) return { built: buildSecondBandStarterThanks(first, band, otherBand(band)), campaign: 'second_band' };
       if (pos === 2) return { built: buildSecondBandStarterCheckIn(first, band), campaign: 'second_band' };
-      if (pos === 3) {
-        if (await ownsAny(email, printKeys(band))) return { cancel: `owns the printed ${band} year` };
-        return { built: buildStarterWeeks10Email(first, band, true), campaign: 'second_band' };
+      if (pos === 3 || pos === 4) {
+        if (await hasFullYear(email, band)) return { cancel: `already has the full ${band} year` };
+        const credit = await unspentStarterCredit(row.order_id);
+        return {
+          built: pos === 3 ? buildStarterWeeks10Email(first, band, credit, true) : buildStarterWeek8Email(first, band, credit),
+          campaign: 'second_band',
+        };
       }
       break;
     }
@@ -1679,8 +1724,16 @@ async function drainMagnetQueue(): Promise<MagnetResult> {
           continue;
         }
         // 2026-12-12: one plan email for everyone, replacing both arms of the 12/5 A/B (each arm near zero clicks).
-        built = buildFreeWeekPlanEmail(row.first_name, band, Date.now());
-        emailKey = `magnet_starter_v3_${band}`;
+        // 2026-12-28: a family with no email click to this band's Week 1 page gets its link instead of the $39 button.
+        // If the click record cannot be read, the usual plan email goes: a missing stat must not hold or fail a send.
+        const openedWeek1 = await clickedWeek1(email, band).catch((e) => {
+          console.error('drainMagnetQueue: Week 1 click check failed, sending the plan email', String(e));
+          return true;
+        });
+        built = openedWeek1
+          ? buildFreeWeekPlanEmail(row.first_name, band, Date.now())
+          : buildFreeWeekOpenWeek1Email(row.first_name, band, Date.now());
+        emailKey = openedWeek1 ? `magnet_starter_v3_${band}` : freeWeekOpenWeek1EmailKey(band);
       } else if (pos === FREE_WEEK_START_WEEK_POSITION) {
         // 2026-12-16 (Lane 1, founder "Build it + test-send"): the Day 30 "start week" note (position 16). 6 of the 7
         // purchases free-week families ever made came 36 to 118 days after sign-up, so one note meets them at a natural
@@ -1839,6 +1892,19 @@ async function ownsBandOrOnlineYear(email: string, band: 'sprouts' | 'seedlings'
     'online year license check',
   );
   return lic.length > 0;
+}
+
+// 2026-12-28 (Day 10 note): has this address ever clicked through to the band's Week 1 page from one of our emails?
+// Visits that start on the website carry no address, so "no" means "no email click", not "never saw it".
+async function clickedWeek1(email: string, band: 'sprouts' | 'seedlings'): Promise<boolean> {
+  const rows = rowsOrThrow(
+    await supabaseQuery(
+      `email_events?recipient=ilike.${encodeURIComponent(escapeLikePattern(email))}&event_type=eq.clicked` +
+        `&clicked_url=ilike.*/freebies/${band}-week-1*&select=id&limit=1`,
+    ),
+    `Week 1 click check (${band})`,
+  );
+  return rows.length > 0;
 }
 
 // 2026-12-16 (Day 30 note): any paid order of anything, our own test orders left out (orders.is_internal, one rule

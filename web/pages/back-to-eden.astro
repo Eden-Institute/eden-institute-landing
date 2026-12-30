@@ -129,6 +129,19 @@ const editions = [
   },
 ];
 
+// Name and price by SKU for the order summary in the buy step, read from `editions` above
+// so the step can never show a different price from the button.
+const catalog = Object.fromEntries(
+  editions.flatMap((e) => {
+    const sku = `bte_${e.id.replace("-", "_")}`;
+    const name = `Back to Eden, ${e.name}`;
+    return [
+      [`${sku}_print`, { name, cents: Math.round(e.print * 100) }],
+      [`${sku}_digital`, { name, cents: Math.round(e.digital * 100) }],
+    ];
+  }),
+);
+
 const lookInside = [
   ["/books/bte-look-chapter-page.webp", "A photo page opens every chapter"],
   ["/books/bte-look-study-guide.webp", "A study guide before every chapter"],
@@ -498,6 +511,8 @@ const bteClips = clipsFor(PLACEMENTS.backToEden);
       <div class="mx-auto mb-12 max-w-2xl text-center">
         <h2 class="font-serif text-3xl font-bold" style="color:hsl(var(--eden-bark))">Choose your edition</h2>
         <p class="mt-3 font-body text-muted-foreground">Every edition comes in print, printed to order and mailed to you, or as an instant download you can print at home.</p>
+        {/* Shown by BookCheckoutController when a buyer comes back from Stripe unpaid. */}
+        <p data-book-cancelled role="status" class="hidden mt-4 rounded-md border px-4 py-3 font-body text-sm" style="border-color:hsl(var(--eden-gold) / 0.5);color:hsl(var(--eden-bark))">No payment was taken. Your book is still here.</p>
       </div>
 
       {/* Two ways to study: all in one, or the paperback and the Study Guide side by side */}
@@ -663,7 +678,7 @@ const bteClips = clipsFor(PLACEMENTS.backToEden);
       <h2 class="mb-6 text-center font-serif text-3xl font-bold" style="color:hsl(var(--eden-bark))">About the author</h2>
       <div class="space-y-4 font-body leading-relaxed" style="color:hsl(var(--eden-bark))">
         <p>Camila Johnson has been a devout student of herbalism for many years. She is an educator and the founder of The Eden Institute, dedicated to the study of holistic herbalism through a biblical worldview lens.</p>
-        <p>She holds a Master's degree in Educational Leadership and Policy Studies and brings over twenty years of experience as an educator to her study and teaching. Her approach is rooted in Scripture: she studies the history of herbal practice, the Eclectics and Physiomedicalists among it, and weighs all of it against the authority and design of God's Word.</p>
+        <p>She holds a Master's degree in Educational Leadership and Policy Studies and brings over twenty years of experience as an educator, twelve of them in the public school system, to her study and teaching. Her approach is rooted in Scripture: she studies the history of herbal practice, the Eclectics and Physiomedicalists among it, and weighs all of it against the authority and design of God's Word.</p>
         <p>A lifelong follower of Jesus, Camila has spent decades discovering that the more she learns about science and the natural world, the less it contradicts Scripture, and the more it reinforces it.</p>
       </div>
     </div>
@@ -721,5 +736,5 @@ const bteClips = clipsFor(PLACEMENTS.backToEden);
   <div class="h-20 md:hidden"></div>
 
   <WaitlistController client:only="react" />
-  <BookCheckoutController client:only="react" live={BUY_LIVE} />
+  <BookCheckoutController client:only="react" live={BUY_LIVE} catalog={catalog} />
 </MarketingLayout>

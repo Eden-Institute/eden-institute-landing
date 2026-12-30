@@ -221,6 +221,11 @@ const REDIRECTS: [string, number, string][] = [
   ["/Unschooled-By-Design/Download", 307, "/unschooled-by-design/download"],
   // List emails (Oct 8, Oct 16, Nov 6, Dec 18) link here; the Sprouts Starter page is /starter.
   ["/starter/sprouts", 307, "/starter"],
+  // Said out loud on the podcast (2026-12-29); a listener may type them without the hyphens, in any capitals.
+  ["/backtoeden", 307, "/back-to-eden"],
+  ["/BackToEden", 307, "/back-to-eden"],
+  ["/unschooledbydesign", 307, "/unschooled-by-design"],
+  ["/UnschooledByDesign", 307, "/unschooled-by-design"],
 ];
 
 /**

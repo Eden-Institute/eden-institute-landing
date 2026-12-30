@@ -38,6 +38,11 @@ import { ONLINE_YEAR_ON_SALE } from "./onlineYearLaunch";
 
 export const STATIC_PATHS: readonly string[] = [
   "/",
+  "/family-health",
+  "/my-childs-education",
+  "/where-to-start",
+  "/free-resources",
+  "/meet-camila",
   "/why-eden",
   "/constitutional-herbalism",
   "/homeschool",
@@ -50,7 +55,6 @@ export const STATIC_PATHS: readonly string[] = [
   ...(WIRED_IS_PUBLIC ? ["/wired"] : []),
   // Online Year (OY9): the two band sales pages, only once the site switch is on (web/lib/onlineYearLaunch.ts).
   ...(ONLINE_YEAR_ON_SALE ? ["/online-year/sprouts", "/online-year/seedlings"] : []),
-  "/community",
   "/freebies",
   "/books",
   "/back-to-eden",

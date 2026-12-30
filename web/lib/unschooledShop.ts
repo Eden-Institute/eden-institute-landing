@@ -63,6 +63,9 @@ export const UBD_INTRO_ATTRS_LIVE = {
   "data-waitlist-success-subtitle": "The Introduction is on its way now.",
 } as const;
 
+/** The free-Introduction pop-up for every page that offers it: it stops saying the book is on its way once it is on sale. */
+export const ubdIntroAttrs = (onSale: boolean = ubdOnSale()) => (onSale ? UBD_INTRO_ATTRS_LIVE : UBD_INTRO_ATTRS);
+
 /** "+ $X shipping", as Back to Eden shows it. Null only if its shipping rule (print-pricing.ts) is gone. */
 export function ubdShippingLine(): string | null {
   const cents = printShippingCents([{ sku: "ubd_paperback_print", qty: 1 }]);
