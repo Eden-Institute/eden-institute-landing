@@ -6,6 +6,7 @@
 // client:only — imports the Supabase client (touches localStorage at module
 // load), so it must never run during the Astro static build.
 
+import { newId } from "@/lib/randomId";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -86,7 +87,7 @@ export default function PartnerInquiryForm({ variant, bookingUrl }: Props) {
       if (fnError) throw fnError;
       if (data?.error) throw new Error(data.error);
       try {
-        metaTrack("Lead", { content_name: role, content_category: "partner" }, crypto.randomUUID());
+        metaTrack("Lead", { content_name: role, content_category: "partner" }, newId());
       } catch (_e) { /* analytics is best-effort */ }
       setDone(true);
     } catch (err: unknown) {

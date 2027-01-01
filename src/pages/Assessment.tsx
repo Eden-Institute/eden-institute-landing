@@ -1,3 +1,4 @@
+import { newId } from "@/lib/randomId";
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -318,7 +319,7 @@ const Assessment = () => {
       // balanced leads on the dashboard + a tailored deeper-diagnostic email is
       // a follow-up (needs an Edge Function + entry_funnel enum change).
       if (balanced) {
-        const fbEventId = crypto.randomUUID();
+        const fbEventId = newId();
         const marketingConsent = getMarketingConsent() === "granted";
         const { data, error: fnError } = await supabase.functions.invoke("resend-waitlist", {
           body: {
@@ -339,7 +340,7 @@ const Assessment = () => {
       }
 
       const profileForSubmit = constitutionProfiles[submittedConstitution];
-      const fbEventId = crypto.randomUUID();
+      const fbEventId = newId();
       const marketingConsent = getMarketingConsent() === "granted";
       const { data, error: fnError } = await supabase.functions.invoke("resend-waitlist", {
         body: {
