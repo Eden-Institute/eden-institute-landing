@@ -10,10 +10,12 @@ import heroBotanical from "@/assets/hero-botanical.jpg";
 import WaitlistController from "../components/islands/WaitlistController.tsx";
 import { WIRED_IS_PUBLIC } from "../lib/wiredButtons";
 import { wiredDoor } from "../lib/wiredDoor";
-import { UBD, UBD_BACK_COVER, UBD_HEADLINE, UBD_INTRO_ATTRS, UBD_WIRINGS } from "../lib/unschooledBook";
+import { UBD, UBD_BACK_COVER, UBD_HEADLINE, UBD_WIRINGS } from "../lib/unschooledBook";
+import { UBD_SHOP, ubdIntroAttrs, ubdOnSale } from "../lib/unschooledShop";
 import { BODY, BTN_CLASS, CARD, EYEBROW, GOLD_BTN, GREEN_BTN, H1, H2, H3, LEAD, LINE_BTN, LINK_CLASS, PAD, RULE, SOFT, TEXT_LINK } from "../lib/doorStyles";
 
 const door = wiredDoor("education_page");
+const onSale = ubdOnSale(); // the book, once it is for sale: buy button first, the free Introduction second
 const meta = {
   title: "An Education That Fits Your Child | The Eden Institute",
   description:
@@ -102,12 +104,13 @@ const more = [
     <div class="max-w-[960px] mx-auto grid gap-8 items-center min-[800px]:grid-cols-[1fr_1.7fr]">
       <img src={UBD.cover} alt={`${UBD.title} by Camila Johnson, book cover`} width="800" height="1200" loading="lazy" class="w-44 min-[800px]:w-64 h-auto mx-auto rounded-sm shadow-xl" />
       <div class="text-center min-[800px]:text-left">
-        <p class="uppercase mb-3" style={EYEBROW}>{UBD.coming}</p>
+        <p class="uppercase mb-3" style={EYEBROW}>{onSale ? UBD_SHOP.status : UBD.coming}</p>
         <h2 style={H2}>{UBD.title}</h2>
         <p class="italic mt-1 mb-4" style={`${H3};font-size:21px;color:hsl(var(--green-mid-ink))`}>{UBD.subtitle}</p>
         <p class="mb-4" style={BODY}>{UBD_BACK_COVER[0]}</p>
         <p class="mb-6" style={BODY}>{UBD_BACK_COVER[1]}</p>
-        <button type="button" data-cta="education-book-intro" data-waitlist-form-name="education_ubd_intro" {...UBD_INTRO_ATTRS} class={BTN_CLASS} style={GREEN_BTN}>Read the Introduction free</button>
+        {onSale && <a href={`${UBD.path}#editions`} data-cta="education-book-buy" class={`${BTN_CLASS} mb-3 min-[800px]:mr-3`} style={GREEN_BTN}>{UBD_SHOP.heroButton}</a>}
+        <button type="button" data-cta="education-book-intro" data-waitlist-form-name="education_ubd_intro" {...ubdIntroAttrs()} class={BTN_CLASS} style={onSale ? LINE_BTN : GREEN_BTN}>Read the Introduction free</button>
         <p class="mt-2"><a href={UBD.path} data-cta="education-book-page" class={LINK_CLASS} style={TEXT_LINK}>See what's in the book</a></p>
       </div>
     </div>

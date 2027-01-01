@@ -10,6 +10,9 @@
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
 import { Content } from "../../lib/books/unschooled-introduction.md";
 import { UBD } from "../../lib/unschooledBook";
+import { UBD_SHOP, ubdOnSale } from "../../lib/unschooledShop";
+
+const live = ubdOnSale();
 
 const meta = {
   title: `Introduction · ${UBD.title} | Camila Johnson`,
@@ -21,7 +24,7 @@ const meta = {
   ogImage={`https://edeninstitute.health${UBD.cover}`} ogImageSize={{ width: 800, height: 1200 }}>
 
   <section class="px-6 pt-12 pb-10 text-center" style="background-color:#2C391F">
-    <p class="font-accent text-xs uppercase tracking-[0.2em]" style="color:#C8963E">{UBD.title} · {UBD.coming}</p>
+    <p class="font-accent text-xs uppercase tracking-[0.2em]" style="color:#C8963E">{UBD.title} · {live ? UBD_SHOP.status : UBD.coming}</p>
     <h1 class="mt-3 font-serif text-3xl font-bold text-white md:text-4xl">Introduction</h1>
     <p class="mt-2 font-serif text-xl italic text-white/85">Starting With the Child</p>
     <p class="mt-3 font-body text-sm text-white/70">by {UBD.author}</p>
@@ -33,8 +36,8 @@ const meta = {
 
   <section class="px-6 pb-16 text-center">
     <div class="mx-auto max-w-xl rounded-lg border p-8" style="background-color:hsl(var(--eden-cream, 40 33% 96%))">
-      <p class="font-serif text-xl font-bold" style="color:hsl(var(--eden-forest))">The whole book is coming in 2027</p>
-      <p class="mt-2 font-body text-base" style="color:hsl(var(--eden-bark))">If you asked for this Introduction, you're on the list. I'll email you the day it's ready.</p>
+      <p class="font-serif text-xl font-bold" style="color:hsl(var(--eden-forest))">{live ? UBD_SHOP.introHeading : "The whole book is coming in 2027"}</p>
+      <p class="mt-2 font-body text-base" style="color:hsl(var(--eden-bark))">{live ? `${UBD.editions}.` : "If you asked for this Introduction, you're on the list. I'll email you the day it's ready."}</p>
       <a href={UBD.path} data-cta="ubd-intro-book" class="mt-5 inline-block font-semibold underline" style="color:hsl(var(--eden-forest))">See what's in the book</a>
     </div>
   </section>

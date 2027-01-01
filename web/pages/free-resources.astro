@@ -7,7 +7,7 @@ import { TEXT_PANEL } from "@/lib/textPanel";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import WaitlistController from "../components/islands/WaitlistController.tsx";
 import { BACK_TO_EDEN_CH1_ATTRS } from "../lib/bookChapterOffer";
-import { UBD_INTRO_ATTRS } from "../lib/unschooledBook";
+import { ubdIntroAttrs } from "../lib/unschooledShop";
 import { wiredDoor } from "../lib/wiredDoor";
 import { NATURE_STUDY_GROUP_LABEL, NATURE_STUDY_GROUP_URL } from "@/lib/navLinks";
 import { BTN_CLASS, CARD, EYEBROW, GOLD_BTN, H1, H2, H3, LEAD, LINE_BTN, PAD, SOFT } from "../lib/doorStyles";
@@ -36,7 +36,7 @@ const groups: { title: string; items: Item[] }[] = [
       { h: "The curriculum finder", b: "Compare homeschool programs side by side and narrow them to what fits your family.", button: "Compare curriculum", href: "/curriculum-finder", id: "finder" },
       { h: "Homeschool guides", b: "Plain answers to the questions homeschool moms ask.", button: "Read the guides", href: "/learn", id: "guides" },
       { h: "The Wired quiz", b: quiz.note, button: quiz.button, href: quiz.href, id: quiz.cta, placement: "free_resources" },
-      { h: "The Introduction to Unschooled by Design", b: "The opening of Camila's new book on building an education around your child.", button: "Read the Introduction free", id: "ubd-intro", attrs: { ...UBD_INTRO_ATTRS, "data-waitlist-form-name": "free_resources_ubd_intro" } },
+      { h: "The Introduction to Unschooled by Design", b: "The opening of Camila's new book on building an education around your child.", button: "Read the Introduction free", id: "ubd-intro", attrs: { ...ubdIntroAttrs(), "data-waitlist-form-name": "free_resources_ubd_intro" } },
     ],
   },
   {

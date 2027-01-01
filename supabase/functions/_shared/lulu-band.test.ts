@@ -85,7 +85,7 @@ Deno.test('Seedlings uses the Sprouts packages and the one page-count table', ()
   assertEquals(luluProductBySku('seedlings_nb_print')?.books, ['nb']);
   assertEquals(luluProductBySku('seedlings_nb_print')?.maxQtyPerOrder, luluProductBySku('sprouts_nb_print')?.maxQtyPerOrder);
   assertEquals(luluBandForSku('seedlings_nb_print'), 'seedlings');
-  assertEquals(LULU_BOOKS.length, 9); // 3 Sprouts + 3 Seedlings + 3 Back to Eden (2026-09-25)
+  assertEquals(LULU_BOOKS.length, 10); // 3 Sprouts + 3 Seedlings + 3 Back to Eden (2026-09-25) + Unschooled by Design (2026-12-28)
 });
 
 Deno.test('Seedlings page counts sit inside Lulu limits for their bindings', () => {

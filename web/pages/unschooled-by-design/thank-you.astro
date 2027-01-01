@@ -1,0 +1,36 @@
+---
+// /unschooled-by-design/thank-you: where Stripe returns an Unschooled by Design buyer (2026-12-28).
+// The Back to Eden page with this title.
+//   ?kind=print&session_id=...    printed copy: order number and what happens next
+//   ?kind=digital&session_id=...  PDF: the download, right here, right now
+// The island does both (BookThankYou). noindex: a confirmation page has nothing
+// for search, and the session id must never reach an index. The layout strips
+// session_id from the address bar before any tag loads.
+//
+// Copy rule: no em dashes.
+import MarketingLayout from "../../layouts/MarketingLayout.astro";
+import BookThankYou from "../../components/islands/BookThankYou.tsx";
+
+const meta = {
+  title: "Thank you · Unschooled by Design | The Eden Institute",
+  description: "Your Unschooled by Design order.",
+  canonical: "https://edeninstitute.health/unschooled-by-design/thank-you",
+};
+---
+
+<MarketingLayout title={meta.title} description={meta.description} canonical={meta.canonical} noindex={true}>
+  <section class="pt-20 pb-14 px-6" style="background-color:hsl(var(--eden-cream))">
+    <div class="max-w-xl mx-auto">
+      <BookThankYou client:only="react" mode="session" book="ubd" />
+    </div>
+  </section>
+
+  <section class="py-12 px-6 bg-background">
+    <div class="max-w-2xl mx-auto text-center">
+      <p class="font-body text-sm text-muted-foreground">
+        Questions about your order: <a href="mailto:hello@edeninstitute.health" class="underline" style="color:hsl(var(--eden-forest))">hello@edeninstitute.health</a>
+        or <a href="tel:+19315755895" class="underline" style="color:hsl(var(--eden-forest))">(931) 575-5895</a>, Monday to Friday, 9am to 5pm Central.
+      </p>
+    </div>
+  </section>
+</MarketingLayout>

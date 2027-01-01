@@ -88,7 +88,7 @@ import { E2E_BUYER_EMAIL, E2E_HEADER, E2E_METADATA_KEY, E2E_MODE, e2eRequestAllo
 import { LuluBand, printableProblems } from "../_shared/lulu-config.ts"
 // Back to Eden book shop, 2026-09-25.
 import { isBookBand } from "../_shared/lulu-config.ts"
-import { BOOK_PAGE, BOOK_THANK_YOU, bookDigitalBySku, bookShopLive } from "../_shared/book-shop.ts"
+import { BOOK_LINES, bookDigitalBySku } from "../_shared/book-shop.ts"
 // Co-op notebook tier + both-bands bundle, 2026-09-26.
 import { checkCartBands, luluBandsForSku } from "../_shared/lulu-config.ts"
 import { likelyNeedsGround, printShippingCents, splitVolumeTierPooled } from "../_shared/print-pricing.ts"
@@ -1428,11 +1428,12 @@ async function handlePrintCheckout(req: Request, body: Record<string, any>): Pro
     salePrint = { offer, windowBypassed: gate.windowBypassed, giftBands }
   }
 
-  // Back to Eden has its own go-live switch (BOOK_SHOP_LIVE), on top of the print
-  // shop's, so the curriculum shop being open never opens the book by accident.
-  if (isBookBand(band) && !bookShopLive() && !isAdminTest) {
+  // Each of her books has its own go-live switch (BOOK_SHOP_LIVE, UBD_SHOP_LIVE), on top of
+  // the print shop's, so the curriculum shop being open never opens a book by accident.
+  const bookLine = isBookBand(band) ? BOOK_LINES[band === "ubd" ? "ubd" : "bte"] : null
+  if (bookLine && !bookLine.live() && !isAdminTest) {
     return new Response(
-      JSON.stringify({ error: "Back to Eden is not on sale yet. Please check back soon.", code: "BOOK_SHOP_NOT_LIVE" }),
+      JSON.stringify(bookLine.notLive),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 403 },
     )
   }
@@ -1623,8 +1624,8 @@ async function handlePrintCheckout(req: Request, body: Record<string, any>): Pro
   // the buy box and the buyer could not tell whether it had worked.
   const successUrl = isSafeReturnUrl(body.success_url)
     ? body.success_url
-    : isBookBand(band)
-      ? `${BOOK_THANK_YOU}?kind=print&session_id={CHECKOUT_SESSION_ID}`
+    : bookLine
+      ? `${bookLine.thankYou}?kind=print&session_id={CHECKOUT_SESSION_ID}`
       : multiBand
         ? `${PRINT_SHOP_URL}/thank-you?band=both&session_id={CHECKOUT_SESSION_ID}`
         : band === "sprouts"
@@ -1632,8 +1633,8 @@ async function handlePrintCheckout(req: Request, body: Record<string, any>): Pro
           : `${PRINT_SHOP_URL}/thank-you?band=${band}&session_id={CHECKOUT_SESSION_ID}`
   const cancelUrl = isSafeReturnUrl(body.cancel_url)
     ? body.cancel_url
-    : isBookBand(band)
-      ? `${BOOK_PAGE}?checkout=cancelled#editions`
+    : bookLine
+      ? bookLine.cancelUrl
       : `${PRINT_SHOP_URL}?checkout=cancelled`
 
   const sessionParams: Stripe.Checkout.SessionCreateParams = {
@@ -1863,13 +1864,16 @@ async function printPrice(product: any, needProduct: boolean): Promise<
 // deno-lint-ignore no-explicit-any
 async function handleBookDigitalCheckout(req: Request, body: Record<string, any>): Promise<Response> {
   const isAdminTest = isPreorderAdminRequest(req) || E2E_MODE
-  if (!bookShopLive() && !isAdminTest) {
+  // The book first, then ITS switch (2026-12-28: two books, two switches). An unknown SKU
+  // keeps answering to Back to Eden's switch, as it always has.
+  const book = bookDigitalBySku(body.sku)
+  const bookLine = BOOK_LINES[book?.line ?? "bte"]
+  if (!bookLine.live() && !isAdminTest) {
     return new Response(
-      JSON.stringify({ error: "Back to Eden is not on sale yet. Please check back soon.", code: "BOOK_SHOP_NOT_LIVE" }),
+      JSON.stringify(bookLine.notLive),
       { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 403 },
     )
   }
-  const book = bookDigitalBySku(body.sku)
   if (!book) return jsonError(`Unknown product '${String(body.sku ?? "")}'`, 404)
 
   let lineItem: Stripe.Checkout.SessionCreateParams.LineItem
@@ -1916,8 +1920,8 @@ async function handleBookDigitalCheckout(req: Request, body: Record<string, any>
     custom_fields: [heardAboutStripeField()],
     mode: "payment",
     line_items: [lineItem],
-    success_url: `${BOOK_THANK_YOU}?kind=digital&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${BOOK_PAGE}?checkout=cancelled#editions`,
+    success_url: `${bookLine.thankYou}?kind=digital&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: bookLine.cancelUrl,
     automatic_tax: { enabled: true },
     customer_creation: "always",
     custom_text: {

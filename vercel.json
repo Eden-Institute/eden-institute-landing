@@ -130,6 +130,16 @@
       "permanent": false
     },
     {
+      "source": "/unschooled-by-design/download/(.+)",
+      "destination": "/unschooled-by-design/download",
+      "permanent": false
+    },
+    {
+      "source": "/:page((?!unschooled-by-design/download)[Uu][Nn][Ss][Cc][Hh][Oo][Oo][Ll][Ee][Dd]-[Bb][Yy]-[Dd][Ee][Ss][Ii][Gg][Nn]/[Dd][Oo][Ww][Nn][Ll][Oo][Aa][Dd])",
+      "destination": "/unschooled-by-design/download",
+      "permanent": false
+    },
+    {
       "source": "/([Bb][Aa][Cc][Kk][Tt][Oo][Ee][Dd][Ee][Nn])",
       "destination": "/back-to-eden",
       "permanent": false

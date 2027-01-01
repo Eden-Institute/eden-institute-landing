@@ -71,6 +71,7 @@ const EXCLUDED_PATH_PREFIXES = [
   '/terms',
   '/starter/downloads',
   '/back-to-eden/download',
+  '/unschooled-by-design/download',
 ];
 const TOKEN_PARAMS = new Set(['session_id', 't']);
 

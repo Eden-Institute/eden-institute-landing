@@ -138,7 +138,9 @@ describe("tier prices", () => {
     // Not followed by another digit or a decimal part, so "$499" does not
     // flag "$4999" or "$499.50".
     const pattern = new RegExp(`(${escaped.join("|")})(?![\\d]|\\.\\d)`);
-    expect(offenders(pattern)).toEqual([]);
+    // The Unschooled by Design paperback is $24.99 too (2026-12-21), a book price and not a tier's.
+    const bookPrice = /unschooledShop\.ts:\d+: price: "\$24\.99",$/;
+    expect(offenders(pattern).filter((o) => !bookPrice.test(o))).toEqual([]);
   });
 
   it("the public tier cards use APOTHECARY_PRICES", () => {

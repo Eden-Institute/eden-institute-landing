@@ -217,6 +217,8 @@ const REDIRECTS: [string, number, string][] = [
   ["/Starter/Downloads", 307, "/starter/downloads"],
   ["/back-to-eden/download/extra", 307, "/back-to-eden/download"],
   ["/Back-To-Eden/Download", 307, "/back-to-eden/download"],
+  ["/unschooled-by-design/download/extra", 307, "/unschooled-by-design/download"],
+  ["/Unschooled-By-Design/Download", 307, "/unschooled-by-design/download"],
   // List emails (Oct 8, Oct 16, Nov 6, Dec 18) link here; the Sprouts Starter page is /starter.
   ["/starter/sprouts", 307, "/starter"],
   // Said out loud on the podcast (2026-12-29); a listener may type them without the hyphens, in any capitals.
@@ -277,6 +279,8 @@ const FILES: [string, string][] = [
   ["/starter/downloads", "web/pages/starter/downloads.astro"],
   ["/starter/thank-you", "web/pages/starter/thank-you.astro"],
   ["/back-to-eden/download", "web/pages/back-to-eden/download.astro"],
+  ["/unschooled-by-design/download", "web/pages/unschooled-by-design/download.astro"],
+  ["/unschooled-by-design/thank-you", "web/pages/unschooled-by-design/thank-you.astro"],
   ["/partner-sample", "web/pages/partner-sample.astro"],
   ["/preorder-response?state=yes", "web/pages/preorder-response.astro"],
   ["/unsubscribe?token=abc", "web/pages/unsubscribe.astro"],
