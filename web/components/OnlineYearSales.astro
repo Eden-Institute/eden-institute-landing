@@ -10,6 +10,7 @@ import DealBanner from "./DealBanner.astro";
 import CompareLink from "./CompareLink.astro";
 import FamilyQuotes from "./FamilyQuotes.astro";
 import Week1Pages from "./Week1Pages.astro";
+import WaitlistController from "./islands/WaitlistController";
 import { OY_APPROVED, OY_APPROVED_CARD, OY_HUNDRED_LESS, OY_APPROVED_DETAILS_HEADING, OY_APPROVED_FAQ, OY_SALES_LINES, onlineYearDetails, type OnlineYearBandKey } from "../lib/onlineYearCopy";
 import { freeWeekButtonHtml } from "../lib/freeWeekOffer";
 import { cn } from "@/lib/utils";
@@ -129,4 +130,6 @@ const jsonLd = noindex ? undefined : [productJsonLd, faqJsonLd];
       ))}
     </div>
   </section>
+  {/* Opens the free-week form. Without it the button above did nothing (11/28 to 1/1/2027). */}
+  <WaitlistController client:only="react" />
 </MarketingLayout>

@@ -70,3 +70,11 @@ it("no browser code calls crypto.randomUUID directly", () => {
   walk("web");
   expect(hits).toEqual([]);
 });
+
+// 2027-01-01: the free-week button on both Online Year pages opened nothing, because the page never
+// mounted the form. Keep the two together.
+it("the Online Year pages mount the free-week form their button opens", () => {
+  const sales = readFileSync("web/components/OnlineYearSales.astro", "utf8");
+  expect(sales).toContain("freeWeekButtonHtml(");
+  expect(sales).toMatch(/<WaitlistController client:only="react" \/>/);
+});
