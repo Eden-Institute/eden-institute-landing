@@ -1,0 +1,25 @@
+---
+// The Pattern Quiz card (Camila, 2026-12-30: the quiz buttons belong on every page where they fit). Same card as
+// WiredCta.astro; the words are the /where-to-start step's (web/lib/startGuide.ts), so they are said one way.
+// Internal link, no UTM; the click beacon records data-cta + data-cta-placement.
+import { guideSteps } from "../lib/startGuide";
+import { WIRED_TESTER_DOOR } from "../lib/wiredDoor";
+
+export interface Props { placement: string }
+const { placement } = Astro.props;
+const step = guideSteps(WIRED_TESTER_DOOR).patternQuiz;
+---
+
+<div class="max-w-3xl mx-auto px-4">
+  <aside class="pattern-quiz-cta my-10 rounded-lg px-5 py-6 sm:px-8" style="background-color:hsl(var(--eden-parchment));border:1px solid hsl(var(--eden-gold) / 0.45)">
+    <p class="font-display text-2xl mb-2" style="color:hsl(var(--eden-forest))">{step.h}</p>
+    <p class="font-body text-base mb-4" style="color:hsl(var(--eden-bark))">{step.b}</p>
+    <a
+      href={step.href}
+      data-cta="pattern-quiz-card"
+      data-cta-placement={placement}
+      class="inline-flex items-center justify-center font-accent text-sm text-center tracking-[0.2em] uppercase font-bold min-h-[48px] px-6 py-3 rounded-md transition-opacity hover:opacity-90"
+      style="background-color:hsl(var(--eden-forest));color:hsl(var(--eden-cream))"
+    >{step.button}</a>
+  </aside>
+</div>

@@ -1,8 +1,9 @@
-// W11: the Wired quiz buttons + exit pop-up. Approved copy word for word; nothing renders while the quiz is dark.
+// W11: the Wired quiz buttons + exit pop-up. Approved copy word for word; while the quiz is dark every card is the tester invitation.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { WIRED_B, WIRED_CARDS, WIRED_IS_PUBLIC, WIRED_POPUP, wiredHref } from "../../web/lib/wiredButtons";
+import { WIRED_TESTER_DOOR } from "../../web/lib/wiredDoor";
 import { NAV_LINKS } from "../../src/lib/navLinks";
 import { STATIC_PATHS } from "../../web/lib/sitemapStaticPaths";
 // Imported through a glob, as the other *.astro.test.ts files do (the app tsconfig has no .astro module types).
@@ -43,11 +44,14 @@ describe("public since the launch, Wed 2027-01-20 (WIRED_IS_PUBLIC = true)", () 
     expect(NAV_LINKS.some((l) => l.href.startsWith("/wired"))).toBe(false);
     expect(STATIC_PATHS).toContain("/wired");
   });
-  it("every card renders its /wired link (placement-tagged, no UTM)", async () => {
+  it("every card renders its own /wired link (placement-tagged, no UTM), and no tester invitation is left", async () => {
     const container = await AstroContainer.create();
     for (const placement of Object.keys(WIRED_CARDS)) {
       const html = await container.renderToString(WiredCta, { props: { placement, state: "Arizona" } });
-      expect(html, placement).toContain("/wired");
+      expect(html, placement).toContain(`href="/wired?p=${placement}"`);
+      expect(html, placement).toContain(`data-cta="wired" data-cta-placement="${placement}"`);
+      expect(html, placement).not.toContain(WIRED_TESTER_DOOR.href);
+      expect(html, placement).not.toContain(WIRED_TESTER_DOOR.note);
       expect(html, placement).not.toMatch(/utm_/);
     }
   });

@@ -6,6 +6,8 @@
 // from the site footer. Articles are listed in /sitemap.xml by
 // web/pages/sitemap.xml.ts. If every article is ever unpublished, put `noindex`
 // back and take "/learn" out of the sitemap list.
+import WiredCta from "../../components/WiredCta.astro";
+import PatternQuizCta from "../../components/PatternQuizCta.astro";
 import HeroBackdrop from "../../components/HeroBackdrop.astro";
 import heroBotanical from "@/assets/hero-botanical.jpg";
 import { TEXT_PANEL } from "@/lib/textPanel";
@@ -51,4 +53,6 @@ const articles = (await getCollection("learn", ({ data }) => !data.draft)).sort(
       )}
     </div>
   </section>
+  <WiredCta placement="homeschool_inline" />
+  <PatternQuizCta placement="learn_index" />
 </MarketingLayout>

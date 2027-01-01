@@ -8,12 +8,13 @@
 // Pattern Quiz steps and "A body like no other" are on /family-health; the partner form is on /meet-camila.
 //   • Uses hideFooter: the page ships its own 4-column footer, so the shared <Footer /> is suppressed.
 //   • The footer "Deep Dive Guide" link goes to /assessment, which is what every anonymous visitor always saw.
+import PatternQuizCta from "../components/PatternQuizCta.astro";
 import WiredCta from "../components/WiredCta.astro";
 import { TEXT_PANEL } from "@/lib/textPanel";
 import MarketingLayout from "../layouts/MarketingLayout.astro";
 import heroBotanical from "@/assets/hero-botanical.jpg";
 import HeroBackdrop from "../components/HeroBackdrop.astro";
-import { NATURE_STUDY_GROUP_LABEL, NATURE_STUDY_GROUP_URL } from "@/lib/navLinks";
+import { FOOTER_WIRED, NATURE_STUDY_GROUP_LABEL, NATURE_STUDY_GROUP_URL } from "@/lib/navLinks";
 import HostClipReel from "../components/HostClipReel.astro";
 import FamilyQuotes from "../components/FamilyQuotes.astro";
 import AsHeardOnStrip from "../components/AsHeardOnStrip.astro";
@@ -198,7 +199,8 @@ const meta = {
     </div>
   </section>
 
-  {/* Wired quiz W11 card: renders nothing until WIRED_IS_PUBLIC. */}
+  {/* Wired quiz W11 card: the tester invitation until WIRED_IS_PUBLIC. */}
+  <PatternQuizCta placement="home_inline" />
   <WiredCta placement="home_inline" />
 
   {/* PODCASTS */}
@@ -233,6 +235,7 @@ const meta = {
           <p class="uppercase mb-5" style="font-family:'Cormorant Garamond', Georgia, serif;font-weight:600;font-size:11px;letter-spacing:0.18em;color:hsl(var(--honey-pale))">BEGIN HERE</p>
           <ul class="space-y-3">
             <li><a href="/assessment" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">Pattern Quiz</a></li>
+            <li><a href={FOOTER_WIRED.href} data-cta={`home-${FOOTER_WIRED.cta}`} class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">{FOOTER_WIRED.label}</a></li>
             <li><a href="/where-to-start" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">Where do I start?</a></li>
             <li><a href="/why-eden" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">Why Eden</a></li>
             <li><a href="/constitutional-herbalism" class="inline-flex items-center min-h-[44px]" style="font-family:'EB Garamond', Georgia, serif;font-size:15px;color:hsl(var(--sage-pale))">Constitutional Herbalism</a></li>
