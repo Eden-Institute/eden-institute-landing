@@ -7,6 +7,7 @@ import { COMING_SOON_BANDS, EDEN_TABLE_SHEET_IDS, EDEN_TESTIMONIALS, FINDER_COPY
 // The site's existing grade 6-12 waitlist form (same as /homeschool's "Tell me when it opens"), loaded only
 // when a mom taps "Join the waitlist" (web/lib/bandWaitlist.ts, shared with the Wired results page).
 import BandWaitlistModal from "./BandWaitlistModal";
+import { wiredHref } from "../../lib/wiredButtons";
 
 const STARS_KEY = "eden_finder_stars";
 const STATES = "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ");
@@ -287,7 +288,7 @@ export default function CurriculumFinder({ rows }: { rows: FinderCurriculum[] })
         <section className="mt-10 rounded-lg p-6" style={{ backgroundColor: "hsl(var(--eden-cream))" }}>
           <h2 className="font-display text-2xl">{T.quizTitle}</h2>
           <p className="mt-2">{T.quizLine}</p>
-          <a href="/wired" className={`${btn} mt-4`} style={forest}>{T.quizButton}</a>
+          <a href={wiredHref("finder_inline")} data-cta="wired" data-cta-placement="finder_inline" className={`${btn} mt-4`} style={forest}>{T.quizButton}</a>
         </section>
       )}
 
@@ -301,7 +302,7 @@ export default function CurriculumFinder({ rows }: { rows: FinderCurriculum[] })
                 <h3 className="font-display text-lg">{f.q}</h3>
                 <p className="mt-1">
                   {f.link ? <>{parts[0]}<a href={f.link.href} className="underline underline-offset-4">{f.link.text}</a>{parts.slice(1).join(f.link.text)}</> : f.a}
-                  {i === 0 && WIRED_IS_PUBLIC && <> <a href="/wired" className="underline underline-offset-4">{FINDER_FAQ_Q1_QUIZ}</a></>}
+                  {i === 0 && WIRED_IS_PUBLIC && <> <a href={wiredHref("finder_inline")} data-cta="wired" data-cta-placement="finder_inline" className="underline underline-offset-4">{FINDER_FAQ_Q1_QUIZ}</a></>}
                 </p>
               </div>
             );

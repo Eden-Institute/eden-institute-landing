@@ -12,9 +12,11 @@ export interface Props {
   placement: Exclude<WiredPlacement, "header" | "exit_popup">;
   /** /esa/[state]: the state's name for "[State]". */
   state?: string;
+  /** Show another placement's approved card words; the link and the click count keep `placement`. */
+  words?: Props["placement"];
 }
-const { placement, state } = Astro.props;
-const card = WIRED_IS_PUBLIC ? WIRED_CARDS[placement] : WIRED_CARDS.homeschool_inline;
+const { placement, state, words } = Astro.props;
+const card = WIRED_IS_PUBLIC ? WIRED_CARDS[words ?? placement] : WIRED_CARDS.homeschool_inline;
 const text = state ? card.text.replace("[State]", state) : card.text;
 const show = !text.includes("[State]");
 const href = WIRED_IS_PUBLIC ? wiredHref(placement) : WIRED_TESTER_DOOR.href;

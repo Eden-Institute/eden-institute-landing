@@ -38,24 +38,27 @@ describe("Wired buttons: approved copy word for word (Wired_Quiz_Buttons_and_Pop
   });
 });
 
-describe("dark until launch (WIRED_IS_PUBLIC = false)", () => {
-  it("is false today", () => expect(WIRED_IS_PUBLIC).toBe(false));
-  it("no header link, no sitemap entry", () => {
+describe("public since the launch, Wed 2027-01-20 (WIRED_IS_PUBLIC = true)", () => {
+  it("is true", () => expect(WIRED_IS_PUBLIC).toBe(true));
+  it("the sitemap entry is in; the header keeps its five links (the quiz is My Child's Education's main button)", () => {
     expect(NAV_LINKS.some((l) => l.href.startsWith("/wired"))).toBe(false);
-    expect(STATIC_PATHS).not.toContain("/wired");
+    expect(STATIC_PATHS).toContain("/wired");
   });
-  it("cards invite her to test it (never the closed /wired page), and the exit box carries no Wired pop-up", async () => {
+  it("every card renders its own /wired link (placement-tagged, no UTM), and no tester invitation is left", async () => {
     const container = await AstroContainer.create();
     for (const placement of Object.keys(WIRED_CARDS)) {
       const html = await container.renderToString(WiredCta, { props: { placement, state: "Arizona" } });
-      expect(html, placement).toContain(`href="${WIRED_TESTER_DOOR.href}"`);
-      expect(html, placement).toContain(WIRED_TESTER_DOOR.button);
-      expect(html, placement).toContain(WIRED_TESTER_DOOR.note);
-      expect(html, placement).toContain(`data-cta="wired-tester" data-cta-placement="${placement}"`);
-      expect(html, placement).not.toMatch(/href="\/wired(\?|")/);
+      expect(html, placement).toContain(`href="/wired?p=${placement}"`);
+      expect(html, placement).toContain(`data-cta="wired" data-cta-placement="${placement}"`);
+      expect(html, placement).not.toContain(WIRED_TESTER_DOOR.href);
+      expect(html, placement).not.toContain(WIRED_TESTER_DOOR.note);
+      expect(html, placement).not.toMatch(/utm_/);
     }
+  });
+  it("the exit box now carries the Wired pop-up beside the free-week one (50/50 per visitor)", async () => {
+    const container = await AstroContainer.create();
     const exit = await container.renderToString(ExitOffer, { props: { offer: "free_week", placement: "learn_exit" } });
-    expect(exit).not.toContain('id="wired-exit"');
+    expect(exit).toContain('id="wired-exit"');
     expect(exit).toContain('id="exit-offer"');
   });
 });

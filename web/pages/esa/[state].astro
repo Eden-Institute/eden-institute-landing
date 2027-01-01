@@ -12,6 +12,7 @@
 // and footer (hideNav + hideFooter), because the shared navbar carries wording
 // scholarship programs cannot place under an approved subject.
 import WiredCta from "../../components/WiredCta.astro";
+import { ESA_PLAIN_CARD_SLUGS } from "../../lib/wiredButtons";
 import MarketingLayout from "../../layouts/MarketingLayout.astro";
 import ReadNextGuide from "../../components/ReadNextGuide.astro";
 import HeroQuote from "../../components/HeroQuote.astro";
@@ -451,8 +452,8 @@ const cardStyle = "border-color:hsl(var(--eden-gold) / 0.3)";
     </div>
   </section>
 
-  {/* Wired quiz W11 card: the tester invitation until WIRED_IS_PUBLIC. */}
-  <WiredCta placement="esa_inline" state={s.state} />
+  {/* Wired quiz W11 card, above the disclaimer and the footer: the tester invitation until WIRED_IS_PUBLIC. */}
+  <WiredCta placement="esa_inline" state={s.state} words={ESA_PLAIN_CARD_SLUGS.includes(s.slug) ? "homeschool_inline" : undefined} />
 
   <section class="py-8 px-6 bg-background">
     <p class="max-w-2xl mx-auto font-body text-xs text-muted-foreground leading-relaxed text-center">{ESA_DISCLAIMER}</p>
