@@ -1,3 +1,4 @@
+import { newId } from "@/lib/randomId";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { metaTrack } from "@/lib/metaPixel";
@@ -91,7 +92,7 @@ export default function GetInvolvedSection() {
       if (data?.error) throw new Error(data.error);
       trackEmailSubmit(`get_involved_${role}`);
       try {
-        metaTrack("Lead", { content_name: role, content_category: "partner" }, crypto.randomUUID());
+        metaTrack("Lead", { content_name: role, content_category: "partner" }, newId());
       } catch (_e) {
         /* analytics is best-effort */
       }

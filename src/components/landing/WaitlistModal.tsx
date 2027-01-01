@@ -1,3 +1,4 @@
+import { newId } from "@/lib/randomId";
 import { useState } from "react";
 import {
   Dialog,
@@ -153,7 +154,7 @@ const WaitlistModal = ({ open, onOpenChange, audienceId, title, subtitle, source
     setLoading(true);
 
     try {
-      const fbEventId = crypto.randomUUID();
+      const fbEventId = newId();
       // Where this person actually came from. The EF has always stored these;
       // until 2026-08-28 the form never sent them, so 0 of 1,731 signups had a
       // utm_source. See src/lib/attribution.ts. Since 2026-11-30 it also carries the last marked

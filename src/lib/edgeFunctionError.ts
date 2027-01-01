@@ -30,6 +30,14 @@ export async function visitorFacingError(err: unknown, fallback: string): Promis
     }
     return fallback;
   }
+  // A TypeError or ReferenceError is our own code failing in this browser (2027-01-01: Safari 15.1 had
+  // no crypto.randomUUID). The form's catch used to hide it from the error report AND show the raw
+  // words to the visitor. Hand it to the report (unhandledrejection, clientErrorBeacon.ts) and say
+  // the plain sentence instead.
+  if (err instanceof TypeError || err instanceof ReferenceError) {
+    void Promise.reject(err);
+    return fallback;
+  }
   if (err instanceof Error && err.message) return err.message;
   return fallback;
 }

@@ -10,6 +10,7 @@
 // there is no unsend, so the Send button stays disabled until a preview of the real
 // rendered email against the real recipient count has been generated.
 
+import { newId } from "@/lib/randomId";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SHIP_GUARANTEE_DATE } from "../../../supabase/functions/_shared/order-config";
@@ -70,7 +71,7 @@ export default function BroadcastTab() {
   // One key per composed message, so a double-click, a retried fetch, or a browser
   // back-navigation cannot mail the cohort twice. Rotated only after a send succeeds,
   // which is what makes the retry path safe: the same message keeps the same key.
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey, setIdempotencyKey] = useState(() => newId());
 
   const live = useRef(true);
   useEffect(() => {
@@ -165,7 +166,7 @@ export default function BroadcastTab() {
       setBody("");
       // New message, new key. Only after a confirmed send, so a failed attempt can be
       // retried under the SAME key and stay protected.
-      setIdempotencyKey(crypto.randomUUID());
+      setIdempotencyKey(newId());
       void loadPending();
     } catch (e) {
       if (live.current) setError(e instanceof Error ? e.message : "Send failed");
