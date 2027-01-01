@@ -5,7 +5,7 @@
  * supabase/functions/_shared/esa-invoice.ts, which is authoritative; keep the two in step.
  */
 
-import { newId } from "@/lib/randomId";
+import { newId } from "../../src/lib/randomId.ts";
 
 export type EsaInvoiceState = "AZ" | "AR" | "AL" | "NH" | "SC";
 export type EsaChoice = "set" | "notebook" | "starter" | "sdl_set" | "sdl_nb" | "sdl_start";
